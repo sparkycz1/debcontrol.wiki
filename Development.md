@@ -23,8 +23,20 @@ uv run alembic heads              # exactly one head
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same on every push and PR, plus
-`pip-audit` over `uv.lock`; Dependabot watches Python, Docker and Actions
-dependencies.
+`pip-audit` over `uv.lock` and, on a PR, GitHub's dependency review (a
+newly added vulnerable dependency or license). **CodeQL** (`codeql.yml`)
+scans Python, the app's own JavaScript and the workflow files with the
+`security-extended` and `security-and-quality` suites (vendored bundles are
+excluded in `.github/codeql/codeql-config.yml`) on every push, PR and
+weekly; **OpenSSF Scorecard** rates the repository setup. Dependabot
+watches Python (uv), the Dockerfile, the `docker-compose*.yml` images and
+the Actions.
+
+`main` is protected: every change goes through a PR, `gate` and `security`
+must pass on an up-to-date branch, conversations must be resolved, and a
+ruleset blocks the merge while CodeQL reports a high/critical security
+alert or an error. Secret scanning with push protection, Dependabot
+security updates and private vulnerability reporting are on.
 
 ### Tests
 
