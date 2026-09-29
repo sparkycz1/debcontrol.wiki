@@ -26,9 +26,14 @@ CI (`.github/workflows/ci.yml`) runs the same on every push and PR, plus
 `pip-audit` over `uv.lock` and, on a PR, GitHub's dependency review (a
 newly added vulnerable dependency or license). **CodeQL** (`codeql.yml`)
 scans Python, the app's own JavaScript and the workflow files with the
-`security-extended` and `security-and-quality` suites (vendored bundles are
-excluded in `.github/codeql/codeql-config.yml`) on every push, PR and
-weekly; **OpenSSF Scorecard** rates the repository setup. Dependabot
+`security-extended` and `security-and-quality` suites on every push, PR and
+weekly. `.github/codeql/codeql-config.yml` excludes the vendored bundles,
+the generated migrations and the Jinja templates (misread as JS), plus two
+queries ruff and the `TYPE_CHECKING` import pattern already cover; a
+reviewed false positive is dismissed on the alert with a "Reviewed: ..."
+comment rather than silenced in code. **OpenSSF Scorecard** rates the
+repository setup — which is why the Dockerfile's base images are pinned by
+digest as well as tag (Dependabot bumps both). Dependabot
 watches Python (uv), the Dockerfile, the `docker-compose*.yml` images and
 the Actions.
 

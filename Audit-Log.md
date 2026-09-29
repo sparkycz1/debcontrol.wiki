@@ -64,6 +64,6 @@ two snapshots exist; `GET /api/v1/dashboard/trends` returns the series.
   for this machine"); formula-like cells are neutralized in CSV; each
   export is audited. REST: `GET /api/v1/audit`, `/api/v1/audit/export`.
 - **Syslog**: every entry is mirrored right after its commit over UDP, TCP
-  or TLS (RFC 5424, JSON message) — best effort, so an unreachable SIEM
+  or TLS (TLS 1.2 or newer, certificate verified; RFC 5424, JSON message) — best effort, so an unreachable SIEM
   never blocks the audited action. Configured in Settings → Integrations
   (web-only).
