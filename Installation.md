@@ -24,10 +24,9 @@ python3 scripts/setup.py
 The wizard creates `.env` with fresh random secrets, asks for the time
 zone, UI language, bundled Caddy (domain + Let's Encrypt email), whether
 the app port is local-only, the check intervals, the admin password
-(blank = generated) and the host port. It then runs `docker compose down
+(typed twice, masked, never printed) and the host port. It then runs `docker compose down
 -v` (fresh secrets don't match an old database volume), starts the stack,
-waits until it's healthy and creates `admin`. **Save the printed password
-— it's shown once.**
+waits until it's healthy and creates `admin` with the password you typed.
 
 Re-running on an existing `.env`: *overwrite* regenerates everything (and
 wipes the volumes); *no* only adds missing variables and starts the stack.
