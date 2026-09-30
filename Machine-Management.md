@@ -381,6 +381,15 @@ data is pushed. Panels still poll every 60 s as a fallback. Opt-in
 **browser notifications** fire for these events while the tab is in the
 background (client-side only, no push service).
 
+The **machine list** listens on one fleet-wide channel
+(`/machines/live/ws`, `machine.view`), rung when a machine's update
+availability changes and when a machine's reachability actually flips
+(not on every reachability tick). The message says only the kind, never
+which machine, so it needs no per-machine scope check; `live-fleet.js`
+then re-fetches the page and swaps its `#machine-results` block, keeping
+ticked checkboxes and the bulk bar — a bulk "Check for updates" fills in
+as each machine finishes (bursts coalesced, at most every 5 s).
+
 ## Machine list
 
 ### Tags, filters and saved views
