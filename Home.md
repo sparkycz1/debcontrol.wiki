@@ -80,7 +80,7 @@ terminator in front of it, always. Pick your fighter:
 | 🧠 **AI assistant** | Chat with your fleet via Anthropic, OpenAI, Gemini, OpenRouter or any OpenAI-compatible endpoint — it only *proposes*; you confirm every command |
 | 📝 **Audit log** | Hash-chained, exportable, optionally forwarded to a SIEM, optional GeoIP |
 | 👤 **Users & Roles** | Custom roles, temporary grants, machine-group scoping, LDAP/OIDC, TOTP/passkeys, impersonation |
-| 💾 **Backup & restore** | All configuration exports/imports in one place |
+| 💾 **Backup & restore** | All configuration exports/imports in one place, plus an encrypted backup and restore of the whole application (also `POST /api/v1/backup`) |
 | 📚 **API docs** (`/api`) | Swagger UI over the read/write REST API that mirrors the web UI |
 | ⚙️ **Settings** | SSH key rotation, check intervals and retention (no restart), sign-in policy, integrations with **Test** buttons, AI providers |
 

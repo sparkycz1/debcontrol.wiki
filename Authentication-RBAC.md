@@ -196,7 +196,9 @@ settings. Routers: `api_v1.py` (machines/groups/bulk), `api_v1_scheduling`,
 lock-out); LDAP/OIDC, SMTP, syslog, GeoIP and AI provider credentials and
 their *Test* buttons; the fleet-summary schedule; the sign-in network
 allowlist; the terminal, live log follow and AI chat (interactive);
-impersonation; the "Fix it" one-time credential; CSV bulk import.
+impersonation; the "Fix it" one-time credential; CSV bulk import; the
+whole-application **restore** (it replaces every account and token,
+including the caller's — `POST /api/v1/backup` makes the backup itself).
 
 ### Interactive docs: Swagger UI at `/api`
 

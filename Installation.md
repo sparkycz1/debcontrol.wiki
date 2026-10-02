@@ -209,6 +209,34 @@ Nightly with cron (as a user with Docker access):
 
 Restore onto the version the backup came from, then upgrade.
 
+### From the web UI or the REST API
+
+**Backup & restore → Whole application** (an account that holds every
+permission) downloads one file (`debcontrol-backup-<time>.dcbak`) with
+everything the database holds — machines and their credentials, groups,
+accounts and roles, scheduled tasks, notification rules, settings, the SSH
+identity key, the audit log and all history. It is encrypted with a
+passphrase you choose (min. 12 characters; scrypt + AES-256-GCM in
+authenticated chunks — a wrong passphrase or a damaged/truncated file is
+refused). It also carries `ENCRYPTION_KEY`, so it restores onto a fresh
+instance with *another* key too: every stored secret is re-encrypted under
+the target's key. `.env` is not included (the target keeps its own); for
+that, use `scripts/backup.sh` above.
+
+For scheduled off-site copies:
+
+```bash
+curl -fsS -X POST https://debcontrol.example.com/api/v1/backup   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"passphrase": "…"}' -o "debcontrol-$(date +%F).dcbak"
+```
+
+**Restore** (web only): upload the file, enter its passphrase and type
+`RESTORE`. Every table is emptied and refilled in one transaction —
+nothing changes if anything fails — then everyone is signed out and signs
+in with an account from the backup. The backup must come from the same
+version (database revision); restore onto that version, then upgrade.
+Behind a reverse proxy, raise its upload limit first (nginx:
+`client_max_body_size`). Both actions are audit-logged.
+
 ## Upgrading stored secrets to AES-256-GCM
 
 Values encrypted by versions before 0.45.0 (AES-128/Fernet) are still read
