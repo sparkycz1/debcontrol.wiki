@@ -18,7 +18,7 @@
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Language | Python 3.14.7 | |
+| Language | Python 3.14.8 | |
 | Web | FastAPI + Jinja2 + [htmx](https://htmx.org) 2 | server-rendered, no SPA, everything vendored |
 | Database | PostgreSQL 18.6 | asyncpg + SQLAlchemy 2.0 async, Alembic |
 | Broker / cache | Redis 8.10.2 | Celery broker **and** result backend, login rate limiter, Dashboard cache |
@@ -63,7 +63,7 @@ only for the two streaming features, the terminal and live log follow.
   the Python base image are pinned to exact versions and bumped
   deliberately — see [Installation](Installation#updating).
 - Vendored front-end libraries: htmx 2.0.11, xterm.js 6.0.0 (+ fit 0.11.0,
-  webgl 0.19.0), Swagger UI 5.33.0.
+  webgl 0.19.0), Swagger UI 5.33.1.
 
 ### Front end: server-rendered + htmx
 

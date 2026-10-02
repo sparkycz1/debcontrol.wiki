@@ -54,6 +54,10 @@ digest as well as tag (Dependabot bumps both). Dependabot
 watches Python (uv), the Dockerfile, the `docker-compose*.yml` images and
 the Actions.
 
+Every PR is based on `main` — never stacked on another open PR's
+branch. Merging the upper PR of a stack lands it in the lower PR's branch
+instead of `main`, so no release is tagged and the change goes missing.
+
 `main` is protected: every change goes through a PR, `gate` and `security`
 must pass on an up-to-date branch, conversations must be resolved, and a
 ruleset blocks the merge while CodeQL reports a high/critical security
@@ -163,7 +167,9 @@ is the only way audit rows are written.
 - Log refusals too (`AuditOutcome.DENIED` / `FAILURE`) — see
   `power_action` in `machines.py`.
 - Codes are `lowercase.dot.separated` (`machine.power.reboot`).
-- `summary` is English; add `audit.action_label.<code>` to **every** locale.
+- `summary` is English; add `audit.action_label.<code>` to **every** locale
+  (`tests/test_audit_labels.py` fails otherwise — for an f-string code like
+  `machine.power.{action}`, one label per concrete action).
 - Scheduled runs pass `actor=` (see `_SCHEDULER_ACTOR`); unattended
   periodic sweeps are **not** logged.
 
@@ -184,6 +190,10 @@ See [Per-user UI language](Authentication-RBAC#per-user-ui-language-i18n).
   also goes to the audit log; `sign_flash(...)` / `flash(request, ...)`
   for messages carried through a redirect — never render a raw query
   parameter.
+- **Guarded by a test**: `tests/test_i18n_template_keys.py` fails when a
+  `t(request, "...")` key used in a template or in Python code is missing
+  from `en.json`; a key built at render time (`"prefix." ~ value`) only
+  needs some key with that prefix.
 - **A new language**: copy `en.json` to `<code>.json`, set `meta.code` and
   the native `meta.label`, translate, restart.
 
