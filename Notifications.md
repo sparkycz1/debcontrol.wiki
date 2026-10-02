@@ -153,6 +153,15 @@ Each rule picks one channel:
 | Telegram | — | bot token | chat id |
 | Discord | webhook URL | — | — |
 | Pushover | — | application token | user/group key |
+| Mattermost | incoming webhook URL | — | — |
+| Slack | incoming webhook URL | — | — |
+| Microsoft Teams | Workflows webhook URL | — | — |
+
+Mattermost and Slack get the subject in bold and the body as one message.
+Teams gets an Adaptive Card (the format Microsoft's Workflows "Post to a
+channel when a webhook request is received" expects; the older Office 365
+connector webhooks are being retired). All three URLs carry their secret
+in the path, so they're shortened in the history like a webhook's.
 
 Tokens are never shown again, never exported (an import may supply
 `channel_token`; the API only reports `channel_token_set`) and masked out

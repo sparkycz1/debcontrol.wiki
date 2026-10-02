@@ -76,7 +76,7 @@ terminator in front of it, always. Pick your fighter:
 | 🔐 **Checks** | HTTP, TLS, ping, TCP and DNS checks from the server, with history, notifications and a monthly SLA report |
 | 🗂️ **Groups** | Groups for bulk updates and power actions, plus "All machines" |
 | ⏱️ **Scheduling** | Cron any action per time zone — updates (reboot only if needed, one machine at a time, only in a maintenance window), power, commands — and maintenance windows |
-| 🔔 **Notifications** | Event or threshold rules by email, webhook, ntfy, Gotify, Telegram, Discord or Pushover, with templates, YAML import/export, test sends and delivery history |
+| 🔔 **Notifications** | Event or threshold rules by email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost, Slack or Microsoft Teams, with templates, YAML import/export, test sends and delivery history |
 | 🧠 **AI assistant** | Chat with your fleet via Anthropic, OpenAI, Gemini, OpenRouter or any OpenAI-compatible endpoint — it only *proposes*; you confirm every command |
 | 📝 **Audit log** | Hash-chained, exportable, optionally forwarded to a SIEM, optional GeoIP |
 | 👤 **Users & Roles** | Custom roles, temporary grants, machine-group scoping, LDAP/OIDC, TOTP/passkeys, impersonation |
