@@ -20,11 +20,12 @@
 |---|---|---|
 | Language | Python 3.14.8 | |
 | Web | FastAPI + Jinja2 + [htmx](https://htmx.org) 2 | server-rendered, no SPA, everything vendored |
-| Database | PostgreSQL 18.6 | asyncpg + SQLAlchemy 2.0 async, Alembic |
+| Database | PostgreSQL 18.6 | asyncpg + SQLAlchemy 2.1 async, Alembic |
 | Broker / cache | Redis 8.10.2 | Celery broker **and** result backend, login rate limiter, Dashboard cache |
 | Background work | [Celery](https://docs.celeryq.dev/) + Beat | see [below](#background-tasks-celery-and-celery-beat) |
 | SSH | [AsyncSSH](https://asyncssh.readthedocs.io/) | strict host-key pinning |
 | Auth | argon2-cffi, ldap3, Authlib, pyotp + qrcode, py_webauthn | |
+| Outbound HTTP | [httpx2](https://github.com/pydantic/httpx2) | notifications, endpoint checks, GeoIP, OIDC (via Authlib); TLS verified against the system trust store. Plain httpx remains only for the OpenRouter and Gemini SDKs |
 | Cron | croniter | |
 | Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.4 | automatic HTTPS |
 | Packaging | [uv](https://docs.astral.sh/uv/) | `uv.lock` committed |
