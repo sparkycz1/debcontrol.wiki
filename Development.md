@@ -121,8 +121,13 @@ place. `uv run alembic upgrade head` / `downgrade -1` to apply or undo.
 1. A module under `app/web/routes/`, gated with
    `APIRouter(dependencies=[Depends(require_permission(Permission.X))])`
    and stricter per-route permissions for changes (see the
-   `_manage`/`_updates`/`_power` pattern in `machines.py`).
+   `_manage`/`_updates`/`_power` pattern in `machines_common.py`).
 2. Register it in `app/main.py`.
+   A router that outgrows one file is split by area, like `/machines`:
+   `machines.py` only includes `machines_list`, `machines_detail`,
+   `machines_updates`, `machines_monitoring` and `machines_logs` (each
+   with its own router from `machines_common.machines_router()`), in an
+   order that puts fixed paths (`/new`, `/bulk/...`) before `/{id}/...`.
 3. Templates extend `base.html`; strings go through `t()` (below). A nav
    link is gated with `current_user.has_permission(...)`.
 4. Every mutating route has `Depends(verify_csrf)`; forms use
@@ -184,7 +189,7 @@ is the only way audit rows are written.
 
 - Call it **after** `db.commit()`.
 - Log refusals too (`AuditOutcome.DENIED` / `FAILURE`) — see
-  `power_action` in `machines.py`.
+  `power_action` in `machines_detail.py`.
 - Codes are `lowercase.dot.separated` (`machine.power.reboot`).
 - `summary` is English; add `audit.action_label.<code>` to **every** locale
   (`tests/test_audit_labels.py` fails otherwise — for an f-string code like
