@@ -229,6 +229,31 @@ For scheduled off-site copies:
 curl -fsS -X POST https://debcontrol.example.com/api/v1/backup   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"passphrase": "…"}' -o "debcontrol-$(date +%F).dcbak"
 ```
 
+**Automatic backups** (same page, same account): switch them on, choose
+"every N hours" (1–744), how many to keep (1–365) and a passphrase. The
+worker then writes the same `.dcbak` file to `backups/` on the data volume
+(`SSH_DATA_DIR`, the `ssh_data` volume) and removes all but the newest N.
+
+- The passphrase is stored encrypted in the database so backups can run
+  unattended. It is never shown again; a restore asks for it.
+- The page lists the stored files with download and delete, shows when the
+  last run was and why it failed, and has **Back up now**.
+- A failed run is recorded on the page, in the audit log
+  (`backup.auto.run`) and sent to notification rules for the event
+  "Automatic backup of debcontrol failed" (`app.backup_failed`).
+- The files sit next to the application. They cover a bad change or a
+  damaged database, not the loss of the host — copy them elsewhere:
+
+```bash
+# newest stored backup, through the REST API
+NAME=$(curl -fsS -H "Authorization: Bearer $TOKEN" https://debcontrol.example.com/api/v1/backup/auto | jq -r '.backups[0].name')
+curl -fsS -H "Authorization: Bearer $TOKEN" -o "$NAME" "https://debcontrol.example.com/api/v1/backup/auto/files/$NAME"
+```
+
+REST API: `GET`/`PUT /api/v1/backup/auto` (schedule; the passphrase is
+write-only), `POST /api/v1/backup/auto/run`,
+`GET`/`DELETE /api/v1/backup/auto/files/{name}`.
+
 **Restore** (web only): upload the file, enter its passphrase and type
 `RESTORE`. Every table is emptied and refilled in one transaction —
 nothing changes if anything fails — then everyone is signed out and signs
