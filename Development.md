@@ -102,6 +102,23 @@ see. It also tries a few interactions that need the page's scripts
   whatever it needs in `e2e/serve.py`. Pages that open an SSH session
   (Logs, Terminal) are left out.
 
+### Files shared with honeypot-shelf
+
+The two apps are meant to look and work the same. The files listed in
+`shared-ui.json` (chart code, script and template, the range picker, the
+acknowledgement panel, tab navigation, search route and API, the
+time-window helper, a few small scripts) are word-for-word identical in
+both, each with a SHA-256.
+
+- `tests/test_shared_ui.py` fails when a listed file changes here only.
+- After changing one on purpose: `python scripts/sync_shared_ui.py
+  --update`, then `python scripts/sync_shared_ui.py --to <honeypot-shelf
+  checkout>`, and open a PR in both repositories.
+- `python scripts/sync_shared_ui.py --check-against <other checkout>`
+  compares two checkouts.
+- Nothing app-specific goes into a shared file: wording stays neutral, and
+  what differs is passed in (a URL, a translation key).
+
 ## 🗄️ Database migrations
 
 After changing a model in `app/db/models/`:
