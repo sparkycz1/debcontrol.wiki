@@ -121,7 +121,7 @@ place. `uv run alembic upgrade head` / `downgrade -1` to apply or undo.
 1. A module under `app/web/routes/`, gated with
    `APIRouter(dependencies=[Depends(require_permission(Permission.X))])`
    and stricter per-route permissions for changes (see the
-   `_manage`/`_updates`/`_power` pattern in `machines_common.py`).
+   `need_manage`/`need_updates`/`need_power` pattern in `machines_common.py`).
 2. Register it in `app/main.py`.
    A router that outgrows one file is split by area, like `/machines`:
    `machines.py` only includes `machines_list`, `machines_detail`,
