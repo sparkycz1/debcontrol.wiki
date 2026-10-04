@@ -83,6 +83,25 @@ sets dummy config, gives each test an in-memory SQLite session and stubs
   `app.db.session.AsyncSessionLocal` at the test factory with
   `monkeypatch`.
 
+### Browser smoke test
+
+`e2e/` opens the app in Chromium (Playwright) and fails on anything the
+browser console calls an error — a CSP violation, an uncaught script
+error, a static file that does not load — which the Python suite cannot
+see. It also tries a few interactions that need the page's scripts
+(the `/` search shortcut, a chart tooltip, drag-to-zoom).
+
+- Runs in CI as the `browser` job; it is not part of a plain `pytest`.
+- Locally: `uv sync --group e2e`, `uv run playwright install chromium`,
+  `uv run pytest e2e`.
+- `e2e/serve.py` is the app on in-memory SQLite with a small fixed data
+  set (no Postgres/Redis/Celery). `python -m e2e.serve` also works on its
+  own for looking at a change by hand; it prints a `SESSION_TOKEN` for the
+  `session` cookie.
+- A new page: add its path to `PAGES` in `e2e/test_pages.py`, and seed
+  whatever it needs in `e2e/serve.py`. Pages that open an SSH session
+  (Logs, Terminal) are left out.
+
 ## 🗄️ Database migrations
 
 After changing a model in `app/db/models/`:
