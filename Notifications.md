@@ -220,6 +220,34 @@ and/or machines.
 - *End now* ends it early; *Delete* removes it. Overview shows a banner.
 - Audited as `maintenance_window.create`/`.update`/`.end`/`.delete`.
 
+## Acknowledging a problem
+
+"I know about this one." On a machine's Overview and on a check's page,
+**Acknowledge a problem** (`machine.manage`) takes a duration — until it
+recovers, or 1 hour to 7 days — and an optional note.
+
+- While it is active, notifications about that machine or check are
+  withheld and recorded as **suppressed** with "acknowledged by <user>".
+  Never withheld: the recovery itself, and the result of an update someone
+  started (`machine.update_run.*`) or an onboarding.
+- It ends when the machine is reachable again after being unreachable, or
+  the check passes again; when its time is up; or when someone clears it.
+  A problem on a machine that stays reachable (a full disk, a failed
+  service) is not ended by the reachability check, so give it a duration
+  or clear it by hand.
+- The page shows who acknowledged it, when, until when and the note; the
+  machine and check lists show an "acknowledged" badge.
+- Unlike a maintenance window it does not pause scheduled tasks, and it
+  covers exactly one machine or check.
+- Audited as `machine.acknowledge` / `machine.acknowledge.clear` and
+  `endpoint_check.acknowledge` / `endpoint_check.acknowledge.clear`. An
+  acknowledgement that ends on its own is not audited.
+
+REST API: `POST /api/v1/machines/{id}/acknowledge` and
+`POST /api/v1/checks/{id}/acknowledge` with `{"hours": 8, "note": "..."}`
+(omit `hours` for "until it recovers"), `DELETE` on the same path to clear.
+Machines and checks carry an `acknowledgement` object (or `null`).
+
 ## Audit logging
 
 Rule and template changes are audited (`notification_rule.create`/
