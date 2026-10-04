@@ -224,7 +224,14 @@ connect latency, then Docker, hardware, S.M.A.R.T. and systemd services.
   dashed line.
 - Virtual network interfaces and secondary sensors start hidden (one click
   away in the legend).
-- JSON: `GET /api/v1/machines/{id}/monitoring?range_key=1h|24h|7d|30d|90d`;
+- The period selector offers five presets ending now, plus **Custom
+  range** (From/To in the app's time zone). Dragging across any chart
+  zooms into that stretch — the page reloads with it as the custom range
+  (`?start=&end=`, `monitoring_history.TimeWindow`, at least 5 minutes, at
+  most 366 days, never ending in the future). A check's page has the same
+  control.
+- JSON: `GET /api/v1/machines/{id}/monitoring?range_key=1h|24h|7d|30d|90d`,
+  or `?start=&end=` (ISO 8601) for a custom range;
   *Refresh now*: `POST /api/v1/machines/{id}/monitoring/refresh`.
 
 **Availability** comes from the per-minute reachability sweep (a TCP
