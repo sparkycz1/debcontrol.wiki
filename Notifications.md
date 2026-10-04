@@ -172,10 +172,30 @@ sends per rule (two rules matching the same person send two messages).
 Failures are logged and recorded, never raised — a notification can't
 break the job that triggered it. No retries.
 
+## Throttling
+
+A rule's **At most one notification every (minutes)** box
+(`NotificationRule.throttle_minutes`, empty = no limit, up to a week):
+
+- The same event about the same machine (or the same endpoint check) is
+  sent at most once per window. A different machine, check or event has its
+  own window, so a recovery still arrives after the outage notice.
+- What arrives inside the window is not sent; the history lists it as
+  **throttled**.
+- The first notification after the window ends with a line saying how many
+  were held back and since when. Webhooks get the number as `held_back`.
+- The window is read from the delivery history itself (the rule's last
+  `sent` row for that event and source), so there is no extra state. A
+  failed send does not start a window.
+- Fleet-wide events with no machine or check (the fleet summary) share one
+  window per rule and event.
+
+In the YAML/JSON form and the REST API the field is `throttle_minutes`.
+
 ## Delivery history and testing
 
 Every attempt is a `NotificationLog` row (rule, event, channel, target,
-`sent`/`failed`/`suppressed`, error, test flag). `/notifications/history`
+`sent`/`failed`/`suppressed`/`throttled`, error, test flag). `/notifications/history`
 shows the latest 200 (`?rule_id=` for one rule). Kept for
 `notification_log_retention_days` (default 90).
 
