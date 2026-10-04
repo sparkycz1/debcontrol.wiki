@@ -143,6 +143,21 @@ apply immediately. An account can have tokens only while an admin has
 set `User.api_access_enabled` — checked at creation and on every use.
 Created and revoked on **My account**; the value is shown once.
 
+A token can be narrowed when it is created (never widened, and not changed
+later — revoke and create a new one):
+
+- **Read-only** (`ApiToken.read_only`): only `GET`/`HEAD` are accepted;
+  anything else is a 403. Enforced in `get_api_token_user`, so it covers
+  every API route.
+- **Only these machine groups** (`ApiToken.machine_group_ids`): machines
+  and groups are limited to those groups, on top of the account's own
+  group scope (`access_scope.allowed_group_ids` intersects the two). It
+  does not narrow checks, scheduling, notifications, settings or users —
+  those follow the account's permissions — so pair it with read-only for a
+  token that only reads part of the fleet. A token whose groups have all
+  been deleted sees no machines.
+- Neither kind can register a machine through `POST /api/inform`.
+
 ## Per-user UI language (i18n)
 
 Each account picks its language on **My account → Language**
