@@ -369,6 +369,23 @@ healthcheck (hover for it) — plus the actions.
   registry's (`docker buildx imagetools inspect`, nothing pulled). Detection
   only; `docker.image_updates_count` can drive a notification.
 
+## Comparing two machines
+
+Tick exactly two machines in the list and press **Compare**
+(`/machines/compare?a=&b=`, `app.services.machine_compare`). The page
+shows what differs: the tracked facts (the same ones configuration drift
+watches — hostname, OS, kernel, CPU, RAM, disks, filesystems, addresses,
+listening ports, admin and login accounts), installed packages (only on
+one, or a different version) and systemd units (only on one, or a
+different state).
+
+It reads what each machine reported at its last facts, packages and
+services refresh; nothing is run on either. A fact one side has not
+reported is not a difference, and when one machine has no package or
+service list yet the page says so instead of listing everything as
+missing. Each list shows 500 rows; `GET /api/v1/machines/compare` returns
+all of them. Both machines must be visible to the account.
+
 ## Endpoint checks
 
 **Checks** (`/checks`; `machine.view` to see, `machine.manage` to change or
