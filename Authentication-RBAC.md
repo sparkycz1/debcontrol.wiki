@@ -225,3 +225,30 @@ Swagger UI is vendored (`swagger-ui-bundle.js` **and**
 `swagger-ui-standalone-preset.js`, both required) and booted from
 `static/js/swagger-init.js`, because FastAPI's default page uses a CDN
 and inline script, which CSP forbids.
+
+### Metrics for Prometheus
+
+`GET /api/v1/metrics` (0.95.0) is the fleet's stored state in Prometheus
+text format (`app.services.prometheus_metrics`): per machine
+reachability, pending and security updates, reboot needed, failed units
+and the newest CPU / memory / fullest-disk / load / temperature reading;
+per endpoint check its last result, latency and certificate expiry.
+Authenticated like every other API route — a bearer token whose account
+has `machine.view`; a read-only token is what a scraper should carry.
+
+```yaml
+scrape_configs:
+  - job_name: debcontrol
+    metrics_path: /api/v1/metrics
+    scheme: https
+    authorization:
+      credentials: <API token>
+    static_configs:
+      - targets: ["debcontrol.example.com"]
+```
+
+Nothing is measured at scrape time: no SSH connection is opened, the
+values are the last ones stored (`debcontrol_machine_sample_timestamp_seconds`
+says how old). An unknown value is left out rather than reported as 0. A
+token scoped to some machine groups gets those machines only, and no
+endpoint checks, which belong to the whole instance.
