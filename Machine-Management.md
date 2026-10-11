@@ -109,6 +109,16 @@ or *All machines*; `action.updates`).
   (`static/js/run-output.js`). Scripts poll
   `GET /api/v1/machines/{id}/update-runs/{run_id}`.
 
+**A failed update check is kept** (0.93.0): `Machine.updates_check_error`
+holds why the last check failed — the last lines `apt-get update` printed,
+or the SSH error — until a check succeeds. The machine list shows a red
+"check failed" badge and the Updates tab the text itself.
+
+**History tab** leaves out look-ups: viewing or following a log and a
+manual "refresh now" are in the audit log but not on the timeline, and a
+terminal's open/close pair is one `machine.terminal.session` entry with
+its duration, placed where the session began.
+
 **Preview.** *Run update* first shows a dry run (`apt-get -s`): what would
 be installed, upgraded and **removed**. Only *Confirm* runs it. The REST
 API keeps a direct trigger.
