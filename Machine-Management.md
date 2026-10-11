@@ -109,6 +109,17 @@ or *All machines*; `action.updates`).
   (`static/js/run-output.js`). Scripts poll
   `GET /api/v1/machines/{id}/update-runs/{run_id}`.
 
+**A changed SSH host key is reported** (0.94.0). A pinned machine that
+answers with another key is refused, as always (`HostKeyMismatchError`);
+the monitoring sample now records what it presented
+(`Machine.host_key_changed_fingerprint` / `_at`). The Overview shows a
+warning and, in the host key panel, the presented fingerprint with
+"Accept the new key" (`machine.manage`, confirmed, audited with the
+previous fingerprint); the list and status line get an "SSH key changed"
+badge. Nothing is trusted automatically. The report clears when the
+pinned key answers again, when a key is trusted, or when the address or
+port changes.
+
 **A failed update check is kept** (0.93.0): `Machine.updates_check_error`
 holds why the last check failed — the last lines `apt-get update` printed,
 or the SSH error — until a check succeeds. The machine list shows a red
