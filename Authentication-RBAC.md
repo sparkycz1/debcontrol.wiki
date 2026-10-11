@@ -134,6 +134,19 @@ out-of-scope ids. A restricted account can't schedule against "All
 machines". The **audit log is not scoped** — `audit.view` sees
 everything.
 
+## Per-account Dashboard layout
+
+"Arrange this page" on the Dashboard lets each account order its
+sections and hide the ones it does not want (0.98.0). The choice is
+`User.dashboard_layout` — `{"order": [...], "hidden": [...]}` of section
+keys — always read through `app.services.dashboard_layout.resolve`, which
+drops keys this version does not know and appends sections the stored
+layout does not mention, so an old layout survives upgrades. NULL is the
+default. Hiding is a preference, not a permission: a section the account
+may not see is neither shown nor offered. `GET`/`PUT
+/api/v1/account/dashboard-layout` does the same from the API. Like the
+theme and the list's view mode, it is not audited.
+
 ## Per-user API tokens: gated by a separate account-level flag, inheriting the role live
 
 API tokens (`dcpat_…`, only the SHA-256 stored) authenticate the REST API
