@@ -301,6 +301,14 @@ Server 3.2.7 (Debian …)". Everything rides on existing round trips
   cluster quorum with online nodes.
 - **VE — every facts refresh**: version, storages, backup jobs, recent
   vzdump results, guests no backup job covers, recently failed tasks.
+  A guest left out of backups on purpose (a template, a test VM) can be
+  marked "don't warn" on the Proxmox tab: its VMID goes into
+  `Machine.pve_backup_exempt`, it moves to a "Deliberately not backed up"
+  line and stops counting in the warning and the Overview badge
+  (`proxmox.split_not_backed_up`). Only guests Proxmox reports as uncovered
+  can be marked; the mark is per machine, so in a cluster it is set on each
+  node's page. `machine.manage`; API `PUT`/`DELETE
+  /api/v1/machines/{id}/proxmox/backup-exempt/{vmid}`.
 - **Guest actions** (`action.power`): *start*, or *shut down* / *reboot* /
   *stop* (confirmed) via `pvesh create
   /nodes/<node>/<qemu|lxc>/<vmid>/status/<action>`, with node, type and
