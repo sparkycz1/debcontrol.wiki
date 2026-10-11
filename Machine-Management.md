@@ -394,6 +394,30 @@ outages and whether the optional SLA target was met.
 REST: `GET/POST /api/v1/checks`, `PUT/DELETE /api/v1/checks/{id}`,
 `POST /api/v1/checks/{id}/run`.
 
+### Running a check from a managed machine
+
+A check normally runs from the debcontrol server. With **Run from** set
+to a machine (`EndpointCheck.source_machine_id`, 0.96.0) it runs on that
+machine instead — for what only it can reach: a service on an internal
+network, a port behind a firewall, an internal resolver's answer.
+
+- One shell command over the machine's ordinary SSH connection
+  (`app.services.remote_probes`): `curl` for HTTP, `openssl s_client` for
+  TLS, `ping`, bash's `/dev/tcp` for TCP, `getent ahosts` or `dig @server`
+  for DNS. Nothing is installed, no root is needed. The command prints
+  its own exit status and elapsed time, so latency is what the machine
+  measured, without the SSH round trip.
+- The output is parsed back into the same `ProbeResult` the server-side
+  probes return, so assertions, the latency limit, notifications,
+  history and the SLA report are shared.
+- An unreachable source machine, or a missing tool, is a failed probe
+  with a message saying so.
+- An HTTP check run from a machine reports no certificate expiry (a TLS
+  check does).
+- The target is validated when the check is saved and quoted in the
+  command. A check can only be pointed at a machine the account can
+  see; deleting the machine deletes the checks that ran from it.
+
 ## Logs
 
 **Logs** (`action.terminal`, not `machine.view` — reading logs is a higher
