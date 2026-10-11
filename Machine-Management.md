@@ -95,6 +95,15 @@ or *All machines*; `action.updates`).
 - Every run is a `MachineUpdateRun` row (status, output, timestamps);
   runs triggered together share a `batch_id`. Group/fleet triggers create
   every row and enqueue one task per machine, then return.
+  **Update batches** (`/machine-groups/batches`, `app.services.update_batches`)
+  lists the newest 50 batches of more than one machine with their counts
+  (done / running / waiting / failed), found with two grouped queries
+  whatever the number of batches. A batch's page shows the same counts
+  and its machines in name order. A run's own page leads back to its
+  batch and carries a strip of the batch's other machines, so a batch can
+  be walked through run by run. API: `GET /api/v1/machine-groups/batches`
+  and `/batches/{id}`. A scoped account sees and counts only its own
+  machines.
 - Output is written every ~2 s and shown in a fixed-height box that
   follows the end while live and keeps your place when you scroll up
   (`static/js/run-output.js`). Scripts poll
