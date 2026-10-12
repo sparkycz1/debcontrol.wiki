@@ -120,6 +120,14 @@ badge. Nothing is trusted automatically. The report clears when the
 pinned key answers again, when a key is trusted, or when the address or
 port changes.
 
+**An abandoned run is closed** (0.98.2). A run whose worker stopped
+mid-update — typically because debcontrol updated the machine or the
+hypervisor it runs on — would stay `running` for ever. Every 10 minutes
+`fail_stale_update_runs` marks a run still `running` 15 minutes past
+`update_timeout_seconds` as failed, with a message that the machine may
+be partly updated, and lets a rolling batch waiting on it stop the usual
+way. Audited as `machine_update_runs.reap`.
+
 **A failed update check is kept** (0.93.0): `Machine.updates_check_error`
 holds why the last check failed — the last lines `apt-get update` printed,
 or the SSH error — until a check succeeds. The machine list shows a red
