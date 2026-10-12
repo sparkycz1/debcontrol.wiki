@@ -437,6 +437,20 @@ healthcheck (hover for it) — plus the actions.
   `machine.manage`), each running image's digest is compared with the
   registry's (`docker buildx imagetools inspect`, nothing pulled). Detection
   only; `docker.image_updates_count` can drive a notification.
+  The check also says **which newer version exists**
+  (`app.services.image_versions`, `Machine.docker_image_versions`): for a
+  version tag, the newest tag of the same series and the newest of all,
+  among tags of the same shape (same flavour suffix, same leading "v",
+  same number of parts); for an update under the same tag, the version
+  the new image declares (`org.opencontainers.image.version`) next to the
+  running one. Declared versions are read on the machine. Tags are listed
+  by the debcontrol server, anonymously, from the registry's read-only
+  API and **only from a fixed list of public registries** (Docker Hub,
+  ghcr.io incl. lscr.io, quay.io, gcr.io, registry.k8s.io,
+  mcr.microsoft.com) - an image on any other host is never looked up from
+  the server, so a machine cannot make it call an address of its choosing.
+  No internet on the server only means no version hint. API:
+  `docker_image_versions` on `GET /api/v1/machines/{id}/hardware`.
 
 ## Comparing two machines
 
