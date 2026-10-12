@@ -109,6 +109,28 @@ or *All machines*; `action.updates`).
   again if the first one was. Audited as `update_batch.retry`; API `POST
   /api/v1/machine-groups/batches/{id}/retry` (409 while it is still
   running or when nothing failed).
+- **A Proxmox snapshot first** (`app.services.update_snapshots`,
+  `app.ssh.proxmox_snapshots`; `MachineUpdateRun.snapshot_before`). An
+  option on every update — one machine, a group, *All machines*, the bulk
+  bar, the scheduled *System update* (`snapshot: proxmox`) and
+  `snapshot_before` in the API. For a machine that is a
+  [recognised guest](#guests-that-are-managed-machines) the Proxmox host
+  runs `pvesh create /nodes/<node>/<qemu|lxc>/<vmid>/snapshot --snapname
+  debcontrol-<UTC date>-<time>` (disks only) and waits for the task; **if
+  that fails the update does not run**. A machine that is not such a
+  guest is updated without one (`snapshot_note = not_a_guest`).
+  - **Going back is manual**: *Roll back to the snapshot* on the run's
+    page, confirmed by typing the machine's name, needs `action.updates`
+    and `action.power`, audited as `machine.update.snapshot_rollback`.
+    Proxmox rolls the whole guest back (everything since is lost), the
+    guest is started again and its facts, packages and pending updates
+    are refreshed. API: `POST
+    /api/v1/machines/{id}/updates/{run_id}/snapshot-rollback`.
+  - **Nothing is deleted automatically.** Each snapshot is noted on the
+    host (`Machine.pve_debcontrol_snapshots`) and checked against it at
+    the host's facts refresh (`check_debcontrol_snapshots`): gone there,
+    forgotten here; a guest whose list cannot be read keeps its entries.
+    The Proxmox tab lists the ones older than 7 days.
 - **The machine debcontrol runs on goes last** (`app.services.self_host`).
   Updating it can restart Docker and with it the worker running every
   other update of the batch; updating the hypervisor under it takes the

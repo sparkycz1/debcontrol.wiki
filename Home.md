@@ -71,7 +71,7 @@ terminator in front of it, always. Pick your fighter:
 |---|---|
 | 📊 **Dashboard** | Fleet tiles linking to filtered lists, trend charts, upcoming schedules, recent activity, an optional AI fleet summary, and every machine as a card colored by its worst reading |
 | 🖥️ **Machines** | Facts, packages, services, monitoring (CPU/RAM/disk/network, Docker, bare-metal sensors, GPUs, S.M.A.R.T.), updates with preview, rollback, holds, changelogs and CVEs, a browser terminal, logs, History time line, tags, filters, saved views, bulk actions, export/import |
-| 🟧 **Proxmox tab** | Proxmox VE (guests with start/stop, cluster quorum, ZFS, storage, backups, failed tasks), Backup Server (datastores, jobs, backup groups) and Mail Gateway (mail stats, queue, ClamAV) |
+| 🟧 **Proxmox tab** | Proxmox VE (guests with start/stop, cluster quorum, ZFS, storage, backups, failed tasks, snapshots taken before updates), Backup Server (datastores, jobs, backup groups) and Mail Gateway (mail stats, queue, ClamAV) |
 | 🛡️ **Security** | Pending security updates fleet-wide with their CVEs; package search across the fleet |
 | 🔐 **Checks** | HTTP, TLS, ping, TCP and DNS checks from the server, with history, notifications and a monthly SLA report |
 | 🗂️ **Groups** | Groups for bulk updates and power actions, plus "All machines" |
