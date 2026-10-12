@@ -173,6 +173,10 @@ later — revoke and create a new one):
 
 ## Per-user UI language (i18n)
 
+Czech addresses the reader formally (vykání) and calls a machine
+"zařízení" everywhere; `tests/test_ui_improvements.py` fails on a string
+that does not.
+
 Each account picks its language on **My account → Language**
 (`User.locale`; empty = `DEFAULT_LANGUAGE` from `.env`, English unless
 set). Strings live in flat JSON files, `app/i18n/locales/<code>.json`;

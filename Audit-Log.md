@@ -65,6 +65,16 @@ of the hash chain and have their own retention; who watched which one is
 an ordinary audit entry. Details:
 [Recording terminal sessions](Machine-Management#recording-terminal-sessions).
 
+### What an entry was about
+
+A translated label says what kind of thing happened ("Guest restarted"),
+not to what. Where the details are not listed next to it — the Dashboard's
+recent activity and a machine's History — the label is followed by the
+subject taken from the entry's details (`app.services.audit_subject`): a
+guest id, a package, a container, a file… values only, so it reads the
+same in every language. English shows the stored summary, which already
+names it.
+
 ### Export and syslog
 
 - **Export**: `GET /audit/export?format=csv|json` with the page's filters

@@ -103,7 +103,12 @@ or *All machines*; `action.updates`).
   batch and carries a strip of the batch's other machines, so a batch can
   be walked through run by run. API: `GET /api/v1/machine-groups/batches`
   and `/batches/{id}`. A scoped account sees and counts only its own
-  machines.
+  machines. Once a batch is over, **Run again where it failed**
+  (`update_batches.retry_failed`, `action.updates`) starts a new batch on
+  the failed machines with the same strategy and reboot choice — rolling
+  again if the first one was. Audited as `update_batch.retry`; API `POST
+  /api/v1/machine-groups/batches/{id}/retry` (409 while it is still
+  running or when nothing failed).
 - **The machine debcontrol runs on goes last** (`app.services.self_host`).
   Updating it can restart Docker and with it the worker running every
   other update of the batch; updating the hypervisor under it takes the
@@ -533,7 +538,9 @@ as each machine finishes (bursts coalesced, at most every 5 s).
 - **Saved views**: per account, only known parameters are stored
   (`build_query_string`). REST `GET/POST /api/v1/account/saved-views`.
 - **Display modes**: Table / List / Cards (a per-browser cookie). Cards
-  show each machine's latest CPU/RAM from one batched query.
+  show each machine's latest CPU/RAM from one batched query. On a phone
+  the Table draws each row as a card by itself (`.machine-table` in
+  `style.css`, CSS only — the same markup, no second view).
 
 ### Bulk actions
 
