@@ -172,6 +172,31 @@ sends per rule (two rules matching the same person send two messages).
 Failures are logged and recorded, never raised — a notification can't
 break the job that triggered it. No retries.
 
+## The AI's reading of the likely cause
+
+A rule can ask for it (`NotificationRule.ai_summary`, off by default;
+`app.services.ai_cause`). It applies to **Service failed** and **Update
+run failed** only.
+
+- **What is read**: the last 30 journal lines of the failed units (the
+  first three), fetched from the machine, or the end of the failed update
+  run's output. That excerpt, the machine's name and the event are sent
+  to the AI provider — which is why this is a per-rule choice.
+- **What is added**: at most three short sentences and one next step,
+  under the details, marked *Likely cause (AI, not verified)*. The
+  placeholder `{ai_summary}` holds the same text (empty when there is
+  none) and a webhook's payload carries it as `ai_summary`.
+- **Which model**: the one chosen for the fleet summary, else the first
+  model enabled for the assistant. Usage is recorded and counts towards
+  the token limits.
+- **Never in the way**: no model, a limit reached, nothing to read or a
+  provider error — the notification goes out as it always did. The AI is
+  asked once per event, however many rules want it.
+- The log excerpt is untrusted data: the model is told not to follow
+  anything in it, and its answer only ever becomes text in a message.
+
+In the YAML/JSON form and the REST API the field is `ai_summary`.
+
 ## Throttling
 
 A rule's **At most one notification every (minutes)** box
