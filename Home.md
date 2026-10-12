@@ -78,7 +78,7 @@ terminator in front of it, always. Pick your fighter:
 | ⏱️ **Scheduling** | Cron any action per time zone — updates (reboot only if needed, one machine at a time, only in a maintenance window), power, commands — and maintenance windows |
 | 🔔 **Notifications** | Event or threshold rules by email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost, Slack or Microsoft Teams, with templates, YAML import/export, test sends and delivery history |
 | 🧠 **AI assistant** | Chat with your fleet via Anthropic, OpenAI, Gemini, OpenRouter or any OpenAI-compatible endpoint — it only *proposes*; you confirm every command |
-| 📝 **Audit log** | Hash-chained, exportable, optionally forwarded to a SIEM, optional GeoIP |
+| 📝 **Audit log** | Hash-chained, exportable, optionally forwarded to a SIEM, optional GeoIP; optional recording and replay of browser terminal sessions |
 | 👤 **Users & Roles** | Custom roles, temporary grants, machine-group scoping, LDAP/OIDC, TOTP/passkeys, impersonation |
 | 🔎 **Search** | One box in the header (press `/`) finds machines by name, address, hostname or tag, plus groups, checks, scheduled tasks, notification rules and users by name — each kind only for an account that may open it, machines and groups within its scope. Also `GET /api/v1/search?q=` |
 | 💾 **Backup & restore** | All configuration exports/imports in one place, plus an encrypted backup and restore of the whole application (also `POST /api/v1/backup`) and scheduled backups kept on the data volume |

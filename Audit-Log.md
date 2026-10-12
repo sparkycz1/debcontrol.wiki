@@ -57,6 +57,14 @@ Dashboard shows live (both use `compute_fleet_stats`), kept for
 `dashboard_trends_retention_days` (default 90). The chart appears once
 two snapshots exist; `GET /api/v1/dashboard/trends` returns the series.
 
+### Terminal recordings
+
+**Audit → Terminal recordings** replays what a browser terminal session
+printed, when recording is turned on in Settings. Recordings are not part
+of the hash chain and have their own retention; who watched which one is
+an ordinary audit entry. Details:
+[Recording terminal sessions](Machine-Management#recording-terminal-sessions).
+
 ### Export and syslog
 
 - **Export**: `GET /audit/export?format=csv|json` with the page's filters

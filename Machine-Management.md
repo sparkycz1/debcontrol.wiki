@@ -531,7 +531,8 @@ capability in the app:
 
 - its own permission, `action.terminal`, and a pinned host key;
 - start and end are audited (`machine.terminal.open` / `.close` with
-  duration), keystrokes and output are not;
+  duration); keystrokes never are, output only when recording is on (see
+  [Recording terminal sessions](#recording-terminal-sessions));
 - a WebSocket authenticated by hand (session cookie, permission, scope,
   same-origin check) before `accept()`; hard 2-hour cap;
 - AsyncSSH PTY with raw bytes; binary frames for terminal data, JSON text
@@ -544,6 +545,40 @@ capability in the app:
   from the npm tarballs and check the terminal in a real browser for CSP
   errors.
 - Not in the REST API.
+
+### Recording terminal sessions
+
+Off by default; turned on in **Settings → Security → Terminal session
+recording**. When on, `terminal_ws.py` hands everything the session prints
+to a `Recorder` (`app/services/terminal_recording.py`) and saves one
+`TerminalRecording` row when the session ends.
+
+- **Output only.** What is typed is never recorded, so a password entered
+  at a prompt that does not echo is not there. Anything the session
+  prints is — including a secret someone displays. The terminal page says
+  the session is recorded before it starts.
+- **Format.** asciicast v2 lines (`[seconds, "o", text]`, `"r"` for a
+  resize), compressed with zlib and encrypted with `encrypt_secret` into
+  `data_encrypted` — so the full backup re-encrypts it like every other
+  secret. At most 4 MB of output per session; past that the session
+  continues and the recording is marked cut short.
+- **Watching.** **Audit → Terminal recordings** lists the sessions and
+  replays one in the same vendored xterm.js (`terminal-player.js`: play,
+  pause, speed, long pauses shortened to two seconds). It needs
+  `audit.view`, not `action.terminal`, and each viewing is audited
+  (`terminal.recording.view`). The `.close` audit entry carries the
+  `recording_id`.
+- **Retention.** Its own setting, 30 days by default, empty for forever;
+  `purge_old_terminal_recordings` runs daily and keeps running after
+  recording is turned off.
+- **REST API.** `GET /api/v1/terminal-recordings` and
+  `/api/v1/terminal-recordings/{id}` (with the events), same permission
+  and the same audit entry. The switch and the retention are read-only in
+  `GET /api/v1/settings`.
+- xterm opens with its DOM renderer for a moment before the WebGL addon
+  takes over, so a terminal page logs a few blocked `<style>` injections
+  in the browser console. That is the CSP working; the browser smoke test
+  expects it on the player page only.
 
 ## 🕒 Scheduling
 
