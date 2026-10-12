@@ -388,6 +388,17 @@ Server 3.2.7 (Debian …)". Everything rides on existing round trips
   can be marked; the mark is per machine, so in a cluster it is set on each
   node's page. `machine.manage`; API `PUT`/`DELETE
   /api/v1/machines/{id}/proxmox/backup-exempt/{vmid}`.
+- **When each guest was last backed up** (`Machine.pve_guest_backups`,
+  `proxmox.parse_guest_backups`). Every facts refresh lists the content of
+  each storage of the node that holds backups (PBS storages included) and
+  reduces it on the host to one line per guest - VMID, time of the newest
+  backup, how many are kept - so thousands of backups cost a few bytes.
+  The guest table shows it as *Last backup*; a guest with none that
+  should have one is marked. Templates and guests marked as deliberately
+  not backed up are not expected to have one. Two condition fields make
+  it usable in a rule: `proxmox.oldest_guest_backup_days` and
+  `proxmox.guests_without_backup_count`. API: `guest_backups` on
+  `GET /api/v1/machines/{id}/proxmox`.
 - <a id="guests-that-are-managed-machines"></a>**Guests that are managed
   machines** (`app.services.proxmox_guest_links`). Proxmox does not report
   a guest's address, so the pairing is by name: the guest's name equals
