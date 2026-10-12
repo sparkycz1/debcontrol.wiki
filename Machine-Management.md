@@ -104,6 +104,26 @@ or *All machines*; `action.updates`).
   be walked through run by run. API: `GET /api/v1/machine-groups/batches`
   and `/batches/{id}`. A scoped account sees and counts only its own
   machines.
+- **The machine debcontrol runs on goes last** (`app.services.self_host`).
+  Updating it can restart Docker and with it the worker running every
+  other update of the batch; updating the hypervisor under it takes the
+  whole VM down. Detection needs no configuration: a container shares its
+  host's kernel, so `/proc/sys/kernel/random/boot_id` reads the same in
+  debcontrol's containers as on the host, and every machine reports its
+  own with its facts (`Machine.boot_id`). The match is the host; if it is
+  a guest of a managed Proxmox host (see
+  [guests and machines](#guests-that-are-managed-machines)), that one is
+  its hypervisor. A rolling batch orders them last (host, then
+  hypervisor). A parallel batch holds their runs back
+  (`MachineUpdateRun.hold_order`) and `release_held_runs` starts them one
+  after the other once nothing else in the batch is waiting or running —
+  claimed with a conditional `UPDATE`, so two runs ending together cannot
+  start the same one twice. The machine's Overview, its update preview,
+  its power confirmation and every batch form say so beforehand; the API
+  reports it as `debcontrol_role` (`host` / `hypervisor`) on
+  `GET /api/v1/machines/{id}`. No match (Docker Desktop's hidden VM, an
+  unmanaged host, facts not refreshed since the upgrade) means no warning
+  and no reordering.
 - Output is written every ~2 s and shown in a fixed-height box that
   follows the end while live and keeps your place when you scroll up
   (`static/js/run-output.js`). Scripts poll
@@ -329,7 +349,10 @@ Server 3.2.7 (Debian …)". Everything rides on existing round trips
   errors), every VM/container (state, CPU, memory, uptime, node, tags) and
   cluster quorum with online nodes.
 - **VE — every facts refresh**: version, storages, backup jobs, recent
-  vzdump results, guests no backup job covers, recently failed tasks.
+  vzdump results, guests no backup job covers, recently failed tasks
+  (the page shows the last 14 days, `proxmox.recent_failed_tasks`; the
+  API returns all Proxmox reported). A template is never listed as not
+  backed up: it holds no data of its own.
   A guest left out of backups on purpose (a template, a test VM) can be
   marked "don't warn" on the Proxmox tab: its VMID goes into
   `Machine.pve_backup_exempt`, it moves to a "Deliberately not backed up"
@@ -338,6 +361,17 @@ Server 3.2.7 (Debian …)". Everything rides on existing round trips
   can be marked; the mark is per machine, so in a cluster it is set on each
   node's page. `machine.manage`; API `PUT`/`DELETE
   /api/v1/machines/{id}/proxmox/backup-exempt/{vmid}`.
+- <a id="guests-that-are-managed-machines"></a>**Guests that are managed
+  machines** (`app.services.proxmox_guest_links`). Proxmox does not report
+  a guest's address, so the pairing is by name: the guest's name equals
+  the machine's name, its discovered hostname, or the first label of
+  either, ignoring case — and only when it is unambiguous (one machine
+  for the guest, one guest for the machine; a template is never paired).
+  In a cluster every node reports the same guests; the node the guest runs
+  on is the one named. The guest's row links to its machine, and the
+  machine's Overview says "Runs as VM 111 on pve1". API: `runs_on` on
+  `GET /api/v1/machines/{id}`, `guest_machines` (VMID → machine id) on
+  `GET /api/v1/machines/{id}/proxmox`. Both respect the account's scope.
 - **Guest actions** (`action.power`): *start*, or *shut down* / *reboot* /
   *stop* (confirmed) via `pvesh create
   /nodes/<node>/<qemu|lxc>/<vmid>/status/<action>`, with node, type and
