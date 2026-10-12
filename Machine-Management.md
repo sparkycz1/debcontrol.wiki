@@ -679,6 +679,15 @@ a machine, a group or all machines on a cron expression.
   click behave identically.
 - A Beat tick every minute runs due tasks with one indexed query on
   `next_run_at`, advanced before the action runs.
+- **Calendar** (`/scheduling/calendar?month=YYYY-MM`,
+  `app.services.month_calendar`): one month, day by day in the instance's
+  `TZ` - each task on the days its cron (read in the task's own zone) is
+  due, each maintenance window on the days it covers, each update batch
+  on the day it started with its failures. Nothing is stored: runs are
+  computed from the expression, a task due more than three times a day is
+  one line with the count. Scoped like the lists it draws from (tasks and
+  batches by the account's machines, windows by `notification.view`). API:
+  `GET /api/v1/scheduling/calendar`.
 - **Time zone per task** (IANA name, default the instance `TZ`); tasks
   from before 0.78.0 stay on UTC. The form previews the next 5 runs
   (`GET /api/v1/scheduling/cron-preview?expression=…&timezone=…`).
