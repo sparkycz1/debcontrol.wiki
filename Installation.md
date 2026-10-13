@@ -161,11 +161,22 @@ resized.
 Refuses on uncommitted changes, fast-forwards the checkout, adds new
 `.env.example` variables to `.env` (never changes existing ones), keeps
 Caddy if it's running, rebuilds and restarts; `migrate` runs on every
-start. Afterwards it **removes the images the stack no longer uses** — the
-previous debcontrol build and any Postgres/Redis/Caddy version the new
-release replaced — never another project's image or one still in use
-(`--no-cleanup` skips this). Safe to re-run. By hand:
-`git pull && docker compose up -d --build`, then `docker image prune`.
+start. It says which pinned service images the release moves, pulls
+them, and afterwards **cleans up everything debcontrol no longer uses**
+(`scripts/upgrade_cleanup.sh`; `--no-cleanup` skips it):
+
+- service images the stack used and no longer does. Which ones those are
+  is remembered in `data/upgrade-images` (ignored by git), so an image an
+  earlier upgrade left behind goes with the next one; one still in use is
+  kept and tried again;
+- previous debcontrol builds, tagged or not;
+- finished one-off containers of the project (`docker compose run`);
+- build cache older than a day.
+
+Never a volume, a running container, an image any container uses, or an
+image debcontrol did not use itself - there is no `docker system prune`.
+Safe to re-run. By hand: `git pull && docker compose up -d --build`, then
+`docker image prune`.
 
 Images are pinned to exact versions (`postgres:18.6`, `redis:8.10.2`,
 `caddy:2.11.4`), so an update never bumps them silently.
