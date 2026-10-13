@@ -29,7 +29,7 @@ the same `POST /api/inform` self-registration
 [Machine Requirements](Machine-Requirements#self-registration-optional-for-future-automation)
 describes — a *pending* entry only. Pinning the host key and confirming
 it's really your machine is still a deliberate human step in
-**Machines**. See [Architecture](Machine-Management#self-registration-is-not-the-same-as-trust).
+**Machines**. See [Architecture](Access-and-Trust#self-registration-is-not-the-same-as-trust).
 
 ## ✅ Requirements
 

@@ -1,18 +1,35 @@
 ### 🐧 debcontrol
 
-- [Home](Home) — overview and table of contents
-- [Installation](Installation) — Docker quick start, with or without Caddy
-- [Architecture](Architecture) — stack choices and cross-cutting security essentials (start here; the rest below are its companion pages)
-- [Authentication & RBAC](Authentication-RBAC) — logins, sessions, roles/permissions, 2FA, the REST API's auth model
-- [Machine Management](Machine-Management) — SSH, updates, monitoring, logs, the terminal, scheduling
-- [Audit Log](Audit-Log) — hash-chain integrity, retention, export, SIEM forwarding
-- [Notifications](Notifications) — rules, role-based targeting, templates, and every placeholder you can use in one
-- [Host Requirements](Host-Requirements) — sizing debcontrol's own host(s) for a fleet from dozens to thousands of machines
-- [SSH Host Key Verification](SSH-Host-Key-Verification) — the fingerprint-pinning flow, explained
-- [Machine Requirements](Machine-Requirements) — what a Debian machine needs to be managed
-- [Ansible Onboarding](Ansible-Onboarding) — a playbook that does that automatically and self-registers the machine
-- [AI Assistant](AI-Assistant) — the chat assistant, its providers, and the confirm-before-execute rule
-- [Reverse Proxy: Caddy](Reverse-Proxy-Caddy) — using the bundled Caddy service
-- [Reverse Proxy: nginx](Reverse-Proxy-Nginx) — bring your own nginx
-- [Reverse Proxy: Traefik](Reverse-Proxy-Traefik) — bring your own Traefik
-- [Development](Development) — running locally, tests, migrations
+- [Home](Home) - what it is and where everything is
+
+**Set it up**
+- [Installation](Installation) - Docker, env, backups, updating
+- [Host Requirements](Host-Requirements) - sizing your server
+- Reverse proxy: [Caddy](Reverse-Proxy-Caddy) · [nginx](Reverse-Proxy-Nginx) · [Traefik](Reverse-Proxy-Traefik)
+
+**Add machines**
+- [Machine Requirements](Machine-Requirements) - what a machine needs
+- [Ansible Onboarding](Ansible-Onboarding) - prepare and register in bulk
+- [SSH Host Key Verification](SSH-Host-Key-Verification) - confirming a fingerprint
+- [Access and Trust](Access-and-Trust) - keys, secrets, self-registration
+
+**Run the fleet**
+- [Machine Management](Machine-Management) - the machine list and the map
+- [Updates](Updates) - strategies, batches, rollback, CVEs
+- [Monitoring](Monitoring) - charts, sensors, Docker
+- [Inventory](Inventory) - facts, drift, files, hardware
+- [Proxmox](Proxmox) - guests, backups, snapshots
+- [Checks and Status Page](Checks-and-Status-Page) - outside checks, SLA
+- [Terminal, Logs and Runbooks](Terminal-Logs-and-Runbooks)
+- [Scheduling and Power](Scheduling-and-Power) - cron, windows, Wake-on-LAN
+
+**Know what happened**
+- [Notifications](Notifications) - rules, channels, templates
+- [Audit Log](Audit-Log) - who did what, recordings
+- [AI Assistant](AI-Assistant) - chat, guardrails, summaries
+
+**Administer and extend**
+- [Authentication & RBAC](Authentication-RBAC) - logins, roles, 2FA, tokens
+- [REST API](REST-API) - scripting debcontrol
+- [Architecture](Architecture) - how it is built, security
+- [Development](Development) - tests, recipes, migrations

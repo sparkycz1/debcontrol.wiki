@@ -1,0 +1,145 @@
+# 📈 Monitoring
+
+*The numbers and their charts: CPU, memory, disks and network over time, bare-metal sensors, S.M.A.R.T. and GPUs, Docker containers and their images, the machine cards on the Dashboard, and how a page refreshes itself when something changes.*
+
+## In practice
+
+- **A machine's Monitoring tab** has the charts. Pick a time range at the
+  top or drag across a chart to zoom into that stretch; hover for values.
+- **Thresholds** come from notification rules: a rule such as "disk above
+  90 %" draws its line into the chart and sends the alert.
+- **Docker**: the same tab lists containers with CPU, memory and state,
+  lets you start, stop and restart them, and says when a newer image -
+  and which version - exists.
+- **The Dashboard** shows every machine as a card coloured by its worst
+  reading, so the one that needs attention stands out.
+- **For Prometheus and Grafana**, scrape `GET /api/v1/metrics` - see
+  [Authentication & RBAC](Authentication-RBAC#metrics-for-prometheus).
+
+## Monitoring
+
+### Samples, charts and history
+
+A monitoring sample every `MONITORING_INTERVAL_SECONDS` stores CPU, load,
+RAM, disk and network counters and filesystem usage
+(`MachineMonitoringSample`, purged by the monitoring retention setting or
+a per-machine override). The **Monitoring** tab shows two columns of
+charts: CPU, memory, disk usage and I/O, network, load, availability and
+connect latency, then Docker, hardware, S.M.A.R.T. and systemd services.
+
+- Charts are server-rendered SVG (`app/web/charts.py`, CSP-safe);
+  `static/js/monitoring-chart.js` adds tooltips, legend toggles and table
+  filter/sort. A condition-based notification's threshold is drawn as a
+  dashed line.
+- Virtual network interfaces and secondary sensors start hidden (one click
+  away in the legend).
+- The period selector offers five presets ending now, plus **Custom
+  range** (From/To in the app's time zone). Dragging across any chart
+  zooms into that stretch — the page reloads with it as the custom range
+  (`?start=&end=`, `monitoring_history.TimeWindow`, at least 5 minutes, at
+  most 366 days, never ending in the future). A check's page has the same
+  control.
+- JSON: `GET /api/v1/machines/{id}/monitoring?range_key=1h|24h|7d|30d|90d`,
+  or `?start=&end=` (ISO 8601) for a custom range;
+  *Refresh now*: `POST /api/v1/machines/{id}/monitoring/refresh`.
+
+**Availability** comes from the per-minute reachability sweep (a TCP
+connect to the SSH port, not ICMP), historized as
+`MachineReachabilitySample` — written on success *and* failure, so
+outages are visible.
+
+**Disk-full forecast.** Hourly, a least-squares line through each mount's
+last 7 days (`app/services/disk_forecast.py`) gives "full in ~N days",
+shown on the Disk usage card, in the API (`/hardware`) and usable as the
+`monitoring.disk_full_days` notification condition.
+
+### Hardware (bare metal only)
+
+When `is_physical`, each sample also reads: temperatures and fans
+(`sensors -j`), S.M.A.R.T. health (`smartctl -H`, needs a sudoers grant),
+CPU power (Intel/AMD RAPL counters) and GPUs (NVIDIA via `nvidia-smi`,
+AMD/Intel via sysfs — utilization, VRAM, power). Devices appearing or
+disappearing are simply reflected in the next sample. Full S.M.A.R.T.
+detail (`smartctl -a -j` per disk) is refreshed with facts
+(`Machine.smart_devices`). REST: `GET /api/v1/machines/{id}/hardware`.
+
+**Memory on a ZFS host**: the ARC is excluded from *Used* (it's reclaimable)
+and stacked separately on the chart; alert thresholds apply to *Used*.
+
+### Keeping the journal quiet
+
+- **Connection reuse** (`app.ssh.pool`): periodic collectors run over one
+  cached SSH connection per machine per worker process instead of a new
+  login each time. A cached connection is used only if address, account,
+  host key and credential still match. Idle ones close after **Settings →
+  Checks & retention → Keep SSH connections open** (default 15 min; 0 =
+  always log in). Updates, power, the terminal and logs use their own
+  connection.
+- **No `sudo` for root** (`app.ssh.shell.with_root_shim`): as root,
+  `sudo -n …` runs directly, so no sudo/PAM lines per sample.
+
+### Machine cards on the Dashboard
+
+The Dashboard's bottom section (`/fleet` redirects to `/dashboard#fleet`)
+shows every visible, active machine as a card: CPU, RAM, fullest
+filesystem, hottest sensor, load, uptime, containers, pending (security)
+updates, reboot and disk-full flags. The border takes the worst reading's
+color (warn 75 %, danger 90 %; temperature 70/85 °C). The tiles above link
+to the Machines list filtered by the same status. Refreshed every 60 s,
+up to 500 machines. REST: `GET /api/v1/fleet`.
+
+## Docker containers
+
+Any machine with a `docker` CLI gets a Docker section in each sample —
+plain `docker` (account in the `docker` group) or `sudo -n docker`
+(onboarding grants it when Docker is installed; that is root-equivalent,
+like the `apt-get` grant). Without access, the tab explains how to grant
+it. Stats come from `docker ps -a` / `docker stats`, network bytes from
+each container's own `/proc/<pid>/net/dev`. The **All containers** table
+shows name, CPU, memory, network rate (needs two samples, so "—" right
+after a container starts), ports, image and status — colored by the
+healthcheck (hover for it) — plus the actions.
+
+- **Actions** (`action.power`): *Start*, *Stop*, *Restart* per container,
+  confirmed; name and action validated before anything runs; audited as
+  `machine.container.<action>`. REST
+  `POST /api/v1/machines/{id}/containers/{name}/{action}`.
+- **Image updates**: daily at 04:30 and on demand (*Check image updates*,
+  `machine.manage`), each running image's digest is compared with the
+  registry's (`docker buildx imagetools inspect`, nothing pulled). Detection
+  only; `docker.image_updates_count` can drive a notification.
+  The check also says **which newer version exists**
+  (`app.services.image_versions`, `Machine.docker_image_versions`): for a
+  version tag, the newest tag of the same series and the newest of all,
+  among tags of the same shape (same flavour suffix, same leading "v",
+  same number of parts); for an update under the same tag, the version
+  the new image declares (`org.opencontainers.image.version`) next to the
+  running one. Declared versions are read on the machine. Tags are listed
+  by the debcontrol server, anonymously, from the registry's read-only
+  API and **only from a fixed list of public registries** (Docker Hub,
+  ghcr.io incl. lscr.io, quay.io, gcr.io, registry.k8s.io,
+  mcr.microsoft.com) - an image on any other host is never looked up from
+  the server, so a machine cannot make it call an address of its choosing.
+  No internet on the server only means no version hint. API:
+  `docker_image_versions` on `GET /api/v1/machines/{id}/hardware`.
+
+## Live updates: a WebSocket doorbell
+
+Background jobs publish `{"kind": "facts" | "packages" | "services" |
+"updates" | "status"}` to a per-machine Redis channel after committing
+(`app/services/live_updates.py`); `/machines/{id}/live/ws` relays it
+(`machine.view`, same hand-rolled auth as the terminal); `live-updates.js`
+turns it into a `live-<kind>` event the htmx panels listen for, and they
+re-fetch through their normal permission-checked endpoint. No machine
+data is pushed. Panels still poll every 60 s as a fallback. Opt-in
+**browser notifications** fire for these events while the tab is in the
+background (client-side only, no push service).
+
+The **machine list** listens on one fleet-wide channel
+(`/machines/live/ws`, `machine.view`), rung when a machine's update
+availability changes and when a machine's reachability actually flips
+(not on every reachability tick). The message says only the kind, never
+which machine, so it needs no per-machine scope check; `live-fleet.js`
+then re-fetches the page and swaps its `#machine-results` block, keeping
+ticked checkboxes and the bulk bar — a bulk "Check for updates" fills in
+as each machine finishes (bursts coalesced, at most every 5 s).

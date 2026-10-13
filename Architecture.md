@@ -8,7 +8,8 @@
 | Page | Covers |
 |---|---|
 | [🔐 Authentication & RBAC](Authentication-RBAC) | Logins, sessions, roles, scoping, 2FA, API tokens, UI language, the REST API |
-| [🖥️ Machine Management](Machine-Management) | Host keys, secrets, updates, facts, monitoring, Proxmox, Docker, checks, logs, terminal, scheduling |
+| [🖥️ Machine Management](Machine-Management) | The machine list and the map to: [Access and Trust](Access-and-Trust), [Updates](Updates), [Inventory](Inventory), [Monitoring](Monitoring), [Proxmox](Proxmox), [Checks and Status Page](Checks-and-Status-Page), [Terminal, Logs and Runbooks](Terminal-Logs-and-Runbooks), [Scheduling and Power](Scheduling-and-Power) |
+| [🔌 REST API](REST-API) | Conventions, examples and the list of endpoints |
 | [📝 Audit Log](Audit-Log) | What's recorded, hash chain, retention, export, syslog |
 | [🔔 Notifications](Notifications) | Events, conditions, recipients, templates, delivery, maintenance windows |
 | [🧠 AI Assistant](AI-Assistant) | The assistant, its permission model, the fleet summary |
@@ -60,11 +61,11 @@ only for the two streaming features, the terminal and live log follow.
   The client version is independent of the Redis *server* version.
 - **pydantic** stays on 2.12.x because `openrouter` 1.x requires
   `pydantic<2.13`; revisit when it lifts that.
-- Stateful images (`postgres:18.6`, `redis:8.10.2`, `caddy:2.11.4`) and
+- Stateful images (`postgres:18.6`, `redis:8.10.2`, `caddy:2.11.7`) and
   the Python base image are pinned to exact versions and bumped
   deliberately — see [Installation](Installation#updating).
 - Vendored front-end libraries: htmx 2.0.11, xterm.js 6.0.0 (+ fit 0.11.0,
-  webgl 0.19.0), Swagger UI 5.33.1.
+  webgl 0.19.0), Swagger UI 5.33.2.
 
 ### Front end: server-rendered + htmx
 

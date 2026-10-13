@@ -32,7 +32,7 @@ debcontrol's own host see [Host Requirements](Host-Requirements).
   calls `sudo`).
 - **SSH key** (recommended): add the public key from **Settings** to
   `~/.ssh/authorized_keys` (`chmod 600`). debcontrol uses
-  [one shared SSH identity](Machine-Management#one-shared-ssh-identity-not-one-key-per-machine).
+  [one shared SSH identity](Access-and-Trust#one-shared-ssh-identity-not-one-key-per-machine).
 - **Password**: a fallback; needs `PasswordAuthentication yes` in sshd.
 
 ## 🔐 Root access: the sudoers line
@@ -104,7 +104,7 @@ terminal requests `LANG=C.UTF-8` (works with Debian's default
 A machine can announce itself at first boot with `POST /api/inform` and
 the shared `INFORM_TOKEN` (or a user's API token). It only creates a
 *pending* entry
-([why](Machine-Management#self-registration-is-not-the-same-as-trust)).
+([why](Access-and-Trust#self-registration-is-not-the-same-as-trust)).
 Needs `curl`:
 
 ```bash

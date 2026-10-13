@@ -179,7 +179,7 @@ Safe to re-run. By hand: `git pull && docker compose up -d --build`, then
 `docker image prune`.
 
 Images are pinned to exact versions (`postgres:18.6`, `redis:8.10.2`,
-`caddy:2.11.4`), so an update never bumps them silently.
+`caddy:2.11.7`), so an update never bumps them silently.
 
 `./scripts/stop.sh` / `./scripts/start.sh` stop and start whatever is
 running without rebuilding.
@@ -284,4 +284,4 @@ docker compose exec web python scripts/reencrypt_secrets.py
 ```
 
 Same `ENCRYPTION_KEY`, idempotent — a format upgrade, not a key rotation.
-See [FIPS alignment](Machine-Management#fips-alignment).
+See [FIPS alignment](Access-and-Trust#fips-alignment).

@@ -1,0 +1,117 @@
+# 🖥️ Terminal, Logs and Runbooks
+
+*Working on a machine from the browser: the interactive SSH terminal and its optional recording, the journal and log file viewer, and runbooks - saved command sequences that can be run without holding a shell.*
+
+## In practice
+
+- **Terminal** tab: a real shell in the browser, for accounts with the
+  Terminal permission. With recording turned on (Settings -> Security)
+  everything it prints can be replayed from Audit -> Terminal recordings.
+- **Logs** tab: the systemd journal with filters by unit, priority, time
+  and text, files under the allowed paths, container logs, and live
+  follow. Filter sets can be saved and reused on any machine.
+- **Runbooks**: write a procedure once (needs the Terminal permission),
+  then anyone with *Run runbooks* can run it on a machine or a group -
+  after a preview of the exact commands, with every run recorded.
+
+## Logs
+
+**Logs** (`action.terminal`, not `machine.view` — reading logs is a higher
+trust level) is a live SSH read on every view; nothing is stored, only
+that a view happened is audited. Sources: the **journal**, **one file**
+under the `LOG_FILE_ALLOWED_PATHS` allowlist (typed or browsed), or **one
+Docker container**.
+
+- Journal filters: **priority** (`-p`), **unit** (`-u`), **boot** (`-b 0`
+  … `-20`), search, since/until. Lines are colored by their real priority
+  (`journalctl -o json`).
+- **Hide debcontrol's own sessions** drops the sshd/logind/sudo lines
+  debcontrol's own logins cause, matched on journald fields.
+- **Saved log views** (per account, offered on every machine); REST
+  `GET/POST /api/v1/account/saved-log-views`.
+- **Follow live** streams over a WebSocket (`journalctl -f`, `tail -F`,
+  `docker logs -f`), authenticated like the terminal, capped at one hour,
+  audited as `machine.logs.follow` / `.follow_end`. Web-only.
+- REST snapshot: `GET /api/v1/machines/{id}/logs`.
+
+## 🖥️ Interactive SSH terminal
+
+**Terminal** opens a real shell in the browser — the most powerful
+capability in the app:
+
+- its own permission, `action.terminal`, and a pinned host key;
+- start and end are audited (`machine.terminal.open` / `.close` with
+  duration); keystrokes never are, output only when recording is on (see
+  [Recording terminal sessions](#recording-terminal-sessions));
+- a WebSocket authenticated by hand (session cookie, permission, scope,
+  same-origin check) before `accept()`; hard 2-hour cap;
+- AsyncSSH PTY with raw bytes; binary frames for terminal data, JSON text
+  frames for `resize` / `error`;
+- **xterm.js 6, vendored** (`@xterm/xterm` 6.0.0, `addon-fit` 0.11.0,
+  `addon-webgl` 0.19.0). The WebGL renderer keeps ANSI colors working
+  under `style-src 'self'` (xterm's DOM renderer injects `<style>`, which
+  CSP blocks); if WebGL is unavailable, `xterm-csp.css` supplies those
+  rules (only 24-bit color is lost). To upgrade, replace the vendored files
+  from the npm tarballs and check the terminal in a real browser for CSP
+  errors.
+- Not in the REST API.
+
+### Recording terminal sessions
+
+Off by default; turned on in **Settings → Security → Terminal session
+recording**. When on, `terminal_ws.py` hands everything the session prints
+to a `Recorder` (`app/services/terminal_recording.py`) and saves one
+`TerminalRecording` row when the session ends.
+
+- **Output only.** What is typed is never recorded, so a password entered
+  at a prompt that does not echo is not there. Anything the session
+  prints is — including a secret someone displays. The terminal page says
+  the session is recorded before it starts.
+- **Format.** asciicast v2 lines (`[seconds, "o", text]`, `"r"` for a
+  resize), compressed with zlib and encrypted with `encrypt_secret` into
+  `data_encrypted` — so the full backup re-encrypts it like every other
+  secret. At most 4 MB of output per session; past that the session
+  continues and the recording is marked cut short.
+- **Watching.** **Audit → Terminal recordings** lists the sessions and
+  replays one in the same vendored xterm.js (`terminal-player.js`: play,
+  pause, speed, long pauses shortened to two seconds). It needs
+  `audit.view`, not `action.terminal`, and each viewing is audited
+  (`terminal.recording.view`). The `.close` audit entry carries the
+  `recording_id`.
+- **Retention.** Its own setting, 30 days by default, empty for forever;
+  `purge_old_terminal_recordings` runs daily and keeps running after
+  recording is turned off.
+- **REST API.** `GET /api/v1/terminal-recordings` and
+  `/api/v1/terminal-recordings/{id}` (with the events), same permission
+  and the same audit entry. The switch and the retention are read-only in
+  `GET /api/v1/settings`.
+- xterm opens with its DOM renderer for a moment before the WebGL addon
+  takes over, so a terminal page logs a few blocked `<style>` injections
+  in the browser console. That is the CSP working; the browser smoke test
+  expects it on the player page only.
+
+## Runbooks
+
+A **runbook** (`app.services.runbooks`, `/runbooks`) is a saved sequence
+of one-line shell commands, run in order on a machine as the machine's own
+account; a step that exits non-zero stops the rest.
+
+- **Two trust levels on purpose.** Writing or changing a runbook takes
+  `action.terminal` - it is writing shell commands. Running one takes
+  `runbook.run` only, on machines the account may see. No existing role
+  gets `runbook.run` at upgrade.
+- **Parameters cannot become commands.** A step may use `{{key}}`; the
+  value is checked against `[A-Za-z0-9_.:/@=+,-]{0,200}` *and* put into
+  the command with `shlex.quote`. Either alone would do; both are there
+  because the person supplying the value is deliberately less trusted
+  than the one who wrote the step.
+- **Preview, then run.** The preview renders the exact commands and lists
+  the machines (ones without a confirmed host key are skipped); nothing
+  starts before the confirmation. One `RunbookRun` per machine under a
+  shared `batch_id`, one Celery task each (`run_runbook`), output stored
+  step by step. The run keeps its rendered commands, so its record
+  survives edits and deletion of the runbook.
+- Audited as `runbook.create` / `.update` / `.delete` / `.run`.
+- REST: `/api/v1/runbooks` (CRUD), `POST /api/v1/runbooks/{id}/run`,
+  `GET /api/v1/runbooks/runs/{batch_id}`. Not a scheduled action and not
+  an AI tool (yet).

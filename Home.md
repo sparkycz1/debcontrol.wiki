@@ -39,45 +39,68 @@ flowchart LR
 > 1 replica, or your daily purge job will fire once per clone like some
 > kind of cron-job hydra). See [Background tasks](Architecture#background-tasks-celery-and-celery-beat).
 
-## 📑 Read next
+## 📑 Where to read what
+
+**Set it up**
 
 | Page | For when you need to... |
 |---|---|
-| [🚀 Installation](Installation) | Stand the thing up — Docker, reverse proxy, env vars, backups |
-| [🏗️ Architecture](Architecture) | Understand *why* it's built this way (stack, project layout, security essentials — the hub for the pages below) |
-| [🔐 Authentication & RBAC](Authentication-RBAC) | Logins, sessions, roles/permissions, 2FA, per-user API tokens, the REST API's auth model |
-| [🖥️ Machine Management](Machine-Management) | SSH, updates, facts/packages/monitoring, logs, the terminal, scheduling |
-| [📝 Audit Log](Audit-Log) | Hash-chain integrity, retention, export, SIEM forwarding |
-| [🔔 Notifications](Notifications) | Rules, role-based targeting, templates, and every placeholder you can use in one |
+| [🚀 Installation](Installation) | Stand the thing up: Docker, env vars, backups, updating |
 | [📏 Host Requirements](Host-Requirements) | Size your own server for 10 machines or 10,000 |
-| [🔑 SSH Host Key Verification](SSH-Host-Key-Verification) | Understand why there's no "trust on first use" |
-| [🧰 Machine Requirements](Machine-Requirements) | Know what a target Debian box needs before adding it |
-| [🤖 Ansible Onboarding](Ansible-Onboarding) | Prep + self-register machines without clicking through the UI |
-| [🧠 AI Assistant](AI-Assistant) | Wire up the chat assistant and understand its guardrails |
+| Reverse proxy: [Caddy](Reverse-Proxy-Caddy) · [nginx](Reverse-Proxy-Nginx) · [Traefik](Reverse-Proxy-Traefik) | Put TLS in front of it - debcontrol itself only speaks plain HTTP on port `8080` |
+
+**Add machines**
+
+| Page | For when you need to... |
+|---|---|
+| [🧰 Machine Requirements](Machine-Requirements) | Know what a target box needs before adding it |
+| [🤖 Ansible Onboarding](Ansible-Onboarding) | Prepare and self-register machines without clicking through the UI |
+| [🔑 SSH Host Key Verification](SSH-Host-Key-Verification) | Understand why there is no "trust on first use" |
+| [🔑 Access and Trust](Access-and-Trust) | See what debcontrol keeps about a machine and how it is protected |
+
+**Run the fleet**
+
+| Page | For when you need to... |
+|---|---|
+| [🖥️ Machine Management](Machine-Management) | Find your way: the machine list, filters, bulk actions, comparing two machines |
+| [⬆️ Updates](Updates) | Update one machine or many, preview, retry, roll back, snapshot first |
+| [📈 Monitoring](Monitoring) | Read the charts, sensors, Docker containers and image versions |
+| [📦 Inventory](Inventory) | See what a machine is, what changed on it, which files are watched, when its warranty ends |
+| [🟧 Proxmox](Proxmox) | Work with guests, their backups and snapshots, Backup Server and Mail Gateway |
+| [🔐 Checks and Status Page](Checks-and-Status-Page) | Watch services from outside and publish a status page |
+| [🖥️ Terminal, Logs and Runbooks](Terminal-Logs-and-Runbooks) | Open a shell, read logs, run a saved procedure |
+| [⏱️ Scheduling and Power](Scheduling-and-Power) | Run things on a schedule, plan maintenance, shut down and wake machines |
+
+**Know what happened**
+
+| Page | For when you need to... |
+|---|---|
+| [🔔 Notifications](Notifications) | Be told: rules, channels, templates and every placeholder |
+| [📝 Audit Log](Audit-Log) | Find out who did what; replay a terminal session |
+| [🧠 AI Assistant](AI-Assistant) | Wire up the assistant and understand its guardrails |
+
+**Administer and extend**
+
+| Page | For when you need to... |
+|---|---|
+| [🔐 Authentication & RBAC](Authentication-RBAC) | Set up logins, roles, 2FA, scoping and API tokens |
+| [🔌 REST API](REST-API) | Script debcontrol: conventions, examples, every endpoint |
+| [🏗️ Architecture](Architecture) | Understand *why* it is built this way, and its security model |
 | [🛠️ Development](Development) | Run it locally, add a feature, ship a migration |
-
-## 🔒 Sitting behind a reverse proxy
-
-debcontrol only ever speaks plain HTTP (port `8080`) — it expects a TLS
-terminator in front of it, always. Pick your fighter:
-
-- **[Caddy](Reverse-Proxy-Caddy)** — bundled, zero-config HTTPS. The easy button.
-- **[nginx](Reverse-Proxy-Nginx)** — you already run one for everything else.
-- **[Traefik](Reverse-Proxy-Traefik)** — you're already all-in on Docker labels.
 
 ## ✨ What's in the box
 
 | Page | Highlights |
 |---|---|
 | 📊 **Dashboard** | Fleet tiles linking to filtered lists, trend charts, upcoming schedules, recent activity, an optional AI fleet summary, and every machine as a card colored by its worst reading |
-| 🖥️ **Machines** | Facts, packages, services, monitoring (CPU/RAM/disk/network, Docker, bare-metal sensors, GPUs, S.M.A.R.T.), updates with preview, rollback, holds, changelogs and CVEs, a browser terminal, logs, History time line, tags, filters, saved views, bulk actions, export/import |
-| 🟧 **Proxmox tab** | Proxmox VE (guests with start/stop, cluster quorum, ZFS, storage, backups, failed tasks, snapshots taken before updates), Backup Server (datastores, jobs, backup groups) and Mail Gateway (mail stats, queue, ClamAV) |
+| 🖥️ **Machines** | Facts, packages, services, monitoring (CPU/RAM/disk/network, Docker with newer image versions, bare-metal sensors, GPUs, S.M.A.R.T.), updates with preview, retry, rollback, a Proxmox snapshot first, holds, changelogs and CVEs, a browser terminal, logs, History time line, watched files, hardware and warranties, Wake-on-LAN, tags, filters, saved views, bulk actions, export/import |
+| 🟧 **Proxmox tab** | Proxmox VE (guests with start/stop, cluster quorum, ZFS, storage, backups and when each guest was last backed up, failed tasks, snapshots taken before updates, guests linked to their managed machines), Backup Server (datastores, jobs, backup groups) and Mail Gateway (mail stats, queue, ClamAV) |
 | 🛡️ **Security** | Pending security updates fleet-wide with their CVEs; package search across the fleet |
 | 🔐 **Checks** | A public status page for chosen checks and machines; HTTP, TLS, ping, TCP and DNS checks from the server, with history, notifications and a monthly SLA report |
 | 🗂️ **Groups** | Groups for bulk updates and power actions, plus "All machines" |
 | 📋 **Runbooks** | Saved command sequences with parameters, run on a machine or a group after a preview; written with the terminal permission, run with a narrower one |
 | ⏱️ **Scheduling** | Cron any action per time zone — updates (reboot only if needed, one machine at a time, only in a maintenance window), power, commands — maintenance windows, and a month calendar of all of it |
-| 🔔 **Notifications** | Event or threshold rules by email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost, Slack or Microsoft Teams, with templates, YAML import/export, test sends and delivery history |
+| 🔔 **Notifications** | Event or threshold rules by email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost, Slack or Microsoft Teams, with templates, YAML import/export, test sends, delivery history and an optional AI reading of the likely cause |
 | 🧠 **AI assistant** | Chat with your fleet via Anthropic, OpenAI, Gemini, OpenRouter or any OpenAI-compatible endpoint — it only *proposes*; you confirm every command |
 | 📝 **Audit log** | Hash-chained, exportable, optionally forwarded to a SIEM, optional GeoIP; optional recording and replay of browser terminal sessions |
 | 👤 **Users & Roles** | Custom roles, temporary grants, machine-group scoping, LDAP/OIDC, TOTP/passkeys, impersonation |

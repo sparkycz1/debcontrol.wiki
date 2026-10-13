@@ -63,7 +63,7 @@ two snapshots exist; `GET /api/v1/dashboard/trends` returns the series.
 printed, when recording is turned on in Settings. Recordings are not part
 of the hash chain and have their own retention; who watched which one is
 an ordinary audit entry. Details:
-[Recording terminal sessions](Machine-Management#recording-terminal-sessions).
+[Recording terminal sessions](Terminal-Logs-and-Runbooks#recording-terminal-sessions).
 
 ### What an entry was about
 
