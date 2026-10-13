@@ -668,6 +668,32 @@ to a `Recorder` (`app/services/terminal_recording.py`) and saves one
   in the browser console. That is the CSP working; the browser smoke test
   expects it on the player page only.
 
+## Runbooks
+
+A **runbook** (`app.services.runbooks`, `/runbooks`) is a saved sequence
+of one-line shell commands, run in order on a machine as the machine's own
+account; a step that exits non-zero stops the rest.
+
+- **Two trust levels on purpose.** Writing or changing a runbook takes
+  `action.terminal` - it is writing shell commands. Running one takes
+  `runbook.run` only, on machines the account may see. No existing role
+  gets `runbook.run` at upgrade.
+- **Parameters cannot become commands.** A step may use `{{key}}`; the
+  value is checked against `[A-Za-z0-9_.:/@=+,-]{0,200}` *and* put into
+  the command with `shlex.quote`. Either alone would do; both are there
+  because the person supplying the value is deliberately less trusted
+  than the one who wrote the step.
+- **Preview, then run.** The preview renders the exact commands and lists
+  the machines (ones without a confirmed host key are skipped); nothing
+  starts before the confirmation. One `RunbookRun` per machine under a
+  shared `batch_id`, one Celery task each (`run_runbook`), output stored
+  step by step. The run keeps its rendered commands, so its record
+  survives edits and deletion of the runbook.
+- Audited as `runbook.create` / `.update` / `.delete` / `.run`.
+- REST: `/api/v1/runbooks` (CRUD), `POST /api/v1/runbooks/{id}/run`,
+  `GET /api/v1/runbooks/runs/{batch_id}`. Not a scheduled action and not
+  an AI tool (yet).
+
 ## 🕒 Scheduling
 
 **Scheduling** runs an existing action — system update, update check,

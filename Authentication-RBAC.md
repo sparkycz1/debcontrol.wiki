@@ -89,7 +89,7 @@ or resets its password/2FA from the console.
 
 Admins create **roles** from a fixed set of permissions —
 `machine.view`/`.manage`, `group.view`/`.manage`, `action.updates`,
-`action.power`, `action.terminal`, `ai.access`, `scheduling.view`/`.manage`,
+`action.power`, `action.terminal`, `runbook.run`, `ai.access`, `scheduling.view`/`.manage`,
 `notification.view`/`.manage`, `audit.view`, `settings.view`/`.manage`,
 `user.manage`, `user.impersonate` — and give each user **one role**.
 Every `.manage` implies its `.view`; `action.*` are independent;
