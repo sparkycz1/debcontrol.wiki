@@ -251,6 +251,28 @@ value isn't a change, so upgrades don't flood anyone. Not audited (it's a
 sweep). **Machines → Status → Configuration changed (7 days)** filters
 for it.
 
+### Hardware inventory and warranties
+
+For a machine that is not known to be virtual
+(`hardware_inventory.applies`: `is_physical` is not False), the Overview
+has a **Hardware** panel and **Machines -> More actions -> Hardware and
+warranties** lists them all, soonest warranty end first.
+
+- **From the firmware, with the facts**: vendor and model
+  (`/sys/class/dmi/id`), serial number (`dmidecode -s
+  system-serial-number` through the existing sudoers rule, falling back
+  to the sysfs file). Vendor placeholders are dropped
+  (`app.ssh.hardware`); a value read once is kept when a later reading
+  fails.
+- **Recorded by a person** (`machine.manage`): purchase date, warranty
+  end, a note, and a serial that overrides the firmware's. Audited as
+  `machine.asset.update`.
+- **Never for a virtual machine**: no panel, not listed, the route and
+  the API refuse to record a warranty for one.
+- Condition field `hardware.warranty_days_left` for notification rules.
+- REST: `GET /api/v1/hardware-inventory`, `PUT
+  /api/v1/machines/{id}/asset`, `hardware` on `GET /api/v1/machines/{id}`.
+
 ### Watched files
 
 Beyond the facts, a machine can have up to 20 **watched files**
