@@ -551,6 +551,29 @@ outages and whether the optional SLA target was met.
 REST: `GET/POST /api/v1/checks`, `PUT/DELETE /api/v1/checks/{id}`,
 `POST /api/v1/checks/{id}/run`.
 
+### Status page
+
+**Checks -> Status page** (`app.services.status_page`; `machine.manage`)
+publishes whether chosen checks and machines are up, for people without
+an account. Off by default.
+
+- **Address**: `/status/<token>` (HTML, refreshes every minute) and
+  `/status/<token>.json`. The token is 32 random bytes, kept in
+  `AppSettings.status_page_token`, compared in constant time and
+  replaceable at any time; a wrong link and a page that is off give the
+  same 404.
+- **Content**: a title and, per chosen item, its name, its state now
+  (`EndpointCheck.last_ok` / `Machine.is_reachable`) and the share of the
+  last 30 days it was up (one grouped query each over the check results
+  and the reachability samples). Nothing else - no address, target, error
+  text or version.
+- **The one public page.** `/status/` is in the auth middleware's public
+  prefixes *and* exempt from the network allowlist, deliberately: a
+  status page that the allowlist hides is not one. In exchange it is
+  read-only, takes no input but the token, is `noindex` and `no-store`,
+  and is rebuilt at most every 30 s (`status_page.cached`).
+- Audited as `status_page.update`. REST: `GET`/`PUT /api/v1/status-page`.
+
 ### Running a check from a managed machine
 
 A check normally runs from the debcontrol server. With **Run from** set
