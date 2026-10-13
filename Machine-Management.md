@@ -251,6 +251,30 @@ value isn't a change, so upgrades don't flood anyone. Not audited (it's a
 sweep). **Machines → Status → Configuration changed (7 days)** filters
 for it.
 
+### Watched files
+
+Beyond the facts, a machine can have up to 20 **watched files**
+(`app.services.watched_files`, `MachineWatchedFile`, the *Watched files*
+link on its Overview; `machine.manage` to edit the list).
+
+- Read after every facts refresh (`check_watched_files`, only for
+  machines that have any) in one SSH round trip: state plus base64
+  content per path. No `sudo` - only files the machine's account can
+  read, at most 64 KiB, text only.
+- The first reading is the baseline. A later difference is stored (the
+  current content and the one before, both encrypted with
+  `encrypt_secret`), recorded as a `MachineChange` (`watched_file`, path,
+  `+a / -r lines`) and sent through the existing
+  `machine.config_changed` event. Neither the History nor a notification
+  carries file content.
+- The diff (`difflib.unified_diff` of the two stored versions) is shown
+  only with `machine.manage`; the list of files and their states with
+  `machine.view`.
+- Paths are validated (`/` + `[A-Za-z0-9_./@+-]`, no `..`) and
+  shell-quoted. Dropping a path deletes what was stored of it.
+- REST: `GET`/`PUT /api/v1/machines/{id}/watched-files`,
+  `GET .../watched-files/{file_id}/diff`.
+
 ### Installed packages and services
 
 - **Packages**: one `MachinePackage` row per package (dpkg, flatpak,
