@@ -652,6 +652,26 @@ the machine going down and back), need a dedicated confirmation page with
 the machine's typed name (`ALL MACHINES` for the fleet), and skip machines
 without a pinned host key.
 
+### Waking a machine (Wake-on-LAN)
+
+A machine that is not answering can be woken (`app.services.wake_on_lan`;
+`action.power`; audited as `machine.power.wake`).
+
+- **Through a relay.** A magic packet stays inside its network segment and
+  debcontrol's container cannot broadcast there, so another managed
+  machine sends it: one that is reachable, has a confirmed host key and
+  an address in the same subnet as the target. Chosen automatically; no
+  relay means the button is not offered.
+- **What is sent.** The target's network card addresses come from its
+  facts (`Machine.mac_addresses`, real cards only), so it must have been
+  seen running once. The relay sends UDP broadcasts to ports 9 and 7 with
+  python3, or falls back to `wakeonlan` / `etherwake`. Every argument is
+  a validated MAC or IPv4 address.
+- **Scheduled.** The `wake` scheduled action does the same for every
+  targeted machine that is down; with `shutdown` it makes a planned
+  off-and-on.
+- REST: `POST /api/v1/machines/{id}/wake`.
+
 ## Supported distributions
 
 Debian and its derivatives, plus Proxmox VE/Backup Server/Mail Gateway,
