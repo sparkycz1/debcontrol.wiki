@@ -96,13 +96,8 @@ flowchart LR
 | 📊 **Dashboard** | Fleet tiles linking to filtered lists, trend charts, upcoming schedules, recent activity, an optional AI fleet summary, and every machine as a card colored by its worst reading |
 | 🖥️ **Machines** | Facts, packages, services, monitoring (CPU/RAM/disk/network, Docker with newer image versions, bare-metal sensors, GPUs, S.M.A.R.T.), updates with preview, retry, rollback, a Proxmox snapshot first, holds, changelogs and CVEs, a browser terminal, logs, History time line, watched files, hardware and warranties, Wake-on-LAN, tags, filters, saved views, bulk actions, export/import |
 | 🟧 **Proxmox tab** | Proxmox VE (guests with start/stop, cluster quorum, ZFS, storage, backups and when each guest was last backed up, failed tasks, snapshots taken before updates, guests linked to their managed machines), Backup Server (datastores, jobs, backup groups) and Mail Gateway (mail stats, queue, ClamAV) |
-<<<<<<< HEAD
-| 🛡️ **Security** | Pending security updates fleet-wide with their CVEs; package search across the fleet |
-| 🔐 **Checks** | A public status page for chosen checks and machines; HTTP, TLS, ping, TCP, DNS, SMTP and SSH checks from the server or a machine, push (heartbeat) checks for cron jobs and backups, with history, notifications and a monthly SLA report; the status page can show response times, a daily history and a notice |
-=======
 | 🛡️ **Security** | Pending security updates fleet-wide with their CVEs; package search across the fleet; a Lynis security audit of every machine with its hardening index, warnings and suggestions |
-| 🔐 **Checks** | A public status page for chosen checks and machines; HTTP, TLS, ping, TCP and DNS checks from the server, with history, notifications and a monthly SLA report |
->>>>>>> Security audit with Lynis (0.114.0)
+| 🔐 **Checks** | A public status page for chosen checks and machines; HTTP, TLS, ping, TCP, DNS, SMTP and SSH checks from the server or a machine, push (heartbeat) checks for cron jobs and backups, with history, notifications and a monthly SLA report; the status page can show response times, a daily history and a notice |
 | 🗂️ **Groups** | Groups for bulk updates and power actions, plus "All machines" |
 | 📋 **Runbooks** | Saved command sequences with parameters, run on a machine or a group after a preview; written with the terminal permission, run with a narrower one |
 | ⏱️ **Scheduling** | Cron any action per time zone — updates (reboot only if needed, one machine at a time, only in a maintenance window), power, commands — maintenance windows, and a month calendar of all of it |
