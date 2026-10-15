@@ -92,6 +92,13 @@ Updates run `apt-get update` → the chosen upgrade → `autoremove` /
 files on conflicts (`--force-confdef --force-confold`). Reboot and
 shutdown are confirmed by typing the name. Both can be scheduled.
 
+An update runs detached from the SSH session (`setsid nohup`, both in
+every Debian/Ubuntu base system), so it finishes even if debcontrol
+restarts meanwhile. It keeps its log in the account's
+`~/.local/state/debcontrol/updates/` until debcontrol has read it, so
+the account needs a writable home directory. See
+[Updates](Updates).
+
 ## 🖧 Terminal
 
 Needs nothing beyond SSH access; it can do whatever the account can. For

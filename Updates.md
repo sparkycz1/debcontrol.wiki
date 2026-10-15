@@ -112,13 +112,47 @@ badge. Nothing is trusted automatically. The report clears when the
 pinned key answers again, when a key is trusted, or when the address or
 port changes.
 
-**An abandoned run is closed** (0.98.2). A run whose worker stopped
-mid-update — typically because debcontrol updated the machine or the
-hypervisor it runs on — would stay `running` for ever. Every 10 minutes
-`fail_stale_update_runs` marks a run still `running` 15 minutes past
-`update_timeout_seconds` as failed, with a message that the machine may
-be partly updated, and lets a rolling batch waiting on it stop the usual
-way. Audited as `machine_update_runs.reap`.
+**An update survives debcontrol stopping** (0.112.0). Updating the
+machine debcontrol runs on (or the hypervisor under it, or simply
+restarting the worker) used to cut every running update of the batch
+off: apt ran inside the worker's SSH session, so the runs stayed
+`running`, their output stopped, and nobody found out how they ended.
+Now ([`app/ssh/detached_updates.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/ssh/detached_updates.py)):
+
+- **The update runs detached on the machine.** The worker starts the
+  same script under `setsid nohup` and returns; output goes to
+  `~/.local/state/debcontrol/updates/<run id>.log` of the connecting
+  account and the exit status to `<run id>.status` next to it (written
+  only after the last line of output). The worker reads the log every
+  3 s over SSH and reconnects if the connection drops (sshd restarting
+  during its own upgrade). The files are removed once the result is
+  recorded. A run is started at most once: it is moved from `pending`
+  to `running` with a conditional `UPDATE`, and the log file is created
+  exclusively (`set -C`).
+- **A run whose task stopped is resumed.** The task following a run
+  refreshes `MachineUpdateRun.heartbeat_at` every 20 s. Every minute
+  `reconcile_update_runs` claims runs quiet for 2 minutes and queues
+  `resume_machine_update`, which reads the same files: finished → the
+  real output and exit status are recorded; still running → followed on;
+  the process gone without a status (the machine restarted, boot id
+  changed) or no job at all (a run from before 0.112.0) → **the machine
+  is checked**: `dpkg --audit` and the run's own upgrade step simulated.
+  Nothing left to upgrade and nothing half-installed → `succeeded`;
+  otherwise `failed` with what was found. The note is added to the run's
+  output (`[debcontrol] …`). An unreachable machine is tried again until
+  `update_timeout_seconds` after the start, then the run fails.
+- **What was waiting is queued again after a restart.** When the worker
+  starts, `reconcile_update_runs(after_restart=True)` runs 150 s later:
+  pending runs of a parallel batch, held-back runs already released, and
+  the next run of a rolling batch (via `finish_update_run` of the last
+  finished one, which never reboots a machine twice) are queued again.
+  Queuing a run that was not lost is harmless.
+- Audited as `machine_update_runs.resume`. Rollback runs still run
+  attached; one left `running` 15 minutes past `update_timeout_seconds`
+  is closed by `fail_stale_update_runs` (`machine_update_runs.reap`).
+
+The machine debcontrol runs on still goes last (above), so the rest of
+the batch is normally over before Docker restarts.
 
 **A failed update check is kept** (0.93.0): `Machine.updates_check_error`
 holds why the last check failed — the last lines `apt-get update` printed,
