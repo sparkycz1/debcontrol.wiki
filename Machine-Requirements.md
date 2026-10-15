@@ -43,7 +43,7 @@ the machine's edit page shows the exact current line):
 
 ```
 # /etc/sudoers.d/debcontrol — check with: visudo -cf /etc/sudoers.d/debcontrol
-debcontrol ALL=(root) NOPASSWD: /usr/bin/apt-get, /usr/sbin/shutdown, /usr/sbin/dmidecode, /usr/sbin/smartctl, /usr/bin/apt-mark, /usr/bin/pvesh, /usr/bin/proxmox-backup-debug, /usr/sbin/proxmox-backup-debug, /usr/bin/proxmox-backup-manager, /usr/sbin/proxmox-backup-manager, /usr/bin/pmgsh, /usr/sbin/postqueue
+debcontrol ALL=(root) NOPASSWD: /usr/bin/apt-get, /usr/sbin/shutdown, /usr/sbin/dmidecode, /usr/sbin/smartctl, /usr/bin/apt-mark, /usr/bin/pvesh, /usr/bin/proxmox-backup-debug, /usr/sbin/proxmox-backup-debug, /usr/bin/proxmox-backup-manager, /usr/sbin/proxmox-backup-manager, /usr/bin/pmgsh, /usr/sbin/postqueue, /usr/sbin/lynis, /usr/bin/lynis
 # Only if flatpak/snap are installed and should be updated:
 debcontrol ALL=(root) NOPASSWD: /usr/bin/flatpak, /usr/bin/snap
 # Only for Docker monitoring, container actions and logs:
@@ -59,6 +59,7 @@ debcontrol ALL=(root) NOPASSWD: /usr/bin/docker
 | `pvesh` | Proxmox VE guests, storage, backups, cluster, guest actions (0.78.0+) |
 | `proxmox-backup-debug`, `proxmox-backup-manager` | Proxmox Backup Server data (0.79.0+) |
 | `pmgsh`, `postqueue` | Proxmox Mail Gateway statistics and queue (0.79.0+) |
+| `lynis` | the [security audit](Security-Audit) as root (0.114.0+); without it Lynis runs unprivileged |
 | `docker` | containers — root-equivalent, like `apt-get` (or add the account to the `docker` group instead) |
 
 Everything uses `sudo -n`, so a missing grant fails fast and only that one
@@ -77,6 +78,7 @@ readiness banner's *Fix it*). On older, non-usrmerged systems
 | Update check | `apt-get update` + `apt list --upgradable`, `apt-get changelog` (CVEs) | `apt-get update`: yes |
 | Monitoring | `/proc`, `df`, network/disk counters | no |
 | Hardware (bare metal) | `sensors -j` (`lm-sensors`), `smartctl`, RAPL sysfs, `nvidia-smi` / DRM sysfs, `lspci` | `smartctl`: yes |
+| Security audit (on demand) | `lynis audit system` | through `sudo -n lynis` when granted |
 | Docker | `docker ps`, `docker stats`, `docker buildx imagetools inspect` | docker access |
 | Proxmox | `pveversion`, `pvesh`, `zpool`, `proxmox-backup-debug`, `pmgsh`, `postqueue` | yes (except `zpool`) |
 | Logs | `journalctl` (`adm`/`systemd-journal` group), `tail`/`grep` on allowed paths, `docker logs` | no |

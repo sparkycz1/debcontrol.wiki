@@ -20,7 +20,8 @@
 ## 🕒 Scheduling
 
 **Scheduling** runs an existing action — system update, update check,
-facts refresh, monitoring sample, reboot, shutdown, run command — against
+facts refresh, monitoring sample, reboot, shutdown, Wake-on-LAN, a
+[security audit](Security-Audit), run command — against
 a machine, a group or all machines on a cron expression.
 
 - Actions come from a registry (`register_action()`) wrapping the same

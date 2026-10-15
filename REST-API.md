@@ -126,6 +126,7 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/refresh-packages` |
 | `POST` | `/api/v1/machines/{machine_id}/refresh-services` |
 | `POST` | `/api/v1/machines/{machine_id}/run-onboarding` |
+| `GET` `POST` | `/api/v1/machines/{machine_id}/security-audits` |
 | `GET` | `/api/v1/machines/{machine_id}/services` |
 | `POST` | `/api/v1/machines/{machine_id}/test-connection` |
 | `GET` | `/api/v1/machines/{machine_id}/timeline` |
@@ -139,6 +140,7 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/wake` |
 | `GET` `PUT` | `/api/v1/machines/{machine_id}/watched-files` |
 | `GET` | `/api/v1/machines/{machine_id}/watched-files/{file_id}/diff` |
+| `GET` | `/api/v1/security-audits` |
 
 ### Machine groups and update batches
 
