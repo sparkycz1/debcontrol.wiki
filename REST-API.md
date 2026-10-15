@@ -168,6 +168,7 @@ own instance for parameters, bodies and responses.
 | `PUT` `DELETE` | `/api/v1/checks/{check_id}` |
 | `POST` `DELETE` | `/api/v1/checks/{check_id}/acknowledge` |
 | `GET` | `/api/v1/checks/{check_id}/history` |
+| `POST` | `/api/v1/checks/{check_id}/push-token` |
 | `POST` | `/api/v1/checks/{check_id}/run` |
 | `GET` `PUT` | `/api/v1/status-page` |
 
