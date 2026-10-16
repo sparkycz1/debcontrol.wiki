@@ -76,6 +76,7 @@ it's really your machine is still a deliberate human step in
 | Step | Does | Doesn't |
 |---|---|---|
 | `sshd` | Installs `openssh-server` if missing, enables + starts it | Doesn't touch `sshd_config` (e.g. `PermitRootLogin`, `PasswordAuthentication`) — your existing hardening stays as-is |
+| Lynis repository | Adds CISOfy's signed Lynis repository (`cisofy-lynis.sources`), so the [security audit](Security-Audit) gets a current Lynis; removes it again if the machine cannot fetch Lynis from it | Doesn't install Lynis itself, and never leaves an unreachable repository behind to break later `apt-get update`s |
 | User | Creates `debcontrol_user` (default `debcontrol`) with a home dir | Doesn't set a password — key-only, matching debcontrol's recommended auth method |
 | SSH key | Appends debcontrol's public key to that user's `authorized_keys` | Doesn't remove any other keys already there |
 | sudo | Two `/etc/sudoers.d/` files, `apt-get`/`shutdown` always, `flatpak`/`snap` only if either is found installed | Scoped to exactly those binaries — never a blanket `NOPASSWD: ALL` |

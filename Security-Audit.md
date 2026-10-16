@@ -12,9 +12,9 @@
   *Audit all machines* starts an audit everywhere.
 - **Every week, unattended**: Scheduling -> new task, action *Security
   audit (Lynis)*.
-- **Lynis is not installed**: tick *Install Lynis with apt-get where it is
-  missing* (also an option of the scheduled action), or install it
-  yourself.
+- **Lynis is not installed, or too old**: tick *Install or update Lynis
+  from CISOfy's repository first* (also an option of the scheduled
+  action), or install it yourself.
 
 ## How it works
 
@@ -24,12 +24,28 @@
   Lynis only reads; nothing on the machine is changed (except installing
   Lynis, when asked).
 - **Which Lynis**: the one installed on the machine (`/usr/sbin/lynis`,
-  `/usr/bin/lynis`, `/usr/local/bin/lynis`, then `PATH`): the
-  distribution's `lynis` package, or [CISOfy's own
-  repository](https://packages.cisofy.com/) for the newest version.
-  debcontrol uploads no code of its own. *Install where missing* runs
-  `apt-get update` + `apt-get install lynis`, so only on apt-based
-  machines; elsewhere the audit fails with "Lynis is not installed".
+  `/usr/bin/lynis`, `/usr/local/bin/lynis`, then `PATH`). debcontrol
+  uploads no code of its own. The distributions ship old Lynis releases,
+  so from 0.115.0 debcontrol prefers [CISOfy's own signed
+  repository](https://packages.cisofy.com/): onboarding adds it
+  (`/etc/apt/sources.list.d/cisofy-lynis.list`, key in
+  `/etc/apt/keyrings/`), and from then on the newest Lynis arrives with
+  ordinary system updates.
+- **Install or update first** runs `apt-get update` + `apt-get install
+  lynis`, which installs Lynis or upgrades an older one (apt-based
+  machines only; elsewhere the audit fails with "Lynis is not
+  installed"). Connected as **root**, it also adds CISOfy's repository
+  first when the machine has none. Through the scoped `debcontrol`
+  account it can't (sudo allows `apt-get`, not writing apt's sources), so
+  there it uses the repositories the machine already has: re-run
+  onboarding on a machine onboarded before 0.115.0 to add the repository.
+- **A machine that can't reach packages.cisofy.com** (no internet, a
+  proxy): adding the repository is tested by fetching it once and checking
+  that Lynis is offered from it; when that fails, the source and key are
+  removed again, so an unreachable repository never breaks later apt
+  updates. Lynis then comes from the distribution. A repository already
+  configured (by hand, or by the [Ansible playbook](Ansible-Onboarding))
+  is left as it is.
 - **Root**: Lynis runs as `sudo -n lynis` when the account has a sudo rule
   for it (part of the onboarding line from 0.114.0, see [Machine
   Requirements](Machine-Requirements#-root-access-the-sudoers-line)), or

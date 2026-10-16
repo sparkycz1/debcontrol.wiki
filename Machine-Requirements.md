@@ -108,6 +108,13 @@ full 256-color rendering install `ncurses-term` (onboarding does). The
 terminal requests `LANG=C.UTF-8` (works with Debian's default
 `AcceptEnv`). Clipboard needs HTTPS in the browser.
 
+## 🛡️ Security audit
+
+Lynis must be installed. Onboarding adds CISOfy's signed Lynis repository
+(0.115.0+), so the [security audit](Security-Audit) gets a current Lynis
+instead of the distribution's old one; it is removed again when the
+machine cannot reach packages.cisofy.com.
+
 ## Self-registration (optional, for future automation)
 
 A machine can announce itself at first boot with `POST /api/inform` and
@@ -149,3 +156,4 @@ keep it in an image or secret-injected cloud-init, not shell history.
 - [ ] *(optional)* flatpak/snap and Docker grants
 - [ ] *(optional, bare metal)* `lm-sensors`, `smartmontools`
 - [ ] *(optional)* `ncurses-term`, `curl` for self-registration
+- [ ] *(optional)* CISOfy's Lynis repository, for a current Lynis (onboarding adds it)
