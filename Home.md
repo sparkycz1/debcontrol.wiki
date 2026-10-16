@@ -67,7 +67,7 @@ flowchart LR
 | [📈 Monitoring](Monitoring) | Read the charts, sensors, Docker containers and image versions |
 | [📦 Inventory](Inventory) | See what a machine is, what changed on it, which files are watched, when its warranty ends |
 | [🟧 Proxmox](Proxmox) | Work with guests, their backups and snapshots, Backup Server and Mail Gateway |
-| [🛡️ Security Audit](Security-Audit) | Audit a machine with Lynis and see which machines are the least hardened |
+| [🛡️ Security Audit](Security-Audit) | Audit a machine (Lynis and checks from vps-audit), see how to fix each finding, mark what's fine as OK |
 | [🔐 Checks and Status Page](Checks-and-Status-Page) | Watch services from outside and publish a status page |
 | [🖥️ Terminal, Logs and Runbooks](Terminal-Logs-and-Runbooks) | Open a shell, read logs, run a saved procedure |
 | [⏱️ Scheduling and Power](Scheduling-and-Power) | Run things on a schedule, plan maintenance, shut down and wake machines |
@@ -96,7 +96,7 @@ flowchart LR
 | 📊 **Dashboard** | Fleet tiles linking to filtered lists, trend charts, upcoming schedules, recent activity, an optional AI fleet summary, and every machine as a card colored by its worst reading |
 | 🖥️ **Machines** | Facts, packages, services, monitoring (CPU/RAM/disk/network, Docker with newer image versions, bare-metal sensors, GPUs, S.M.A.R.T.), updates with preview, retry, rollback, a Proxmox snapshot first, holds, changelogs and CVEs, a browser terminal, logs, History time line, watched files, hardware and warranties, Wake-on-LAN, tags, filters, saved views, bulk actions, export/import |
 | 🟧 **Proxmox tab** | Proxmox VE (guests with start/stop, cluster quorum, ZFS, storage, backups and when each guest was last backed up, failed tasks, snapshots taken before updates, guests linked to their managed machines), Backup Server (datastores, jobs, backup groups) and Mail Gateway (mail stats, queue, ClamAV) |
-| 🛡️ **Security** | Pending security updates fleet-wide with their CVEs; package search across the fleet; a Lynis security audit of every machine with its hardening index, warnings and suggestions |
+| 🛡️ **Security** | Pending security updates fleet-wide with their CVEs; package search across the fleet; a security audit of every machine (Lynis and checks from vps-audit) with its hardening index, findings grouped by area, how to fix each, and findings marked OK per machine |
 | 🔐 **Checks** | A public status page for chosen checks and machines; HTTP, TLS, ping, TCP, DNS, SMTP and SSH checks from the server or a machine, push (heartbeat) checks for cron jobs and backups, with history, notifications and a monthly SLA report; the status page can show response times, a daily history and a notice |
 | 🗂️ **Groups** | Groups for bulk updates and power actions, plus "All machines" |
 | 📋 **Runbooks** | Saved command sequences with parameters, run on a machine or a group after a preview; written with the terminal permission, run with a narrower one |

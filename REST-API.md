@@ -127,6 +127,7 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/refresh-services` |
 | `POST` | `/api/v1/machines/{machine_id}/run-onboarding` |
 | `GET` `POST` | `/api/v1/machines/{machine_id}/security-audits` |
+| `GET` `POST` `DELETE` | `/api/v1/machines/{machine_id}/security-audits/ok` |
 | `GET` | `/api/v1/machines/{machine_id}/services` |
 | `POST` | `/api/v1/machines/{machine_id}/test-connection` |
 | `GET` | `/api/v1/machines/{machine_id}/timeline` |

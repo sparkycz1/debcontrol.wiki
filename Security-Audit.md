@@ -1,20 +1,68 @@
 # 🛡️ Security Audit
 
-*A security audit of each machine with [Lynis](https://cisofy.com/lynis/): a hardening index from 0 to 100, the warnings to fix first, and suggestions for hardening the system, kept per machine and shown across the fleet.*
+*A security audit of each machine: debcontrol's own checks (based on [vps-audit](https://github.com/nuver-labs/vps-audit)) and [Lynis](https://cisofy.com/lynis/) with its hardening index from 0 to 100, warnings and suggestions. Every finding says what it means and how to fix it, and can be marked **OK** on a machine where it's fine. Kept per machine and shown across the fleet.*
 
 ## In practice
 
 - **How secure is this machine?** Its **Security** tab: *Run audit now*,
-  and a minute or a few later the hardening index, the warnings and the
-  suggestions. Each finding links to the Lynis control that explains it.
-- **Which machines are the weakest?** **Security -> Audit (Lynis)**: every
-  machine you can see with its newest audit, lowest index first.
-  *Audit all machines* starts an audit everywhere.
+  and a minute or a few later a summary (hardening index, failed checks,
+  warnings, suggestions, findings marked OK), the **checks**, and Lynis's
+  **warnings** and **suggestions** grouped by area (SSH, kernel,
+  packages...).
+- **How do I fix it?** Each finding has *What it means and how to fix
+  it*: an explanation and the steps (for the checks and the most common
+  Lynis tests), Lynis's own solution, the `lynis show details <TEST>`
+  command and a link to the Lynis control. Where Lynis reports a
+  setting's current and recommended value (sysctl, sshd), a table shows
+  both.
+- **It's fine on this machine**: *Mark OK…* (with an optional note why).
+  The finding moves to **Marked OK** and no longer counts, on this audit
+  and every later one of that machine; *Count again* takes it back.
+- **Which machines are the weakest?** **Security -> Audit**: every
+  machine you can see with its newest audit, lowest index first, findings
+  marked OK not counted. *Audit all machines* starts an audit everywhere.
 - **Every week, unattended**: Scheduling -> new task, action *Security
-  audit (Lynis)*.
+  audit*.
 - **Lynis is not installed, or too old**: tick *Install or update Lynis
   from CISOfy's repository first* (also an option of the scheduled
   action), or install it yourself.
+
+## The checks (from vps-audit)
+
+debcontrol runs its own checks first, over the same SSH connection
+([`app/ssh/scripts/security_checks.sh`](https://github.com/sparkycz1/debcontrol/blob/main/app/ssh/scripts/security_checks.sh)).
+They follow [vps-audit](https://github.com/nuver-labs/vps-audit) (MIT
+license), reimplemented rather than downloaded: running vps-audit itself
+would mean running whatever its GitHub repository holds at the time, as
+root, on every machine; it also writes a report file into the current
+directory and asks a public web service for the machine's IP address. The
+script here ships with debcontrol, only reads, and talks to nothing.
+
+| Check | Fails / to review when |
+|---|---|
+| Firewall | no input rules drop anything (ufw, firewalld, Proxmox firewall, nftables, iptables) |
+| SSH login as root | `PermitRootLogin yes` (fail) or `prohibit-password` (review) |
+| SSH login with a password | `PasswordAuthentication` not `no` |
+| Brute-force protection | neither fail2ban nor CrowdSec runs (also as a Docker container) |
+| fail2ban guards the SSH port | the sshd jail is off, or bans another port than sshd listens on |
+| Pending updates | security updates pending (fail), other updates (review) |
+| Automatic security updates | unattended-upgrades missing or off |
+| Restart pending | `/var/run/reboot-required` exists |
+| Failed SSH logins (24 h) | 10 or more (review), 50 or more (fail) |
+| Ports open to the network | 10 or more (review), 20 or more (fail) not on localhost |
+| SUID programs outside system directories | any on the root file system (container layers left out) |
+| sudo log file | no `Defaults logfile` / `log_output` |
+| Password quality | pam_pwquality `minlen` below 12 or unset |
+| SSH port, running services | for information only |
+
+sshd's settings come from `sshd -T` when connected as root, otherwise from
+`/etc/ssh/sshd_config` read the way sshd reads it (Include expanded, first
+value wins). The checks run as the SSH account: through the scoped
+`debcontrol` account the ones that need root (firewall rules, sudo's
+configuration, the full journal) show **not checked**. vps-audit's disk,
+memory and CPU checks are left out ([Monitoring](Monitoring) covers them).
+The SUID search is capped at five minutes. A machine without Lynis still
+gets the checks; the audit then succeeds and says that Lynis is missing.
 
 ## How it works
 
@@ -55,8 +103,10 @@
 - **The report** goes to a file in a fresh `mktemp -d` directory owned by
   the account (created empty beforehand, so the account can read it back
   without another sudo). Only the Lynis version, hardening index, test
-  count, warnings and suggestions leave the machine; the directory is
-  removed afterwards, also on failure.
+  count, warnings, suggestions, their `details[]` (a setting's current
+  and recommended value), the OS name, firewall software, malware scanner
+  and auditd flags, and the vulnerable packages leave the machine; the
+  directory is removed afterwards, also on failure.
 - **Background job**: one Celery task per machine
   (`app.tasks.jobs.run_security_audit`), Lynis gets up to 20 minutes. An
   audit still waiting or running blocks a second one on the same machine.
@@ -65,8 +115,13 @@
   being upgraded) is shown as **interrupted** and no longer blocks a new
   run.
 - **History**: the last 10 audits per machine are kept (table
-  `security_audits`); the tab shows the newest one in full and the index
-  of the earlier ones.
+  `security_audits`); the tab shows the newest successful one in full and
+  the index and counts of the earlier ones.
+- **Marked OK** (table `security_audit_suppressions`): per machine, by the
+  finding's key: `check:<id>` for a check, `lynis:<TEST-ID>:<hash>` for a
+  Lynis finding (one test can report several things, so the hash of its
+  text and detail tells them apart). It outlives the audits. Lynis's
+  hardening index is Lynis's own and doesn't change.
 
 ## Permissions and audit log
 
@@ -74,20 +129,26 @@
 |---|---|
 | See the Security tab and Security -> Audit | `machine.view` (scoped to the account's machine groups) |
 | Start an audit, install Lynis | `action.updates` (it runs a packaged tool as root and may install a package, like an update) |
+| Mark a finding OK, count it again | `action.updates` |
 | Schedule it | `scheduling.manage` |
 
 Starting an audit is audited as `machine.security_audit.run` (one machine,
 page or API) and `machines.bulk.security_audit.run` (*Audit all
 machines*). A scheduled run is recorded by the scheduler, like every other
-scheduled action.
+scheduled action. Marking a finding OK is `machine.security_audit.mark_ok`
+(with the note), taking it back `machine.security_audit.unmark_ok`.
 
 ## REST API
 
 | Method | Path | |
 |---|---|---|
-| `GET` | `/api/v1/security-audits` | every visible machine: newest successful audit (`audit`) and newest of any outcome (`latest`), without findings |
-| `GET` | `/api/v1/machines/{machine_id}/security-audits` | the kept audits, newest first, with `warnings` and `suggestions` (`test`, `text`, `detail`, `solution`) |
+| `GET` | `/api/v1/security-audits` | every visible machine: newest successful audit (`audit`, with `active` counts that leave out findings marked OK) and newest of any outcome (`latest`), without findings |
+| `GET` | `/api/v1/machines/{machine_id}/security-audits` | the kept audits, newest first, with `checks` (`id`, `status`, `value`), `warnings` and `suggestions` (`test`, `text`, `detail`, `solution`), `details`, `facts` and `active` counts; every finding has its `key` |
+| `GET` | `/api/v1/machines/{machine_id}/security-audits/ok` | the findings marked OK |
+| `POST` | `/api/v1/machines/{machine_id}/security-audits/ok` | mark one OK: `{"key": "...", "label": "...", "note": "..."}`; 201, 200 when it already was, 400 for an unknown key |
+| `DELETE` | `/api/v1/machines/{machine_id}/security-audits/ok?key=...` | count it again; 204, 404 when it wasn't marked |
 | `POST` | `/api/v1/machines/{machine_id}/security-audits` | start one; body `{"install_if_missing": false}`; 202 with the pending audit, 409 when an audit is under way or the host key is not confirmed |
 
 An audit's `status` is `pending`, `running`, `succeeded`, `failed` or
-`interrupted`; `privileged` is `false` for a run without root.
+`interrupted`; `privileged` is `false` for a run without root. A check's
+`status` is `fail`, `warn`, `pass`, `info` or `skip` (not checked).
