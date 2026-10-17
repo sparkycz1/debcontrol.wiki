@@ -54,6 +54,11 @@ also `{machine_name}` and `{machine_ip}`.
 | `endpoint.down` | an endpoint check failed twice in a row | `{endpoint_name}`, `{endpoint_target}` |
 | `endpoint.recovered` | it succeeds again after an announced outage | same |
 | `endpoint.cert_expiring` | a certificate enters its warning window | also `{days}`, `{expires_at}` |
+| `docker.update.succeeded` | a [Docker](Docker#updating-a-container) container update finished | `{container}` |
+| `docker.update.failed` | a container update failed (also when the old container was put back) | `{container}`; `{details}`: the job's error |
+| `docker.update.blocked` | the vulnerability gate stopped a container update; nothing changed | `{container}`; `{details}`: the gate's reason |
+| `docker.stack.failed` | deploying a stack, or an action on a Compose project, failed | `{stack}`; `{details}`: the job's error |
+| `docker.backup.failed` | a restic backup run on the Docker tab failed | `{backup}`; `{details}`: the job's error |
 
 Health events (`app.services.health_events`) fire once on the transition
 and never when the previous state is unknown, so upgrading debcontrol
@@ -81,6 +86,8 @@ default 60 s). Fields come from a fixed registry
 | `monitoring.max_temperature_c`, `.smart_failed_count` (bare metal) | number |
 | `monitoring.disk_full_days` | number |
 | `docker.unhealthy_count`, `.restarting_count`, `.image_updates_count`, `.exited_error_count` | number |
+| `docker.critical_vulnerabilities`, `.high_vulnerabilities` (images the containers use, from their latest [scans](Docker#images-and-vulnerability-scans); no match before the first scan) | number |
+| `docker.backup_age_hours` (since the machine's last successful [Docker backup](Docker#backups-restic); no match without one) | number |
 
 Operators: `gt gte lt lte eq ne` for numbers/booleans, plus `contains
 not_contains in not_in` for strings. All conditions must match (AND; use

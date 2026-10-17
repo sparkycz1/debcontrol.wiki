@@ -9,7 +9,8 @@
 | [🔑 Access and Trust](Access-and-Trust) | Pinned SSH host keys, the shared SSH identity, secrets at rest, self-registration, the readiness check |
 | [⬆️ Updates](Updates) | Update strategies, preview, batches and retry, rollback, a Proxmox snapshot first, held packages, security updates and CVEs |
 | [📦 Inventory](Inventory) | Facts, configuration drift, watched files, hardware and warranties, packages and services, export and import, notes and History |
-| [📈 Monitoring](Monitoring) | Charts and history, sensors and S.M.A.R.T., Docker containers and image versions, Dashboard cards, live updates |
+| [📈 Monitoring](Monitoring) | Charts and history, sensors and S.M.A.R.T., how Docker containers and image versions are read, Dashboard cards, live updates |
+| [🐳 Docker](Docker) | The Docker tab: containers and their charts, updates and rollback, vulnerability scans, Compose stacks and GitOps, container shell and files, clean-up, restic backups |
 | [🟧 Proxmox](Proxmox) | Guests and guest actions, guests that are managed machines, backups per guest, snapshots, ZFS, Backup Server, Mail Gateway |
 | [🔐 Checks and Status Page](Checks-and-Status-Page) | HTTP, TLS, ping, TCP and DNS checks, SLA report, checks run from a machine, the public status page |
 | [🖥️ Terminal, Logs and Runbooks](Terminal-Logs-and-Runbooks) | The browser terminal and its recording, journal and log files, runbooks |

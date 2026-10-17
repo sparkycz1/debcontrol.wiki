@@ -95,6 +95,12 @@ Admins create **roles** from a fixed set of permissions —
 Every `.manage` implies its `.view`; `action.*` are independent;
 `user.manage` covers users and roles. Permissions are resource-wide, not
 per object; *which* machines they apply to is the scoping below.
+New features reuse these rather than adding permissions: on the
+[Docker](Docker#permissions) tab, for instance, `machine.view` sees
+everything, `action.power` starts and stops containers and Compose
+projects, `action.updates` updates, scans, cleans up, deploys and runs
+backups, and `action.terminal` covers the container shell, the file
+browser, compose files, Git sources, backup settings and restores.
 
 **Guardrails**: you can't deactivate, delete or change the role of your
 own account, and no change may leave nobody with `user.manage`.
@@ -215,7 +221,7 @@ scheduling, users, roles, the audit log, notifications, endpoint checks,
 the Dashboard, the operational part of Settings and self-service account
 settings. Routers: `api_v1.py` (machines/groups/bulk), `api_v1_scheduling`,
 `_users`, `_roles`, `_audit`, `_settings`, `_dashboard`, `_account`,
-`_checks`, `_notifications`.
+`_checks`, `_notifications`, `_docker` (a machine's Docker tab).
 
 - **Same permission** as the web route (`require_api_permission`), **same
   service functions**, **same guardrails** and **same audit codes**
@@ -227,7 +233,8 @@ settings. Routers: `api_v1.py` (machines/groups/bulk), `api_v1_scheduling`,
 **Deliberately web-only**: SSH key rotation (human-paced, to avoid
 lock-out); LDAP/OIDC, SMTP, syslog, GeoIP and AI provider credentials and
 their *Test* buttons; the fleet-summary schedule; the sign-in network
-allowlist; the terminal, live log follow and AI chat (interactive);
+allowlist; the terminal (including the shell inside a Docker container),
+live log follow and AI chat (interactive);
 impersonation; the "Fix it" one-time credential; CSV bulk import; the
 whole-application **restore** (it replaces every account and token,
 including the caller's — `POST /api/v1/backup` makes the backup itself).

@@ -23,7 +23,7 @@ flowchart LR
     App --> AI["🧠 AI assistant"]
     App --> Audit["📝 Audit log"]
     App --> Set["⚙️ Settings"]
-    M --> M1["Overview · Monitoring · Updates<br/>Terminal · Logs · Settings"]
+    M --> M1["Overview · Monitoring · Docker · Updates<br/>Terminal · Logs · Settings"]
 
     classDef hub fill:#1b2430,stroke:#c8102e,stroke-width:2px,color:#fff
     classDef leaf fill:#c8102e,stroke:#1b2430,stroke-width:1px,color:#fff
@@ -65,6 +65,7 @@ flowchart LR
 | [🖥️ Machine Management](Machine-Management) | Find your way: the machine list, filters, bulk actions, comparing two machines |
 | [⬆️ Updates](Updates) | Update one machine or many, preview, retry, roll back, snapshot first |
 | [📈 Monitoring](Monitoring) | Read the charts, sensors, Docker containers and image versions |
+| [🐳 Docker](Docker) | Update containers with rollback, scan images, deploy Compose stacks from Git, back up volumes with restic |
 | [📦 Inventory](Inventory) | See what a machine is, what changed on it, which files are watched, when its warranty ends |
 | [🟧 Proxmox](Proxmox) | Work with guests, their backups and snapshots, Backup Server and Mail Gateway |
 | [🛡️ Security Audit](Security-Audit) | Audit a machine (Lynis and checks from vps-audit), see how to fix each finding, mark what's fine as OK |
@@ -94,7 +95,8 @@ flowchart LR
 | Page | Highlights |
 |---|---|
 | 📊 **Dashboard** | Fleet tiles linking to filtered lists, trend charts, upcoming schedules, recent activity, an optional AI fleet summary, and every machine as a card colored by its worst reading |
-| 🖥️ **Machines** | Facts, packages, services, monitoring (CPU/RAM/disk/network, Docker with newer image versions, bare-metal sensors, GPUs, S.M.A.R.T.), updates with preview, retry, rollback, a Proxmox snapshot first, holds, changelogs and CVEs, a browser terminal, logs, History time line, watched files, hardware and warranties, Wake-on-LAN, tags, filters, saved views, bulk actions, export/import |
+| 🖥️ **Machines** | Facts, packages, services, monitoring (CPU/RAM/disk/network, bare-metal sensors, GPUs, S.M.A.R.T.), a Docker tab, updates with preview, retry, rollback, a Proxmox snapshot first, holds, changelogs and CVEs, a browser terminal, logs, History time line, watched files, hardware and warranties, Wake-on-LAN, tags, filters, saved views, bulk actions, export/import |
+| 🐳 **Docker tab** | Containers with their charts and newer image versions, updates that put the old container back if the new one doesn't stay up, automatic updates on a schedule, Trivy + Grype vulnerability scans and a gate that stops a worse image, Compose stacks from the editor or Git (auto-sync, webhook), a shell and a file browser inside containers and volumes, clean-up, restic backups and restore |
 | 🟧 **Proxmox tab** | Proxmox VE (guests with start/stop, cluster quorum, ZFS, storage, backups and when each guest was last backed up, failed tasks, snapshots taken before updates, guests linked to their managed machines), Backup Server (datastores, jobs, backup groups) and Mail Gateway (mail stats, queue, ClamAV) |
 | 🛡️ **Security** | Pending security updates fleet-wide with their CVEs; package search across the fleet; a security audit of every machine (Lynis and checks from vps-audit) with its hardening index, findings grouped by area, how to fix each, and findings marked OK per machine |
 | 🔐 **Checks** | A public status page for chosen checks and machines; HTTP, TLS, ping, TCP, DNS, SMTP and SSH checks from the server or a machine, push (heartbeat) checks for cron jobs and backups, with history, notifications and a monthly SLA report; the status page can show response times, a daily history and a notice |

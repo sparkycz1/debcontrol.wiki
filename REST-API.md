@@ -33,10 +33,11 @@ How tokens work, what narrows them and when they stop working is on
   the state does not allow it (a batch still running), 422 for a body that
   does not validate.
 - **Confirmations become fields.** Where the web UI makes you type a name
-  (shutdown, rolling back to a snapshot), the API takes it as
+  (shutdown, rolling back to a snapshot, restoring a Docker backup), the API takes it as
   `confirm_name` or `confirm`.
 - **Long work is started, not awaited.** An update or a runbook returns an
-  id to poll (`.../update-runs/{id}`, `/runbooks/runs/{batch_id}`). A few
+  id to poll (`.../update-runs/{id}`, `/runbooks/runs/{batch_id}`); a
+  Docker job answers `202` with the job (`.../docker/jobs/{id}`). A few
   short actions - a guest action, waking a machine, reading watched files -
   wait for the answer.
 - **Lists page** with `limit` and `offset` where they can be long.
@@ -69,9 +70,10 @@ curl -s https://debcontrol.example.com/api/v1/metrics -H "$AUTH"
 ## What is not in the API, on purpose
 
 SSH key rotation, the credentials of LDAP/OIDC, SMTP, syslog, GeoIP and the
-AI providers, the sign-in network allowlist, the interactive terminal, live
-log follow, the AI chat, impersonation and restoring a whole-application
-backup stay in the web UI - each for a reason given on
+AI providers, the sign-in network allowlist, the interactive terminal (and
+the shell inside a Docker container, which runs over it), live log follow,
+the AI chat, impersonation and restoring a whole-application backup stay
+in the web UI - each for a reason given on
 [Authentication & RBAC](Authentication-RBAC#the-rest-api-read-and-write-mirroring-the-web-ui).
 
 ## Endpoints
@@ -142,6 +144,48 @@ own instance for parameters, bodies and responses.
 | `GET` `PUT` | `/api/v1/machines/{machine_id}/watched-files` |
 | `GET` | `/api/v1/machines/{machine_id}/watched-files/{file_id}/diff` |
 | `GET` | `/api/v1/security-audits` |
+
+### Docker
+
+A machine's [Docker](Docker#rest-api) tab (0.119.0+). Starting and
+stopping a single container and *Check image updates* are under Machines
+above. Long operations answer `202` with the queued `job`; poll
+`.../docker/jobs/{job_id}`. `{what}` is `run`, `check` or `forget`;
+`{kind}` is `containers` or `volumes`; a project `{action}` is `start`,
+`stop`, `restart`, `down`, `up` or `update`.
+
+| Methods | Path |
+|---|---|
+| `GET` | `/api/v1/machines/{machine_id}/docker` |
+| `GET` `POST` | `/api/v1/machines/{machine_id}/docker/backups` |
+| `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/restore` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/snapshots` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/{what}` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/rollback` |
+| `PUT` | `/api/v1/machines/{machine_id}/docker/containers/{name}/settings` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/update` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/images` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/images/scan` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/images/{image_id}/vulnerabilities` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/jobs` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/jobs/{job_id}` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/networks` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/projects` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/projects/{project}/compose` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/projects/{project}/{action}` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/prune` |
+| `GET` `POST` | `/api/v1/machines/{machine_id}/docker/stacks` |
+| `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/deploy` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/sync` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/webhook` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/update` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/volumes` |
+| `GET` `DELETE` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files` |
+| `GET` `PUT` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files/content` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files/mkdir` |
 
 ### Machine groups and update batches
 

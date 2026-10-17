@@ -8,9 +8,10 @@
   top or drag across a chart to zoom into that stretch; hover for values.
 - **Thresholds** come from notification rules: a rule such as "disk above
   90 %" draws its line into the chart and sends the alert.
-- **Docker**: the same tab lists containers with CPU, memory and state,
-  lets you start, stop and restart them, and says when a newer image -
-  and which version - exists.
+- **Docker**: each sample also reads the containers; their table and
+  charts are on the machine's own [Docker](Docker) tab (since 0.119.0),
+  which says when a newer image - and which version - exists. The
+  Monitoring tab shows how many containers there are and links there.
 - **The Dashboard** shows every machine as a card coloured by its worst
   reading, so the one that needs attention stands out.
 - **For Prometheus and Grafana**, scrape `GET /api/v1/metrics` - see
@@ -25,7 +26,9 @@ RAM, disk and network counters and filesystem usage
 (`MachineMonitoringSample`, purged by the monitoring retention setting or
 a per-machine override). The **Monitoring** tab shows two columns of
 charts: CPU, memory, disk usage and I/O, network, load, availability and
-connect latency, then Docker, hardware, S.M.A.R.T. and systemd services.
+connect latency, then hardware, S.M.A.R.T. and systemd services. The
+Docker CPU, memory and network charts per container moved to the
+[Docker](Docker#containers) tab in 0.119.0.
 
 - Charts are server-rendered SVG (`app/web/charts.py`, CSP-safe);
   `static/js/monitoring-chart.js` adds tooltips, legend toggles and table
@@ -93,12 +96,16 @@ up to 500 machines. REST: `GET /api/v1/fleet`.
 Any machine with a `docker` CLI gets a Docker section in each sample —
 plain `docker` (account in the `docker` group) or `sudo -n docker`
 (onboarding grants it when Docker is installed; that is root-equivalent,
-like the `apt-get` grant). Without access, the tab explains how to grant
-it. Stats come from `docker ps -a` / `docker stats`, network bytes from
-each container's own `/proc/<pid>/net/dev`. The **All containers** table
-shows name, CPU, memory, network rate (needs two samples, so "—" right
-after a container starts), ports, image and status — colored by the
-healthcheck (hover for it) — plus the actions.
+like the `apt-get` grant) — and a [Docker](Docker) tab. Without access,
+that tab explains how to grant it. Stats come from `docker ps -a` /
+`docker stats`, network bytes from each container's own
+`/proc/<pid>/net/dev`; each container's Compose project and service are
+read from its labels. The container table is on the Docker tab's
+**Containers** page (until 0.119.0 it was on this tab): name, CPU,
+memory, network rate (needs two samples, so "—" right after a container
+starts), ports, image and status — colored by the healthcheck (hover for
+it) — plus the actions. Updating containers, scans, stacks and backups
+are described on [Docker](Docker).
 
 - **Actions** (`action.power`): *Start*, *Stop*, *Restart* per container,
   confirmed; name and action validated before anything runs; audited as
@@ -107,7 +114,8 @@ healthcheck (hover for it) — plus the actions.
 - **Image updates**: daily at 04:30 and on demand (*Check image updates*,
   `machine.manage`), each running image's digest is compared with the
   registry's (`docker buildx imagetools inspect`, nothing pulled). Detection
-  only; `docker.image_updates_count` can drive a notification.
+  only here - the update itself is on the [Docker](Docker#updating-a-container)
+  tab; `docker.image_updates_count` can drive a notification.
   The check also says **which newer version exists**
   (`app.services.image_versions`, `Machine.docker_image_versions`): for a
   version tag, the newest tag of the same series and the newest of all,
@@ -126,7 +134,7 @@ healthcheck (hover for it) — plus the actions.
 ## Live updates: a WebSocket doorbell
 
 Background jobs publish `{"kind": "facts" | "packages" | "services" |
-"updates" | "status"}` to a per-machine Redis channel after committing
+"updates" | "status" | "docker"}` to a per-machine Redis channel after committing
 (`app/services/live_updates.py`); `/machines/{id}/live/ws` relays it
 (`machine.view`, same hand-rolled auth as the terminal); `live-updates.js`
 turns it into a `live-<kind>` event the htmx panels listen for, and they

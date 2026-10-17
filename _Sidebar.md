@@ -16,7 +16,8 @@
 **Run the fleet**
 - [Machine Management](Machine-Management) - the machine list and the map
 - [Updates](Updates) - strategies, batches, rollback, CVEs
-- [Monitoring](Monitoring) - charts, sensors, Docker
+- [Monitoring](Monitoring) - charts, sensors
+- [Docker](Docker) - containers, stacks, scans, backups
 - [Inventory](Inventory) - facts, drift, files, hardware
 - [Proxmox](Proxmox) - guests, backups, snapshots
 - [Security Audit](Security-Audit) - Lynis, hardening index

@@ -79,7 +79,7 @@ readiness banner's *Fix it*). On older, non-usrmerged systems
 | Monitoring | `/proc`, `df`, network/disk counters | no |
 | Hardware (bare metal) | `sensors -j` (`lm-sensors`), `smartctl`, RAPL sysfs, `nvidia-smi` / DRM sysfs, `lspci` | `smartctl`: yes |
 | Security audit (on demand) | `lynis audit system` | through `sudo -n lynis` when granted |
-| Docker | `docker ps`, `docker stats`, `docker buildx imagetools inspect` | docker access |
+| Docker | `docker ps`, `docker stats`, `docker buildx imagetools inspect`; the [Docker](Docker) tab also `docker compose` and helper containers pulled from Docker Hub (scanners, restic, git) | docker access |
 | Proxmox | `pveversion`, `pvesh`, `zpool`, `proxmox-backup-debug`, `pmgsh`, `postqueue` | yes (except `zpool`) |
 | Logs | `journalctl` (`adm`/`systemd-journal` group), `tail`/`grep` on allowed paths, `docker logs` | no |
 

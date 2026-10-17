@@ -55,6 +55,10 @@ capability in the app:
   from the npm tarballs and check the terminal in a real browser for CSP
   errors.
 - Not in the REST API.
+- **A shell inside a Docker container** (the [Docker](Docker#shell-and-files-inside-a-container)
+  tab's *Shell*) is this same WebSocket with `?container=<name>`, running
+  `docker exec -it` into it: same permission, cap and recording, audited
+  as `machine.container.shell.open` / `.close`.
 
 ### Recording terminal sessions
 
