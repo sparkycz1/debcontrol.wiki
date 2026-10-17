@@ -23,9 +23,9 @@
   marked OK not counted. *Audit all machines* starts an audit everywhere.
 - **Every week, unattended**: Scheduling -> new task, action *Security
   audit*.
-- **Lynis is not installed, or too old**: tick *Install or update Lynis
-  from CISOfy's repository first* (also an option of the scheduled
-  action), or install it yourself.
+- **Lynis is not installed, or too old**: nothing to do. Every audit
+  installs or updates Lynis first, from CISOfy's repository (from
+  0.118.0 always; before, it was an option to tick).
 
 ## The checks (from vps-audit)
 
@@ -69,8 +69,8 @@ gets the checks; the audit then succeeds and says that Lynis is missing.
 - debcontrol runs `lynis audit system --cronjob` **on the machine**, over
   the same SSH connection as everything else
   ([`app/ssh/lynis.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/ssh/lynis.py)).
-  Lynis only reads; nothing on the machine is changed (except installing
-  Lynis, when asked).
+  Lynis only reads; nothing on the machine is changed except installing
+  or updating Lynis itself.
 - **Which Lynis**: the one installed on the machine (`/usr/sbin/lynis`,
   `/usr/bin/lynis`, `/usr/local/bin/lynis`, then `PATH`). debcontrol
   uploads no code of its own. The distributions ship old Lynis releases,
@@ -79,8 +79,9 @@ gets the checks; the audit then succeeds and says that Lynis is missing.
   (`/etc/apt/sources.list.d/cisofy-lynis.list`, key in
   `/etc/apt/keyrings/`), and from then on the newest Lynis arrives with
   ordinary system updates.
-- **Install or update first** runs `apt-get update` + `apt-get install
-  lynis`, which installs Lynis or upgrades an older one (apt-based
+- **Every audit installs or updates Lynis first** (from 0.118.0; no
+  longer an option): `apt-get update` + `apt-get install lynis`, which
+  installs Lynis or upgrades an older one (apt-based
   machines only; elsewhere the audit fails with "Lynis is not
   installed"). Connected as **root**, it also adds CISOfy's repository
   first when the machine has none. Through the scoped `debcontrol`
@@ -147,7 +148,7 @@ scheduled action. Marking a finding OK is `machine.security_audit.mark_ok`
 | `GET` | `/api/v1/machines/{machine_id}/security-audits/ok` | the findings marked OK |
 | `POST` | `/api/v1/machines/{machine_id}/security-audits/ok` | mark one OK: `{"key": "...", "label": "...", "note": "..."}`; 201, 200 when it already was, 400 for an unknown key |
 | `DELETE` | `/api/v1/machines/{machine_id}/security-audits/ok?key=...` | count it again; 204, 404 when it wasn't marked |
-| `POST` | `/api/v1/machines/{machine_id}/security-audits` | start one; body `{"install_if_missing": false}`; 202 with the pending audit, 409 when an audit is under way or the host key is not confirmed |
+| `POST` | `/api/v1/machines/{machine_id}/security-audits` | start one (Lynis is installed or updated first); a body `{"install_if_missing": ...}` from before 0.118.0 is accepted and ignored; 202 with the pending audit, 409 when an audit is under way or the host key is not confirmed |
 
 An audit's `status` is `pending`, `running`, `succeeded`, `failed` or
 `interrupted`; `privileged` is `false` for a run without root. A check's

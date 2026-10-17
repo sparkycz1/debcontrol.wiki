@@ -110,10 +110,12 @@ terminal requests `LANG=C.UTF-8` (works with Debian's default
 
 ## 🛡️ Security audit
 
-Lynis must be installed. Onboarding adds CISOfy's signed Lynis repository
-(0.115.0+), so the [security audit](Security-Audit) gets a current Lynis
+Nothing to install by hand: every [security audit](Security-Audit)
+installs or updates Lynis first with apt (0.118.0+). Onboarding adds
+CISOfy's signed Lynis repository (0.115.0+), so that is a current Lynis
 instead of the distribution's old one; it is removed again when the
-machine cannot reach packages.cisofy.com.
+machine cannot reach packages.cisofy.com. Machines without apt need
+Lynis installed some other way.
 
 ## Self-registration (optional, for future automation)
 
