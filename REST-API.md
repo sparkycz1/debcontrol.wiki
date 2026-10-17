@@ -324,3 +324,6 @@ above. Long operations answer `202` with the queued `job`; poll
 | `GET` | `/api/v1/metrics` |
 | `GET` | `/api/v1/search` |
 | `GET` `PATCH` | `/api/v1/settings` |
+| `GET` | `/api/v1/settings/update` |
+| `POST` | `/api/v1/settings/update/check` |
+| `POST` | `/api/v1/settings/update/upgrade` |

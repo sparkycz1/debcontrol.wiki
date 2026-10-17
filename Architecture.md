@@ -239,6 +239,13 @@ beat, migrate) runs with **all Linux capabilities dropped** and
 default and speaks plain HTTP — put a TLS proxy in front and set
 `APP_BIND_ADDRESS=127.0.0.1` or firewall it.
 
+No app container gets the Docker socket, not even for updating itself:
+Settings → Update only drops a request file into a directory a systemd
+watcher on the host watches, and reads the outcome from another one
+mounted read-only ([Installation](Installation#from-the-web-ui)). A
+compromised app can at most ask for the checkout's own branch to be
+installed.
+
 ### Deliberately out of scope
 
 - No scheduled "power on" — a powered-off machine can't be reached.

@@ -184,6 +184,41 @@ Images are pinned to exact versions (`postgres:18.6`, `redis:8.10.2`,
 `./scripts/stop.sh` / `./scripts/start.sh` stop and start whatever is
 running without rebuilding.
 
+### From the web UI
+
+**Settings → Update** checks for a new release and installs it with one
+click (also `GET /api/v1/settings/update`, `POST
+/api/v1/settings/update/check` and `.../upgrade`). The app can't update
+the stack it runs in — it has no Docker socket and no access to the
+checkout — so a small systemd watcher on the host does it. Install it
+once, as root, in the checkout:
+
+```bash
+sudo ./scripts/install_update_watcher.sh            # --uninstall removes it
+```
+
+- The page drops an empty `check` or `upgrade` file into
+  `self-update/request/` (the only directory the `web` container may
+  write). `debcontrol-update.path` notices it and runs
+  [`scripts/self_update.py`](https://github.com/sparkycz1/debcontrol/blob/main/scripts/self_update.py)
+  as the checkout's owner, which `git fetch`es (a check) or runs
+  `./scripts/upgrade.sh` (an upgrade). Only the file's *name* matters;
+  nothing in it reaches a command, and an upgrade only ever installs the
+  checkout's own branch from `origin`.
+- Results and the upgrade's output go to `self-update/status/`, mounted
+  read-only into the container, so the page can follow along — debcontrol
+  restarts in the middle and the page picks up once it's back.
+- `debcontrol-update-check.timer` also checks once a day, so the page
+  says an update is waiting without anyone pressing a button.
+- The checkout's owner must be able to run `docker` (root or the `docker`
+  group), same as running `upgrade.sh` by hand. Checking and updating
+  take `settings.manage`; both are in the audit log
+  (`settings.app_update.check`, `settings.app_update.upgrade`).
+- Without the watcher the tab just shows the two commands above.
+  `self-update/` is ignored by git. Rootless Docker isn't supported by
+  the installer (the container's uid differs on the host).
+- Logs: `journalctl -u debcontrol-update.service`.
+
 ### `db` won't start with a "pg_ctlcluster" / "unused mount" error
 
 Only on a checkout older than the corrected `db` volume mount
