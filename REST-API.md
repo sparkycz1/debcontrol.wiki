@@ -158,8 +158,11 @@ above. Long operations answer `202` with the queued `job`; poll
 |---|---|
 | `GET` | `/api/v1/machines/{machine_id}/docker` |
 | `GET` `POST` | `/api/v1/machines/{machine_id}/docker/backups` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/backups/export` |
 | `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/export` |
 | `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/restore` |
+| `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/restore-to` |
 | `GET` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/snapshots` |
 | `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/{what}` |
 | `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}` |
@@ -172,8 +175,9 @@ above. Long operations answer `202` with the queued `job`; poll
 | `GET` | `/api/v1/machines/{machine_id}/docker/jobs` |
 | `GET` | `/api/v1/machines/{machine_id}/docker/jobs/{job_id}` |
 | `GET` | `/api/v1/machines/{machine_id}/docker/networks` |
+| `GET` | `/api/v1/machines/{machine_id}/docker/networks/{name}` |
 | `GET` | `/api/v1/machines/{machine_id}/docker/projects` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/projects/{project}/compose` |
+| `GET` `PUT` | `/api/v1/machines/{machine_id}/docker/projects/{project}/compose` |
 | `POST` | `/api/v1/machines/{machine_id}/docker/projects/{project}/{action}` |
 | `POST` | `/api/v1/machines/{machine_id}/docker/prune` |
 | `GET` `POST` | `/api/v1/machines/{machine_id}/docker/stacks` |

@@ -33,11 +33,12 @@ containers there are and links here.
 
 The **Containers** page is the container list of the latest monitoring
 sample (how it is collected: [Monitoring](Monitoring#docker-containers)):
-name, CPU, memory, network rate, ports, image, status and the newer image
-version if one exists, plus each container's auto-update badge, last
-update job and the vulnerability counts of its image. Above it are the
-**Docker CPU, memory and network charts** per container, with the same
-time-range picker and drag-to-zoom as the Monitoring tab.
+name, ports, image, status and the newer image version if one exists,
+plus each container's auto-update badge, last update job and the
+vulnerability counts of its image. CPU, memory and network are not
+columns (since 0.120.0, so the table fits the page): they are in the
+**Docker CPU, memory and network charts** per container above it, with
+the same time-range picker and drag-to-zoom as the Monitoring tab.
 
 - *Start*, *Stop*, *Restart* (`action.power`) work as before
   (`POST /machines/{id}/containers/{name}/{action}`, audited as
@@ -49,8 +50,8 @@ time-range picker and drag-to-zoom as the Monitoring tab.
 
 **A container's page** (`/machines/{id}/docker/containers/{name}`) shows
 the container as `docker inspect` describes it right now - image, state,
-command, restart policy, ports, networks and mounts (a volume links to its
-file browser) - with the names of its environment variables only: their values
+command, restart policy, ports, networks (each links to its page) and
+mounts (a volume links to its file browser) - with the names of its environment variables only: their values
 never leave the machine, since they usually hold secrets. From there:
 *Update*, *Roll back*, the update settings, *Shell* and *Files*.
 
@@ -196,6 +197,16 @@ and - on request, since Docker has to measure them - its size. Each
 volume has a file browser (`action.terminal`). **Networks** lists the
 networks with their driver, scope and the containers attached.
 
+**A network's page** (`/machines/{id}/docker/networks/{name}`, 0.120.0+;
+click its name in the list or on a container's page) shows what
+`docker network inspect` says right now: driver, scope, when it was
+created, whether it is internal, attachable, an ingress network or has
+IPv6, the IPAM driver with each subnet, gateway and IP range, the
+driver options, labels, its Compose project, and every attached
+container with its IPv4, IPv6 and MAC address (each links to the
+container). Docker's own `bridge`, `host` and `none` are marked as
+built-in.
+
 ## Shell and files inside a container
 
 **Shell** (`action.terminal`) opens a shell inside the container: the
@@ -241,10 +252,25 @@ started from (read from `docker compose ls` and its containers' labels).
 | Up | `action.updates` | `docker compose up -d --remove-orphans` with the project's own files |
 | Pull & recreate | `action.updates` | `docker compose pull`, then `up -d` |
 | View its compose files | `action.terminal` | reads the files (up to 512 KiB each) |
+| Edit its compose files | `action.terminal` (+ `action.updates` to apply) | writes one file, checks the project, optionally `up -d` |
 
 Which files a project uses is always read from the machine, never taken
 from the request: `up` with a file of one's choosing could start any
 container with any mount, which is more than `action.updates` grants.
+
+**Editing a compose file** (0.120.0+; *Edit* on the project's compose
+files page) replaces one of the files the machine reports for that
+project - any other path is refused - with the text from the editor (up
+to 512 KiB, sent on SSH standard input). The old text is kept, the whole
+project is checked with `docker compose config`, and when the check
+fails the old text is put back and the error shown, so a typo never
+stays on disk. A file debcontrol's account can't write (owned by root,
+say) is written through a throwaway `busybox` container. Ticking *Apply
+right away* runs `up -d --remove-orphans` afterwards, which also needs
+`action.updates`. Stacks debcontrol deploys are edited on their own
+page instead (their files are rewritten on every deployment), and
+debcontrol's own project can't be edited. Audited as
+`machine.docker.project.compose_edit`.
 
 ### Stacks debcontrol deploys
 
@@ -264,10 +290,27 @@ has a name - the Compose project name: lowercase letters, digits, `_` and
 
 The compose file and the `.env` are at most 512 KiB each.
 
+**Directory** (0.120.0+): a new stack's files go by default to
+`~/.local/share/debcontrol/stacks/<name>/` of the account debcontrol
+connects as; *Directory on the machine* puts them anywhere else - an
+absolute path or `~/...`, e.g. `/opt/blog` or `/srv/stacks/blog`.
+Refused: `..`, system directories (`/bin`, `/boot`, `/dev`, `/etc`,
+`/lib*`, `/proc`, `/run`, `/sbin`, `/sys`, `/usr`,
+`/var/lib/docker`, `/var/lib/containerd`) and anything inside them,
+directories too broad to own (`/`, `/home`, `/root`, `/var`,
+`/var/lib`, `/opt`, `/srv`, `/mnt`, `/media`, `/tmp`), and a directory
+another stack of the machine already uses. The directory is chosen once,
+when the stack is created (the API answers 422 to a different one on
+`PUT`). debcontrol marks a directory it deploys into with a
+`.debcontrol-stack` file holding the stack's name, and refuses to deploy
+into a directory that already has files but not that mark - an existing
+project is never overwritten. Deleting such a stack removes only what
+debcontrol wrote (`compose.yaml`, `.env`, `repo/` and the mark) and the
+directory only if it is then empty.
+
 **Deploying** (`action.updates`; *Deploy*, or *Deploy right after saving*
 on the form) writes the
-stack's files to `~/.local/share/debcontrol/stacks/<name>/` of the
-account debcontrol connects as - `compose.yaml` and `.env`, or the
+stack's files to its directory - `compose.yaml` and `.env`, or the
 repository shallow-cloned into `repo/` plus `.env` - then runs
 `docker compose config`, `pull` (unless asked not to) and
 `up -d --remove-orphans`. Git runs in a helper container
@@ -336,6 +379,10 @@ Its settings (`action.terminal`):
   backup run ends with `restic forget --prune`.
 - **Run on schedule**: off leaves it out of the scheduled backup tasks;
   it can still be run by hand.
+- **Show every snapshot in the repository** (0.120.0+): the snapshot
+  list shows all snapshots, not only the ones this backup made - for a
+  repository that already has backups (another machine's, an old
+  install's, or restic run by hand), so they can be restored here.
 
 Each volume is mounted read-only at `/backup/volumes/<name>` and each host
 path at `/backup/paths/<path>`; snapshots are tagged `debcontrol` and
@@ -354,7 +401,33 @@ and which of the backup's volumes and paths, and type the machine's name
 (it overwrites live data). The containers using those volumes are always
 stopped first and started again afterwards. Files created since the
 snapshot stay unless *Also delete files that weren't in the snapshot* is
-ticked.
+ticked. This is offered for snapshots this backup made.
+
+**Restore into...** (0.120.0+, `action.terminal`) works for any snapshot
+in the repository: pick a path inside the snapshot (`/` for all of it;
+the form suggests the snapshot's own paths, e.g.
+`/backup/volumes/<name>` for a volume debcontrol backed up) and a target
+- a Docker volume of this machine (created if it doesn't exist) or a
+host directory (the same rules as a backup's host paths) - then type the
+machine's name. The containers using the target volume are stopped
+first and started again afterwards; *Also delete files that weren't in
+the snapshot* works the same. Audited as `machine.docker.backup.restore`.
+
+**Importing an existing repository** is two steps: create a backup with
+that repository's address and password and tick *Show every snapshot in
+the repository*, then restore its snapshots with *Restore into...*.
+
+**Export / import of backup settings** (0.120.0+, `action.terminal`):
+*Export all* on the Backups page, or *Export* on one backup, downloads a
+JSON file (`"kind": "debcontrol.docker-backups"`) with the names,
+volumes, paths, excludes, retention and switches - **never** the
+password or the values of the extra environment (only their names), and
+the repository only when its address carries no credentials (otherwise
+just its redacted form). *Import* takes such a file (upload or paste, at
+most 256 KiB and 100 backups) and opens the new-backup form filled in from one of its
+backups: the password and any secrets are typed in again, and nothing
+is saved until *Save*. It works across machines and debcontrol
+instances.
 
 **Deleting** a backup only forgets it in debcontrol; the repository and
 its snapshots are left as they are.
@@ -445,7 +518,7 @@ the same on the web pages and in the REST API
 | `machine.view` | every page: containers, charts, images and scans, volumes, networks, stacks, backups and their snapshots, jobs |
 | `action.power` | start / stop / restart a container; start / stop / restart / down a Compose project |
 | `action.updates` | update and roll back containers, auto-update and vulnerability-gate settings, image scans, clean-up, deploy a stack, up / pull & recreate a Compose project, *Check Git now*, back up now, check and prune backups |
-| `action.terminal` | the container shell, the file browser, a stack's compose file and `.env` (create, edit, delete a stack), Git sources and the webhook, a project's compose files, backup settings and restores |
+| `action.terminal` | the container shell, the file browser, a stack's compose file, `.env` and directory (create, edit, delete a stack), Git sources and the webhook, viewing and editing a project's compose files, backup settings, their export and import, and restores |
 | `machine.manage` | *Check image updates* (as before) |
 | `scheduling.manage` | the scheduled Docker tasks |
 
@@ -501,12 +574,13 @@ host path into a container, and a restore overwrites data.
 | `machine.docker.stack.create` / `.edit` / `.delete` | a stack created, changed, deleted |
 | `machine.docker.stack.deploy` | a deployment started |
 | `machine.docker.stack.action` | an action on a Compose project started (or refused) |
+| `machine.docker.project.compose_edit` | a project's compose file saved (or refused) |
 | `machine.docker.stack.sync` | *Check Git now* |
 | `machine.docker.stack.webhook` | a webhook created, replaced or removed |
 | `machine.docker.stack.webhook_deploy` | a webhook call started a deployment |
 | `machine.docker.backup.create` / `.edit` / `.delete` | a backup's settings created, changed, deleted |
 | `machine.docker.backup.run` / `.check` / `.forget` | back up, check, prune started |
-| `machine.docker.backup.restore` | a restore started (or refused) |
+| `machine.docker.backup.restore` | a restore, in place or into a volume or directory, started (or refused) |
 | `machine.docker.file.download` / `.write` / `.mkdir` / `.delete` | the file browser |
 
 A scheduled run is recorded by the scheduler, like every other scheduled
@@ -525,7 +599,8 @@ The full list is on [REST API](REST-API#docker).
   when the same job is already waiting or running, or the target is
   debcontrol's own.
 - Typed confirmations become `confirm`: the machine's name for
-  `POST .../prune` with `all_volumes` and for `POST .../backups/{id}/restore`;
+  `POST .../prune` with `all_volumes` and for `POST .../backups/{id}/restore`
+  and `.../restore-to` (`{snapshot, source, volume | path, delete}`);
   `DELETE .../stacks/{id}?remove_volumes=true&confirm=<stack name>`.
 - Secrets are write-only: a stack's Git token and a backup's password,
   repository and environment never come back (`has_git_token`; the
@@ -535,6 +610,13 @@ The full list is on [REST API](REST-API#docker).
 - `POST .../stacks` and `PUT .../stacks/{id}` with `"deploy": true` also
   deploy, which needs `action.updates` as well; without it (or without a
   confirmed host key) the request is refused before anything is saved.
+- `PUT .../projects/{project}/compose` takes `{path, content, up}`; a
+  failed `docker compose config` answers 422 with the error, the old
+  file put back. A stack's `directory` is set on `POST .../stacks` only.
+- `GET .../networks/{name}` is the network's page; `GET .../backups/export`
+  and `.../backups/{id}/export` the export file. Importing has no
+  endpoint of its own: it is `POST .../backups` with the file's fields
+  and the password.
 - Files travel base64-encoded (`GET`/`PUT .../files/content`); too large
   is 413.
 - **Web-only**: the container shell - an interactive WebSocket, like the

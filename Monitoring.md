@@ -10,8 +10,8 @@
   90 %" draws its line into the chart and sends the alert.
 - **Docker**: each sample also reads the containers; their table and
   charts are on the machine's own [Docker](Docker) tab (since 0.119.0),
-  which says when a newer image - and which version - exists. The
-  Monitoring tab shows how many containers there are and links there.
+  which says when a newer image - and which version - exists. Since
+  0.120.0 the Monitoring tab no longer mentions Docker at all.
 - **The Dashboard** shows every machine as a card coloured by its worst
   reading, so the one that needs attention stands out.
 - **For Prometheus and Grafana**, scrape `GET /api/v1/metrics` - see
@@ -101,10 +101,10 @@ that tab explains how to grant it. Stats come from `docker ps -a` /
 `docker stats`, network bytes from each container's own
 `/proc/<pid>/net/dev`; each container's Compose project and service are
 read from its labels. The container table is on the Docker tab's
-**Containers** page (until 0.119.0 it was on this tab): name, CPU,
-memory, network rate (needs two samples, so "—" right after a container
-starts), ports, image and status — colored by the healthcheck (hover for
-it) — plus the actions. Updating containers, scans, stacks and backups
+**Containers** page (until 0.119.0 it was on this tab): name, ports,
+image and status — colored by the healthcheck (hover for it) — plus the
+actions; CPU, memory and network rate (which needs two samples) are in
+the charts above it. Updating containers, scans, stacks and backups
 are described on [Docker](Docker).
 
 - **Actions** (`action.power`): *Start*, *Stop*, *Restart* per container,
