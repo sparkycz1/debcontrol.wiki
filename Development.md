@@ -81,7 +81,10 @@ through has the property it promises.
   old; security updates come at once. A Dependabot branch is deleted when
   its PR is closed, merged or not (`cleanup-branches.yml`).
 - **Stable releases only.** No alpha, beta, rc or dev versions of anything.
-  A Dependabot PR that proposes one is closed with a short comment.
+  A Dependabot PR that proposes one is closed with a short comment. The
+  Python base image only gets patch updates from Dependabot (it reads a
+  tag like `3.16.0a1-slim` as a normal newer version): moving to a new
+  Python minor version is a deliberate, manual upgrade.
 - **OpenSSF Scorecard** rates the repository setup, which is why the
   Dockerfile's base images are pinned by digest as well as tag (Dependabot
   bumps both).
