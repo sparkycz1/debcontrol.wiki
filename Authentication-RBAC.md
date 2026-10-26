@@ -52,7 +52,9 @@ it. The numbers are also in `PATCH /api/v1/settings`; the allowlist is
 not. The same tab lists local/LDAP accounts without any second factor.
 
 Per-IP rate limiting adds **30 attempts per 5 minutes** on `POST /login`
-and `POST /login/totp` (Redis).
+and `POST /login/totp` (Redis). The window always expires: every attempt
+re-applies its expiry if it is missing, so a lost write can't lock an
+address out for good.
 
 ### TOTP and passkeys
 

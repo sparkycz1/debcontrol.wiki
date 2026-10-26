@@ -18,13 +18,19 @@ iterate with `docker compose up -d --build`.
 ```bash
 uv run ruff check .
 uv run mypy app alembic tests     # strict for app/ and alembic/
-uv run pytest
+uv run pytest                     # add -n auto to run on every CPU core (pytest-xdist)
 uv run alembic heads              # exactly one head
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same on every push and PR, plus
-`pip-audit` over `uv.lock` and, on a PR, GitHub's dependency review (a
-newly added vulnerable dependency or license). **CodeQL** (`codeql.yml`)
+CI (`.github/workflows/ci.yml`) runs the same on every push and PR (pytest
+with `-n auto`, so a test must not depend on another one running first in
+the same process, and parametrize ids must be the same on every collection
+— no `uuid4()` in a `parametrize` list), plus `pip-audit` over every
+dependency group in `uv.lock` (dev, fuzz and e2e too, as Scorecard's
+"Vulnerabilities" check reads the whole lock file) and, on a PR, GitHub's
+dependency review (a newly added vulnerable dependency or license). A new
+push to a PR cancels the CI, CodeQL and fuzz runs of the commit it
+replaces; uv's download cache is kept between runs. **CodeQL** (`codeql.yml`)
 scans Python, the app's own JavaScript and the workflow files with the
 `security-extended` and `security-and-quality` suites on every push, PR and
 weekly. `.github/codeql/codeql-config.yml` excludes the vendored bundles,
@@ -44,16 +50,31 @@ never raise, guards reject only with their documented error, and what a
 guard lets through has the property it promises. `.github/workflows/fuzz.yml`
 runs every target with [Atheris](https://github.com/google/atheris)
 (coverage-guided, Linux only; on Python 3.14, since Atheris has no 3.15
-wheel yet) for a minute on each PR and 20 minutes weekly;
+wheel yet): on a PR, four `quick` jobs split all targets between them and
+fuzz each for 30 seconds (one job per target used to take every free runner
+and hold the PR's other checks in the queue); weekly and by hand, one job
+per target for 20 minutes;
 `tests/test_fuzz_targets.py` runs the same targets over a seed corpus in the
 normal test suite on every OS. Locally on Linux: `UV_PYTHON=3.14 uv sync --group fuzz`,
 then `UV_PYTHON=3.14 uv run python -m fuzz.run <target> -max_total_time=60`. A new parser
-of untrusted input gets a target (and a matrix entry — the test checks the
-two match); an input a crash was fixed for goes into the test's `_SEEDS`. **OpenSSF Scorecard** rates the
+of untrusted input gets a target (and an entry in the weekly matrix — the
+test checks the two match; the PR shards read `TARGETS` themselves); an input a crash was fixed for goes into the test's `_SEEDS`. **OpenSSF Scorecard** rates the
 repository setup — which is why the Dockerfile's base images are pinned by
 digest as well as tag (Dependabot bumps both). Dependabot
 watches Python (uv), the Dockerfile, the `docker-compose*.yml` images and
-the Actions.
+the Actions, grouped into one PR per ecosystem and week (a major version
+still gets its own) and only for releases at least 3 days old; security
+updates come at once. The `postgres` service image in `ci.yml` is not
+something Dependabot reads — `tests/test_ci_service_images.py` fails until
+it matches `docker-compose.yml`. A Dependabot branch is deleted when its PR
+is closed, merged or not (`cleanup-branches.yml`).
+
+**Route security contract.** `tests/test_route_security_contract.py` walks
+the whole route table: every web route that changes something depends on
+`verify_csrf`, every `/api/...` route authenticates with an API token, and
+every other non-public web route depends on a permission. A route that
+deliberately doesn't (a token-in-the-URL webhook, a redirect) goes into the
+test's exception list with its reason.
 
 Every PR is based on `main` — never stacked on another open PR's
 branch. Merging the upper PR of a stack lands it in the lower PR's branch
@@ -78,7 +99,8 @@ sets dummy config, gives each test an in-memory SQLite session and stubs
 - **`celery_calls`** (autouse) records every enqueued
   `(task_name, args, kwargs)`; `celery_calls.result_for["<task>"] = {...}`
   sets what a route waiting on `AsyncResult.get()` receives.
-- `app.state.redis` is a `FakeRedis` for the login rate limiter.
+- `app.state.redis` is a `FakeRedis` for the login rate limiter (it records
+  `expire_calls`).
 - Test a task through its `async def _name(...)` coroutine, not the Celery
   wrapper (`asyncio.run` can't run inside pytest-asyncio's loop); point
   `app.db.session.AsyncSessionLocal` at the test factory with
