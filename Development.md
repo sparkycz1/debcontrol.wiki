@@ -43,10 +43,11 @@ import, the redirect and email guards. Each checks a contract: parsers
 never raise, guards reject only with their documented error, and what a
 guard lets through has the property it promises. `.github/workflows/fuzz.yml`
 runs every target with [Atheris](https://github.com/google/atheris)
-(coverage-guided, Linux only) for a minute on each PR and 20 minutes weekly;
+(coverage-guided, Linux only; on Python 3.14, since Atheris has no 3.15
+wheel yet) for a minute on each PR and 20 minutes weekly;
 `tests/test_fuzz_targets.py` runs the same targets over a seed corpus in the
-normal test suite on every OS. Locally on Linux: `uv sync --group fuzz`,
-then `uv run python -m fuzz.run <target> -max_total_time=60`. A new parser
+normal test suite on every OS. Locally on Linux: `UV_PYTHON=3.14 uv sync --group fuzz`,
+then `UV_PYTHON=3.14 uv run python -m fuzz.run <target> -max_total_time=60`. A new parser
 of untrusted input gets a target (and a matrix entry — the test checks the
 two match); an input a crash was fixed for goes into the test's `_SEEDS`. **OpenSSF Scorecard** rates the
 repository setup — which is why the Dockerfile's base images are pinned by

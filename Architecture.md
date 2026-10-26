@@ -19,7 +19,7 @@
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Language | Python 3.14.8 | |
+| Language | Python 3.15.1 | |
 | Web | FastAPI + Jinja2 + [htmx](https://htmx.org) 2 | server-rendered, no SPA, everything vendored |
 | Database | PostgreSQL 18.6 | asyncpg + SQLAlchemy 2.1 async, Alembic |
 | Broker / cache | Redis 8.10.2 | Celery broker **and** result backend, login rate limiter, Dashboard cache |
@@ -28,7 +28,7 @@
 | Auth | argon2-cffi, ldap3, Authlib, pyotp + qrcode, py_webauthn | |
 | Outbound HTTP | [httpx2](https://github.com/pydantic/httpx2) | notifications, endpoint checks, GeoIP, OIDC (via Authlib); TLS verified against the system trust store. Plain httpx remains only for the OpenRouter and Gemini SDKs |
 | Cron | croniter | |
-| Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.4 | automatic HTTPS |
+| Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.7 | automatic HTTPS |
 | Packaging | [uv](https://docs.astral.sh/uv/) | `uv.lock` committed |
 | Deployment | Docker multi-stage build + Compose | |
 
@@ -59,13 +59,19 @@ only for the two streaming features, the terminal and live log follow.
 - `pyproject.toml` has lower bounds; exact versions come from `uv.lock`.
 - **redis-py** has no upper pin — `kombu[redis]` sets the real ceiling.
   The client version is independent of the Redis *server* version.
-- **pydantic** stays on 2.12.x because `openrouter` 1.x requires
-  `pydantic<2.13`; revisit when it lifts that.
+- **pydantic** is no longer held back: `openrouter` 1.3.76+ allows any
+  pydantic 2.x (older 1.x releases capped it at `<2.13`).
+- **Python 3.15**: every dependency ships a 3.15 wheel except **PyYAML**
+  (6.0.3 has none yet), which the image builds from source as pure Python
+  (no libyaml speed-up; the app only reads and writes small YAML files),
+  and **Atheris**, so the fuzz workflow alone still runs on Python 3.14.
+- **anthropic** 2.x sends the API key as `Authorization: Bearer` and its
+  own newer `anthropic-version`; no code change was needed.
 - Stateful images (`postgres:18.6`, `redis:8.10.2`, `caddy:2.11.7`) and
   the Python base image are pinned to exact versions and bumped
   deliberately — see [Installation](Installation#updating).
 - Vendored front-end libraries: htmx 2.0.11, xterm.js 6.0.0 (+ fit 0.11.0,
-  webgl 0.19.0), Swagger UI 5.33.2.
+  webgl 0.19.0), Swagger UI 5.34.0.
 
 ### Front end: server-rendered + htmx
 
