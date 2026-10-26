@@ -1,4 +1,4 @@
-# 🖥️ Machine requirements
+# 🧰 Machine requirements
 
 *A stock Debian install is already 90 % of the way there.*
 

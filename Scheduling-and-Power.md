@@ -17,6 +17,8 @@
   each behind a typed confirmation. A machine that is off can be woken
   from its Overview when another managed machine shares its network.
 
+![The month calendar of scheduled tasks, maintenance windows and update batches](images/calendar.png)
+
 ## 🕒 Scheduling
 
 **Scheduling** runs an existing action — system update, update check,
@@ -39,8 +41,7 @@ all machines on a cron expression.
   one line with the count. Scoped like the lists it draws from (tasks and
   batches by the account's machines, windows by `notification.view`). API:
   `GET /api/v1/scheduling/calendar`.
-- **Time zone per task** (IANA name, default the instance `TZ`); tasks
-  from before 0.78.0 stay on UTC. The form previews the next 5 runs
+- **Time zone per task** (IANA name, default the instance `TZ`). The form previews the next 5 runs
   (`GET /api/v1/scheduling/cron-preview?expression=…&timezone=…`).
 - **Unattended updates**: *reboot afterwards only if needed* (waits up to
   15 min for SSH to return) and *one machine at a time* (stops at the

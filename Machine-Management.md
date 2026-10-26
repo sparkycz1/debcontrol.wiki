@@ -2,6 +2,23 @@
 
 *Everything about a machine once it is added. This page is the map: each topic has its own page, and what concerns the list of machines itself is below. See [Architecture](Architecture) for how the pieces fit together.*
 
+## In practice
+
+- **Machines** lists the fleet as a table, a list or cards. Filter by
+  status, group or tag, save the filter as a view, tick machines to act
+  on several at once.
+- **A machine's page** has one tab per job: Overview, Monitoring, Docker,
+  Updates, Security, Terminal, Logs, History and Settings. A tab you have
+  no permission for isn't shown.
+- **Add a machine** with *Add machine*, then confirm its SSH host key on
+  the Overview. Nothing connects before that.
+
+![The machine list](images/machines.png)
+
+| Cards view | One machine's Overview |
+|---|---|
+| ![Machine cards](images/machines-cards.png) | ![Machine overview](images/machine-overview.png) |
+
 ## Where to find what
 
 | Page | Covers |
@@ -12,7 +29,8 @@
 | [📈 Monitoring](Monitoring) | Charts and history, sensors and S.M.A.R.T., how Docker containers and image versions are read, Dashboard cards, live updates |
 | [🐳 Docker](Docker) | The Docker tab: containers and their charts, updates and rollback, vulnerability scans, Compose stacks and GitOps, container shell and files, clean-up, restic backups |
 | [🟧 Proxmox](Proxmox) | Guests and guest actions, guests that are managed machines, backups per guest, snapshots, ZFS, Backup Server, Mail Gateway |
-| [🔐 Checks and Status Page](Checks-and-Status-Page) | HTTP, TLS, ping, TCP and DNS checks, SLA report, checks run from a machine, the public status page |
+| [🛡️ Security Audit](Security-Audit) | Lynis and the vps-audit checks, the hardening index, how to fix each finding, findings marked OK |
+| [🔐 Checks and Status Page](Checks-and-Status-Page) | HTTP, TLS, ping, TCP, DNS, SMTP, SSH and push checks, SLA report, checks run from a machine, the public status page |
 | [🖥️ Terminal, Logs and Runbooks](Terminal-Logs-and-Runbooks) | The browser terminal and its recording, journal and log files, runbooks |
 | [⏱️ Scheduling and Power](Scheduling-and-Power) | Scheduled tasks, the calendar, maintenance windows, reboot and shutdown, Wake-on-LAN |
 

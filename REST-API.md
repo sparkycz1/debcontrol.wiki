@@ -5,7 +5,7 @@ a personal token. This page is the overview and the list of endpoints; the
 always-current reference with every field is the Swagger UI built into the
 app at `/api`.*
 
-## Getting started
+## 🚀 Getting started
 
 1. An administrator turns **API access** on for your account
    (Administration -> Users).
@@ -18,10 +18,12 @@ curl -s https://debcontrol.example.com/api/v1/machines \
   -H "Authorization: Bearer dcpat_..."
 ```
 
-How tokens work, what narrows them and when they stop working is on
-[Authentication & RBAC](Authentication-RBAC#per-user-api-tokens-gated-by-a-separate-account-level-flag-inheriting-the-role-live).
+> [!TIP]
+> A **read-only** token limited to the groups a script needs is the safe
+> default. How tokens work, what narrows them and when they stop working
+> is on [Authentication & RBAC](Authentication-RBAC#per-user-api-tokens-gated-by-a-separate-account-level-flag-inheriting-the-role-live).
 
-## How it behaves
+## ⚙️ How it behaves
 
 - **The same rules as the web UI.** Every endpoint needs the same
   permission as the page it mirrors, sees only the machines and groups the
@@ -43,7 +45,7 @@ How tokens work, what narrows them and when they stop working is on
 - **Lists page** with `limit` and `offset` where they can be long.
 - **No CSRF token**: bearer tokens only, never the browser session.
 
-## Examples
+## 🧪 Examples
 
 ```bash
 API=https://debcontrol.example.com/api/v1
@@ -69,261 +71,306 @@ curl -s https://debcontrol.example.com/api/v1/metrics -H "$AUTH"
 
 ## What is not in the API, on purpose
 
-SSH key rotation, the credentials of LDAP/OIDC, SMTP, syslog, GeoIP and the
-AI providers, the sign-in network allowlist, the interactive terminal (and
-the shell inside a Docker container, which runs over it), live log follow,
-the AI chat, impersonation and restoring a whole-application backup stay
-in the web UI - each for a reason given on
-[Authentication & RBAC](Authentication-RBAC#the-rest-api-read-and-write-mirroring-the-web-ui).
+> [!NOTE]
+> The API covers everything the web UI does except the few things below.
+> Each one is either interactive by nature or too risky to automate.
+
+- **SSH key rotation**: human-paced, so a script can't lock debcontrol out
+  of every machine at once.
+- **Credentials** of LDAP/OIDC, SMTP, syslog, GeoIP and the AI providers,
+  with their *Test* buttons, and the fleet-summary schedule.
+- **The sign-in network allowlist**: a wrong value would lock out the
+  caller.
+- **Interactive things**: the terminal (including the shell inside a
+  Docker container), live log follow and the AI chat.
+- **Impersonation** and the one-time root login of *Fix it*.
+- **CSV bulk import** of machines.
+- **Restoring a whole-application backup**: it replaces every account and
+  token, including the caller's. `POST /api/v1/backup` makes the backup
+  itself.
+
+## Interactive docs: Swagger UI at `/api`
+
+`GET /api` serves Swagger UI generated from the live routes (only
+`/api/` paths). It needs a logged-in account **with**
+`api_access_enabled` — the schema (`/openapi.json`) maps every endpoint,
+so it isn't public. Click **Authorize** and paste one of your tokens.
+
+![Swagger UI at /api](images/swagger.png)
+
+Swagger UI is vendored (`swagger-ui-bundle.js` **and**
+`swagger-ui-standalone-preset.js`, both required) and booted from
+`static/js/swagger-init.js`, because FastAPI's default page uses a CDN
+and inline script, which CSP forbids.
+
+## Metrics for Prometheus
+
+`GET /api/v1/metrics` is the fleet's stored state in Prometheus
+text format (`app.services.prometheus_metrics`): per machine
+reachability, pending and security updates, reboot needed, failed units
+and the newest CPU / memory / fullest-disk / load / temperature reading;
+per endpoint check its last result, latency and certificate expiry.
+Authenticated like every other API route — a bearer token whose account
+has `machine.view`; a read-only token is what a scraper should carry.
+
+```yaml
+scrape_configs:
+  - job_name: debcontrol
+    metrics_path: /api/v1/metrics
+    scheme: https
+    authorization:
+      credentials: <API token>
+    static_configs:
+      - targets: ["debcontrol.example.com"]
+```
+
+Nothing is measured at scrape time: no SSH connection is opened, the
+values are the last ones stored (`debcontrol_machine_sample_timestamp_seconds`
+says how old). An unknown value is left out rather than reported as 0. A
+token scoped to some machine groups gets those machines only, and no
+endpoint checks, which belong to the whole instance.
 
 ## Endpoints
 
-Generated from the application itself (version 0.111). Open `/api` on your
+Generated from the application itself (version 0.122). Open `/api` on your
 own instance for parameters, bodies and responses.
 
 ### Machines
 
-| Methods | Path |
-|---|---|
-| `GET` | `/api/v1/hardware-inventory` |
-| `GET` `POST` | `/api/v1/machines` |
-| `POST` | `/api/v1/machines/bulk/check-updates` |
-| `POST` | `/api/v1/machines/bulk/group` |
-| `POST` | `/api/v1/machines/bulk/power` |
-| `POST` | `/api/v1/machines/bulk/tags/add` |
-| `POST` | `/api/v1/machines/bulk/tags/remove` |
-| `POST` | `/api/v1/machines/bulk/updates` |
-| `GET` | `/api/v1/machines/compare` |
-| `GET` | `/api/v1/machines/config/export` |
-| `POST` | `/api/v1/machines/config/import` |
-| `GET` | `/api/v1/machines/package-search` |
-| `GET` | `/api/v1/machines/pending` |
-| `POST` | `/api/v1/machines/pending/{pending_id}/dismiss` |
-| `GET` | `/api/v1/machines/security-updates` |
-| `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}` |
-| `POST` `DELETE` | `/api/v1/machines/{machine_id}/acknowledge` |
-| `PUT` | `/api/v1/machines/{machine_id}/asset` |
-| `POST` | `/api/v1/machines/{machine_id}/check-updates` |
-| `POST` | `/api/v1/machines/{machine_id}/containers/{container}/{action}` |
-| `POST` | `/api/v1/machines/{machine_id}/discover-host-key` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/check-images` |
-| `POST` | `/api/v1/machines/{machine_id}/fix-readiness-directly` |
-| `GET` | `/api/v1/machines/{machine_id}/hardware` |
-| `GET` | `/api/v1/machines/{machine_id}/logs` |
-| `GET` | `/api/v1/machines/{machine_id}/logs/browse` |
-| `GET` | `/api/v1/machines/{machine_id}/monitoring` |
-| `POST` | `/api/v1/machines/{machine_id}/monitoring/refresh` |
-| `POST` | `/api/v1/machines/{machine_id}/notes` |
-| `DELETE` | `/api/v1/machines/{machine_id}/notes/{note_id}` |
-| `GET` | `/api/v1/machines/{machine_id}/packages` |
-| `GET` | `/api/v1/machines/{machine_id}/packages/held` |
-| `GET` | `/api/v1/machines/{machine_id}/packages/{package}/changelog` |
-| `POST` `DELETE` | `/api/v1/machines/{machine_id}/packages/{package}/hold` |
-| `POST` | `/api/v1/machines/{machine_id}/power` |
-| `GET` | `/api/v1/machines/{machine_id}/proxmox` |
-| `PUT` `DELETE` | `/api/v1/machines/{machine_id}/proxmox/backup-exempt/{vmid}` |
-| `POST` | `/api/v1/machines/{machine_id}/proxmox/guests/{vmid}/{action}` |
-| `POST` | `/api/v1/machines/{machine_id}/recheck-readiness` |
-| `POST` | `/api/v1/machines/{machine_id}/refresh-facts` |
-| `POST` | `/api/v1/machines/{machine_id}/refresh-packages` |
-| `POST` | `/api/v1/machines/{machine_id}/refresh-services` |
-| `POST` | `/api/v1/machines/{machine_id}/run-onboarding` |
-| `GET` `POST` | `/api/v1/machines/{machine_id}/security-audits` |
-| `GET` `POST` `DELETE` | `/api/v1/machines/{machine_id}/security-audits/ok` |
-| `GET` | `/api/v1/machines/{machine_id}/services` |
-| `POST` | `/api/v1/machines/{machine_id}/test-connection` |
-| `GET` | `/api/v1/machines/{machine_id}/timeline` |
-| `POST` | `/api/v1/machines/{machine_id}/trust-host-key` |
-| `GET` | `/api/v1/machines/{machine_id}/update-runs` |
-| `GET` | `/api/v1/machines/{machine_id}/update-runs/{run_id}` |
-| `POST` | `/api/v1/machines/{machine_id}/updates` |
-| `GET` | `/api/v1/machines/{machine_id}/updates/preview` |
-| `POST` | `/api/v1/machines/{machine_id}/updates/{run_id}/rollback` |
-| `POST` | `/api/v1/machines/{machine_id}/updates/{run_id}/snapshot-rollback` |
-| `POST` | `/api/v1/machines/{machine_id}/wake` |
-| `GET` `PUT` | `/api/v1/machines/{machine_id}/watched-files` |
-| `GET` | `/api/v1/machines/{machine_id}/watched-files/{file_id}/diff` |
-| `GET` | `/api/v1/security-audits` |
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` | `/api/v1/hardware-inventory` | Hardware inventory |
+| `GET` `POST` | `/api/v1/machines` | List machines · Create machine |
+| `POST` | `/api/v1/machines/bulk/check-updates` | Bulk check updates |
+| `POST` | `/api/v1/machines/bulk/group` | Bulk assign group |
+| `POST` | `/api/v1/machines/bulk/power` | Bulk power action |
+| `POST` | `/api/v1/machines/bulk/tags/add` | Bulk add tags |
+| `POST` | `/api/v1/machines/bulk/tags/remove` | Bulk remove tags |
+| `POST` | `/api/v1/machines/bulk/updates` | Bulk trigger updates |
+| `GET` | `/api/v1/machines/compare` | Compare machines |
+| `GET` | `/api/v1/machines/config/export` | Export machine config |
+| `POST` | `/api/v1/machines/config/import` | Import machine config |
+| `GET` | `/api/v1/machines/package-search` | Package search |
+| `GET` | `/api/v1/machines/pending` | List pending machines |
+| `POST` | `/api/v1/machines/pending/{pending_id}/dismiss` | Dismiss pending machine |
+| `GET` | `/api/v1/machines/security-updates` | Security updates |
+| `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}` | Get machine · Update machine · Delete machine |
+| `POST` `DELETE` | `/api/v1/machines/{machine_id}/acknowledge` | Acknowledge machine · Clear machine acknowledgement |
+| `PUT` | `/api/v1/machines/{machine_id}/asset` | Set machine asset |
+| `POST` | `/api/v1/machines/{machine_id}/check-updates` | Check machine updates |
+| `POST` | `/api/v1/machines/{machine_id}/containers/{container}/{action}` | Container action |
+| `POST` | `/api/v1/machines/{machine_id}/discover-host-key` | Discover host key |
+| `POST` | `/api/v1/machines/{machine_id}/fix-readiness-directly` | Fix readiness directly |
+| `GET` | `/api/v1/machines/{machine_id}/hardware` | Get machine hardware |
+| `GET` | `/api/v1/machines/{machine_id}/logs` | Machine logs |
+| `GET` | `/api/v1/machines/{machine_id}/logs/browse` | Machine logs browse |
+| `GET` | `/api/v1/machines/{machine_id}/monitoring` | Get machine monitoring |
+| `POST` | `/api/v1/machines/{machine_id}/monitoring/refresh` | Refresh monitoring |
+| `POST` | `/api/v1/machines/{machine_id}/notes` | Add machine note |
+| `DELETE` | `/api/v1/machines/{machine_id}/notes/{note_id}` | Delete machine note |
+| `GET` | `/api/v1/machines/{machine_id}/packages` | List machine packages |
+| `GET` | `/api/v1/machines/{machine_id}/packages/held` | List machine held packages |
+| `GET` | `/api/v1/machines/{machine_id}/packages/{package}/changelog` | Package changelog |
+| `POST` `DELETE` | `/api/v1/machines/{machine_id}/packages/{package}/hold` | Hold package · Release package |
+| `POST` | `/api/v1/machines/{machine_id}/power` | Machine power |
+| `GET` | `/api/v1/machines/{machine_id}/proxmox` | Machine Proxmox |
+| `PUT` `DELETE` | `/api/v1/machines/{machine_id}/proxmox/backup-exempt/{vmid}` | Mark backup exempt · Unmark backup exempt |
+| `POST` | `/api/v1/machines/{machine_id}/proxmox/guests/{vmid}/{action}` | Proxmox guest action |
+| `POST` | `/api/v1/machines/{machine_id}/recheck-readiness` | Recheck readiness |
+| `POST` | `/api/v1/machines/{machine_id}/refresh-facts` | Refresh facts |
+| `POST` | `/api/v1/machines/{machine_id}/refresh-packages` | Refresh packages |
+| `POST` | `/api/v1/machines/{machine_id}/refresh-services` | Refresh services |
+| `POST` | `/api/v1/machines/{machine_id}/run-onboarding` | Run onboarding |
+| `GET` `POST` | `/api/v1/machines/{machine_id}/security-audits` | Machine security audits · Run machine security audit |
+| `GET` `POST` `DELETE` | `/api/v1/machines/{machine_id}/security-audits/ok` | Machine security findings ok · Mark security finding ok · Unmark security finding ok |
+| `GET` | `/api/v1/machines/{machine_id}/services` | List machine services |
+| `POST` | `/api/v1/machines/{machine_id}/test-connection` | Test connection |
+| `GET` | `/api/v1/machines/{machine_id}/timeline` | Machine timeline |
+| `POST` | `/api/v1/machines/{machine_id}/trust-host-key` | Trust host key |
+| `GET` | `/api/v1/machines/{machine_id}/update-runs` | List machine update runs |
+| `GET` | `/api/v1/machines/{machine_id}/update-runs/{run_id}` | Get machine update run |
+| `POST` | `/api/v1/machines/{machine_id}/updates` | Trigger machine update |
+| `GET` | `/api/v1/machines/{machine_id}/updates/preview` | Preview machine update |
+| `POST` | `/api/v1/machines/{machine_id}/updates/{run_id}/rollback` | Rollback machine update |
+| `POST` | `/api/v1/machines/{machine_id}/updates/{run_id}/snapshot-rollback` | Rollback to snapshot |
+| `POST` | `/api/v1/machines/{machine_id}/wake` | Wake machine |
+| `GET` `PUT` | `/api/v1/machines/{machine_id}/watched-files` | Watched files · Set watched files |
+| `GET` | `/api/v1/machines/{machine_id}/watched-files/{file_id}/diff` | Watched file diff |
 
 ### Docker
 
-A machine's [Docker](Docker#rest-api) tab (0.119.0+). Starting and
-stopping a single container and *Check image updates* are under Machines
-above. Long operations answer `202` with the queued `job`; poll
-`.../docker/jobs/{job_id}`. `{what}` is `run`, `check` or `forget`;
-`{kind}` is `containers` or `volumes`; a project `{action}` is `start`,
-`stop`, `restart`, `down`, `up` or `update`.
-
-| Methods | Path |
-|---|---|
-| `GET` | `/api/v1/machines/{machine_id}/docker` |
-| `GET` `POST` | `/api/v1/machines/{machine_id}/docker/backups` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/backups/export` |
-| `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/export` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/restore` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/restore-to` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/snapshots` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/{what}` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/rollback` |
-| `PUT` | `/api/v1/machines/{machine_id}/docker/containers/{name}/settings` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/update` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/images` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/images/scan` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/images/{image_id}/vulnerabilities` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/jobs` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/jobs/{job_id}` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/networks` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/networks/{name}` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/projects` |
-| `GET` `PUT` | `/api/v1/machines/{machine_id}/docker/projects/{project}/compose` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/projects/{project}/{action}` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/prune` |
-| `GET` `POST` | `/api/v1/machines/{machine_id}/docker/stacks` |
-| `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/deploy` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/sync` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/webhook` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/update` |
-| `GET` | `/api/v1/machines/{machine_id}/docker/volumes` |
-| `GET` `DELETE` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files` |
-| `GET` `PUT` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files/content` |
-| `POST` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files/mkdir` |
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` | `/api/v1/machines/{machine_id}/docker` | Docker overview |
+| `GET` `POST` | `/api/v1/machines/{machine_id}/docker/backups` | Docker backups · Docker backup create |
+| `GET` | `/api/v1/machines/{machine_id}/docker/backups/export` | Docker backups export |
+| `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}` | Docker backup · Docker backup save · Docker backup delete |
+| `GET` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/export` | Docker backup export |
+| `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/restore` | Docker backup restore |
+| `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/restore-to` | Docker backup restore to |
+| `GET` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/snapshots` | Docker backup snapshots |
+| `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/{what}` | Docker backup job |
+| `POST` | `/api/v1/machines/{machine_id}/docker/check-images` | Check image updates |
+| `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}` | Docker container |
+| `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/rollback` | Docker container rollback |
+| `PUT` | `/api/v1/machines/{machine_id}/docker/containers/{name}/settings` | Docker container settings |
+| `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/update` | Docker container update |
+| `GET` | `/api/v1/machines/{machine_id}/docker/images` | Docker images |
+| `POST` | `/api/v1/machines/{machine_id}/docker/images/scan` | Docker images scan |
+| `GET` | `/api/v1/machines/{machine_id}/docker/images/{image_id}/vulnerabilities` | Docker image vulnerabilities |
+| `GET` | `/api/v1/machines/{machine_id}/docker/jobs` | Docker jobs |
+| `GET` | `/api/v1/machines/{machine_id}/docker/jobs/{job_id}` | Docker job |
+| `GET` | `/api/v1/machines/{machine_id}/docker/networks` | Docker networks |
+| `GET` | `/api/v1/machines/{machine_id}/docker/networks/{name}` | Docker network |
+| `GET` | `/api/v1/machines/{machine_id}/docker/projects` | Docker projects |
+| `GET` `PUT` | `/api/v1/machines/{machine_id}/docker/projects/{project}/compose` | Docker project compose · Docker project compose save |
+| `POST` | `/api/v1/machines/{machine_id}/docker/projects/{project}/{action}` | Docker project action |
+| `POST` | `/api/v1/machines/{machine_id}/docker/prune` | Docker prune |
+| `GET` `POST` | `/api/v1/machines/{machine_id}/docker/stacks` | Docker stacks · Docker stack create |
+| `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}` | Docker stack · Docker stack save · Docker stack delete |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/deploy` | Docker stack deploy |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/sync` | Docker stack sync |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/webhook` | Docker stack webhook |
+| `POST` | `/api/v1/machines/{machine_id}/docker/update` | Docker update many |
+| `GET` | `/api/v1/machines/{machine_id}/docker/volumes` | Docker volumes |
+| `GET` `DELETE` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files` | Docker files list · Docker file delete |
+| `GET` `PUT` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files/content` | Docker file read · Docker file write |
+| `POST` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files/mkdir` | Docker file mkdir |
 
 ### Machine groups and update batches
 
-| Methods | Path |
-|---|---|
-| `GET` `POST` | `/api/v1/machine-groups` |
-| `POST` | `/api/v1/machine-groups/all/check-updates` |
-| `POST` | `/api/v1/machine-groups/all/power` |
-| `POST` | `/api/v1/machine-groups/all/updates` |
-| `GET` | `/api/v1/machine-groups/batches` |
-| `GET` | `/api/v1/machine-groups/batches/{batch_id}` |
-| `POST` | `/api/v1/machine-groups/batches/{batch_id}/retry` |
-| `GET` `PUT` `DELETE` | `/api/v1/machine-groups/{group_id}` |
-| `POST` | `/api/v1/machine-groups/{group_id}/check-updates` |
-| `POST` | `/api/v1/machine-groups/{group_id}/machines` |
-| `DELETE` | `/api/v1/machine-groups/{group_id}/machines/{machine_id}` |
-| `GET` | `/api/v1/machine-groups/{group_id}/members` |
-| `POST` | `/api/v1/machine-groups/{group_id}/power` |
-| `POST` | `/api/v1/machine-groups/{group_id}/updates` |
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` `POST` | `/api/v1/machine-groups` | List machine groups · Create machine group |
+| `POST` | `/api/v1/machine-groups/all/check-updates` | Trigger all check updates |
+| `POST` | `/api/v1/machine-groups/all/power` | All power action |
+| `POST` | `/api/v1/machine-groups/all/updates` | Trigger all machines update |
+| `GET` | `/api/v1/machine-groups/batches` | Update batch list |
+| `GET` | `/api/v1/machine-groups/batches/{batch_id}` | Update batch detail |
+| `POST` | `/api/v1/machine-groups/batches/{batch_id}/retry` | Retry update batch |
+| `GET` `PUT` `DELETE` | `/api/v1/machine-groups/{group_id}` | Get machine group · Update machine group · Delete machine group |
+| `POST` | `/api/v1/machine-groups/{group_id}/check-updates` | Trigger group check updates |
+| `POST` | `/api/v1/machine-groups/{group_id}/machines` | Add machine to group |
+| `DELETE` | `/api/v1/machine-groups/{group_id}/machines/{machine_id}` | Remove machine from group |
+| `GET` | `/api/v1/machine-groups/{group_id}/members` | List group members |
+| `POST` | `/api/v1/machine-groups/{group_id}/power` | Group power action |
+| `POST` | `/api/v1/machine-groups/{group_id}/updates` | Trigger group update |
 
 ### Checks and the status page
 
-| Methods | Path |
-|---|---|
-| `GET` `POST` | `/api/v1/checks` |
-| `GET` | `/api/v1/checks/sla` |
-| `PUT` `DELETE` | `/api/v1/checks/{check_id}` |
-| `POST` `DELETE` | `/api/v1/checks/{check_id}/acknowledge` |
-| `GET` | `/api/v1/checks/{check_id}/history` |
-| `POST` | `/api/v1/checks/{check_id}/push-token` |
-| `POST` | `/api/v1/checks/{check_id}/run` |
-| `GET` `PUT` | `/api/v1/status-page` |
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` `POST` | `/api/v1/checks` | List checks · Create check |
+| `GET` | `/api/v1/checks/sla` | Sla report |
+| `PUT` `DELETE` | `/api/v1/checks/{check_id}` | Update check · Delete check |
+| `POST` `DELETE` | `/api/v1/checks/{check_id}/acknowledge` | Acknowledge check · Clear check acknowledgement |
+| `GET` | `/api/v1/checks/{check_id}/history` | Check history |
+| `POST` | `/api/v1/checks/{check_id}/push-token` | Rotate push token |
+| `POST` | `/api/v1/checks/{check_id}/run` | Run check |
+| `GET` `PUT` | `/api/v1/status-page` | Get status page · Set status page |
 
 ### Scheduling
 
-| Methods | Path |
-|---|---|
-| `GET` `POST` | `/api/v1/scheduling` |
-| `GET` | `/api/v1/scheduling/calendar` |
-| `GET` | `/api/v1/scheduling/config/export` |
-| `POST` | `/api/v1/scheduling/config/import` |
-| `GET` | `/api/v1/scheduling/cron-preview` |
-| `GET` `PUT` `DELETE` | `/api/v1/scheduling/{task_id}` |
-| `POST` | `/api/v1/scheduling/{task_id}/disable` |
-| `POST` | `/api/v1/scheduling/{task_id}/enable` |
-| `POST` | `/api/v1/scheduling/{task_id}/run-now` |
-| `GET` | `/api/v1/scheduling/{task_id}/runs` |
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` `POST` | `/api/v1/scheduling` | List scheduled tasks · Create scheduled task |
+| `GET` | `/api/v1/scheduling/calendar` | Scheduling calendar |
+| `GET` | `/api/v1/scheduling/config/export` | Export scheduling config |
+| `POST` | `/api/v1/scheduling/config/import` | Import scheduling config |
+| `GET` | `/api/v1/scheduling/cron-preview` | Cron preview |
+| `GET` `PUT` `DELETE` | `/api/v1/scheduling/{task_id}` | Get scheduled task · Update scheduled task · Delete scheduled task |
+| `POST` | `/api/v1/scheduling/{task_id}/disable` | Disable scheduled task |
+| `POST` | `/api/v1/scheduling/{task_id}/enable` | Enable scheduled task |
+| `POST` | `/api/v1/scheduling/{task_id}/run-now` | Run scheduled task now |
+| `GET` | `/api/v1/scheduling/{task_id}/runs` | List scheduled task runs |
 
 ### Runbooks
 
-| Methods | Path |
-|---|---|
-| `GET` `POST` | `/api/v1/runbooks` |
-| `GET` | `/api/v1/runbooks/runs/{batch_id}` |
-| `GET` `PUT` `DELETE` | `/api/v1/runbooks/{runbook_id}` |
-| `POST` | `/api/v1/runbooks/{runbook_id}/run` |
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` `POST` | `/api/v1/runbooks` | List runbooks · Create runbook |
+| `GET` | `/api/v1/runbooks/runs/{batch_id}` | Runbook batch |
+| `GET` `PUT` `DELETE` | `/api/v1/runbooks/{runbook_id}` | Get runbook · Update runbook · Delete runbook |
+| `POST` | `/api/v1/runbooks/{runbook_id}/run` | Run runbook |
 
 ### Notifications and maintenance windows
 
-| Methods | Path |
-|---|---|
-| `GET` `POST` | `/api/v1/notifications/custom-templates` |
-| `PUT` `DELETE` | `/api/v1/notifications/custom-templates/{template_id}` |
-| `GET` | `/api/v1/notifications/history` |
-| `GET` `POST` | `/api/v1/notifications/maintenance-windows` |
-| `PUT` `DELETE` | `/api/v1/notifications/maintenance-windows/{window_id}` |
-| `POST` | `/api/v1/notifications/maintenance-windows/{window_id}/end` |
-| `GET` `POST` | `/api/v1/notifications/rules` |
-| `POST` | `/api/v1/notifications/rules/import` |
-| `GET` `PUT` `DELETE` | `/api/v1/notifications/rules/{rule_id}` |
-| `POST` | `/api/v1/notifications/rules/{rule_id}/test` |
-| `GET` | `/api/v1/notifications/templates` |
-| `PUT` `DELETE` | `/api/v1/notifications/templates/{event_type}` |
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` `POST` | `/api/v1/notifications/custom-templates` | List custom templates · Create custom template |
+| `PUT` `DELETE` | `/api/v1/notifications/custom-templates/{template_id}` | Update custom template · Delete custom template |
+| `GET` | `/api/v1/notifications/history` | Notification history |
+| `GET` `POST` | `/api/v1/notifications/maintenance-windows` | List maintenance windows · Create maintenance window |
+| `PUT` `DELETE` | `/api/v1/notifications/maintenance-windows/{window_id}` | Update maintenance window · Delete maintenance window |
+| `POST` | `/api/v1/notifications/maintenance-windows/{window_id}/end` | End maintenance window |
+| `GET` `POST` | `/api/v1/notifications/rules` | List rules · Create rule |
+| `POST` | `/api/v1/notifications/rules/import` | Import rules |
+| `GET` `PUT` `DELETE` | `/api/v1/notifications/rules/{rule_id}` | Get rule · Update rule · Delete rule |
+| `POST` | `/api/v1/notifications/rules/{rule_id}/test` | Test rule |
+| `GET` | `/api/v1/notifications/templates` | List templates |
+| `PUT` `DELETE` | `/api/v1/notifications/templates/{event_type}` | Update template · Reset template |
 
 ### Audit log and terminal recordings
 
-| Methods | Path |
-|---|---|
-| `GET` | `/api/v1/audit` |
-| `GET` | `/api/v1/audit/export` |
-| `POST` | `/api/v1/audit/verify` |
-| `GET` | `/api/v1/terminal-recordings` |
-| `GET` | `/api/v1/terminal-recordings/{recording_id}` |
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` | `/api/v1/audit` | List audit log |
+| `GET` | `/api/v1/audit/export` | Export audit log |
+| `POST` | `/api/v1/audit/verify` | Verify audit chain |
+| `GET` | `/api/v1/terminal-recordings` | List terminal recordings |
+| `GET` | `/api/v1/terminal-recordings/{recording_id}` | Get terminal recording |
 
 ### Users and roles
 
-| Methods | Path |
-|---|---|
-| `GET` `POST` | `/api/v1/roles` |
-| `GET` | `/api/v1/roles/config/export` |
-| `POST` | `/api/v1/roles/config/import` |
-| `GET` `PUT` `DELETE` | `/api/v1/roles/{role_id}` |
-| `GET` `POST` | `/api/v1/users` |
-| `POST` | `/api/v1/users/bulk/activate` |
-| `POST` | `/api/v1/users/bulk/deactivate` |
-| `POST` | `/api/v1/users/bulk/role` |
-| `POST` | `/api/v1/users/bulk/sessions/revoke-all` |
-| `GET` `PUT` `DELETE` | `/api/v1/users/{user_id}` |
-| `POST` | `/api/v1/users/{user_id}/deactivate` |
-| `POST` | `/api/v1/users/{user_id}/reset-password` |
-| `POST` | `/api/v1/users/{user_id}/sessions/revoke-all` |
-| `GET` `POST` | `/api/v1/users/{user_id}/temporary-permissions` |
-| `DELETE` | `/api/v1/users/{user_id}/temporary-permissions/{grant_id}` |
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` `POST` | `/api/v1/roles` | List roles · Create role |
+| `GET` | `/api/v1/roles/config/export` | Export role config |
+| `POST` | `/api/v1/roles/config/import` | Import role config |
+| `GET` `PUT` `DELETE` | `/api/v1/roles/{role_id}` | Get role · Update role · Delete role |
+| `GET` `POST` | `/api/v1/users` | List users · Create user |
+| `POST` | `/api/v1/users/bulk/activate` | Bulk activate users |
+| `POST` | `/api/v1/users/bulk/deactivate` | Bulk deactivate users |
+| `POST` | `/api/v1/users/bulk/role` | Bulk set role |
+| `POST` | `/api/v1/users/bulk/sessions/revoke-all` | Bulk revoke user sessions |
+| `GET` `PUT` `DELETE` | `/api/v1/users/{user_id}` | Get user · Update user · Delete user |
+| `POST` | `/api/v1/users/{user_id}/deactivate` | Deactivate user |
+| `POST` | `/api/v1/users/{user_id}/reset-password` | Reset password |
+| `POST` | `/api/v1/users/{user_id}/sessions/revoke-all` | Revoke user sessions |
+| `GET` `POST` | `/api/v1/users/{user_id}/temporary-permissions` | List temporary permissions · Grant temporary permission |
+| `DELETE` | `/api/v1/users/{user_id}/temporary-permissions/{grant_id}` | Revoke temporary permission |
 
 ### Your own account
 
-| Methods | Path |
-|---|---|
-| `GET` | `/api/v1/account` |
-| `GET` `PUT` | `/api/v1/account/dashboard-layout` |
-| `POST` | `/api/v1/account/locale` |
-| `GET` `POST` | `/api/v1/account/saved-audit-views` |
-| `DELETE` | `/api/v1/account/saved-audit-views/{view_id}` |
-| `GET` `POST` | `/api/v1/account/saved-log-views` |
-| `DELETE` | `/api/v1/account/saved-log-views/{view_id}` |
-| `GET` `POST` | `/api/v1/account/saved-views` |
-| `DELETE` | `/api/v1/account/saved-views/{view_id}` |
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` | `/api/v1/account` | Get account |
+| `GET` `PUT` | `/api/v1/account/dashboard-layout` | Get dashboard layout · Set dashboard layout |
+| `POST` | `/api/v1/account/locale` | Update own locale |
+| `GET` `POST` | `/api/v1/account/saved-audit-views` | List saved audit views · Create saved audit view |
+| `DELETE` | `/api/v1/account/saved-audit-views/{view_id}` | Delete saved audit view |
+| `GET` `POST` | `/api/v1/account/saved-log-views` | List saved log views · Create saved log view |
+| `DELETE` | `/api/v1/account/saved-log-views/{view_id}` | Delete saved log view |
+| `GET` `POST` | `/api/v1/account/saved-views` | List saved views · Create saved view |
+| `DELETE` | `/api/v1/account/saved-views/{view_id}` | Delete saved view |
 
 ### Settings, backup, search and the rest
 
-| Methods | Path |
-|---|---|
-| `POST` | `/api/inform` |
-| `POST` | `/api/v1/backup` |
-| `GET` `PUT` | `/api/v1/backup/auto` |
-| `GET` `DELETE` | `/api/v1/backup/auto/files/{name}` |
-| `POST` | `/api/v1/backup/auto/run` |
-| `GET` | `/api/v1/dashboard/fleet-summary` |
-| `GET` | `/api/v1/dashboard/trends` |
-| `GET` | `/api/v1/fleet` |
-| `GET` | `/api/v1/locales` |
-| `GET` | `/api/v1/metrics` |
-| `GET` | `/api/v1/search` |
-| `GET` `PATCH` | `/api/v1/settings` |
-| `GET` | `/api/v1/settings/update` |
-| `POST` | `/api/v1/settings/update/check` |
-| `POST` | `/api/v1/settings/update/upgrade` |
+| Methods | Path | What it does |
+|---|---|---|
+| `POST` | `/api/inform` | Inform |
+| `POST` | `/api/v1/backup` | Full backup |
+| `GET` `PUT` | `/api/v1/backup/auto` | Get auto backup · Update auto backup |
+| `GET` `DELETE` | `/api/v1/backup/auto/files/{name}` | Download stored backup · Delete stored backup |
+| `POST` | `/api/v1/backup/auto/run` | Run auto backup |
+| `GET` | `/api/v1/dashboard/fleet-summary` | Latest fleet summary |
+| `GET` | `/api/v1/dashboard/trends` | Dashboard trends |
+| `GET` | `/api/v1/fleet` | Fleet overview |
+| `GET` | `/api/v1/locales` | List locales |
+| `GET` | `/api/v1/metrics` | Metrics |
+| `GET` | `/api/v1/search` | Search |
+| `GET` | `/api/v1/security-audits` | Security audits |
+| `GET` `PATCH` | `/api/v1/settings` | Get settings · Update settings |
+| `GET` | `/api/v1/settings/update` | Get app update |
+| `POST` | `/api/v1/settings/update/check` | Check app update |
+| `POST` | `/api/v1/settings/update/upgrade` | Upgrade app |

@@ -5,6 +5,26 @@ on the fleet: events, conditions, recipients, scope, templates, delivery
 history and maintenance windows. See [Architecture](Architecture) for
 the rest.*
 
+## In practice
+
+- **A rule** says *when* (an event such as "machine unreachable", or a
+  condition such as "disk above 90 %"), *for which machines* and *how*:
+  email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost,
+  Slack or Microsoft Teams.
+- **Send test** on a rule fires a sample through its channel;
+  **History** lists every delivery attempt and why one failed.
+- **Planned work?** A [maintenance window](#maintenance-windows) mutes
+  the covered machines and can pause their scheduled tasks.
+- **Already on it?** [Acknowledge the problem](#acknowledging-a-problem)
+  and notifications about it are held back until it recovers (or for a
+  time you choose).
+
+> [!TIP]
+> Rules can be exported and imported as YAML, so a set of rules can live
+> in Git next to the rest of your configuration.
+
+## Where it lives
+
 `/notifications` (`notification.view` to see, `notification.manage` to
 change — separate from settings and user management) holds the **rules**,
 `/notifications/templates` the wording, `/notifications/history` every

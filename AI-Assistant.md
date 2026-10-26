@@ -1,4 +1,4 @@
-# 🤖 AI Assistant
+# 🧠 AI Assistant
 
 The **AI** tab: ask in plain language — *"install apache2 on group
 web-servers"*, *"how many machines still need updates?"*, *"reboot db1"* —
@@ -13,6 +13,15 @@ safeguards. **Read it before enabling it.**
 > `POST /ai/conversations/{id}/messages/{message_id}/confirm`
 > (`app/web/routes/ai.py`). The task that talks to the model
 > (`app/tasks/ai_jobs.py`) can only *record* a proposal.
+
+## In practice
+
+1. **Settings → AI**: enable a provider, paste its API key, fetch the
+   models and switch on the ones you want.
+2. Give the people who should use it the `ai.access` permission.
+3. Open **AI** in the header (it appears once a model is enabled) and ask. Read-only questions are answered right away;
+   anything that touches a machine shows the exact command and every
+   target, and waits for your **Confirm**.
 
 ## 🔌 Providers
 

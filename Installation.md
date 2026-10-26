@@ -1,6 +1,11 @@
-# 📦 Installation
+# 🚀 Installation
 
 *One `docker compose up`, and the fleet-herding begins.*
+
+> [!TIP]
+> **In a hurry?** `git clone`, then `python3 scripts/setup.py`. The wizard
+> generates every secret, asks a few questions, starts the stack and
+> creates the first admin. Five minutes, start to finish.
 
 debcontrol runs as a Docker Compose stack: PostgreSQL 18.6, Redis 8.10.2,
 the web app, a Celery **worker**, a Celery **beat** scheduler and an
@@ -108,7 +113,9 @@ the bundled Caddy, point DNS at the host and open 80/tcp, 443/tcp and
 
 ## 👤 Create the first administrator
 
-Only needed with Option B:
+> [!NOTE]
+> Only needed with Option B. The setup wizard already did this.
+
 
 ```bash
 docker compose exec web python scripts/create_admin.py --username admin
@@ -219,14 +226,6 @@ sudo ./scripts/install_update_watcher.sh            # --uninstall removes it
   the installer (the container's uid differs on the host).
 - Logs: `journalctl -u debcontrol-update.service`.
 
-### `db` won't start with a "pg_ctlcluster" / "unused mount" error
-
-Only on a checkout older than the corrected `db` volume mount
-(`/var/lib/postgresql`). With nothing to keep: `docker compose down -v`,
-`git pull`, `docker compose up -d --build`. With data to keep, move it
-into the new layout from a throwaway container (`mkdir -p 18 && mv data
-18/docker` inside the volume) and start again.
-
 ## Backups
 
 ```bash
@@ -308,7 +307,32 @@ version (database revision); restore onto that version, then upgrade.
 Behind a reverse proxy, raise its upload limit first (nginx:
 `client_max_body_size`). Both actions are audit-logged.
 
-## Upgrading stored secrets to AES-256-GCM
+## 🩺 Troubleshooting
+
+### The app won't start
+
+- `docker compose logs migrate` first: a failed migration stops `web`,
+  `worker` and `beat` from starting. The setup wizard reads it for you.
+- The app refuses to start while a secret in `.env` still has its
+  example value. Run `python3 scripts/generate_secrets.py` and paste the
+  values.
+- Locked out of the admin account:
+  `docker compose exec web python scripts/reset_account.py --username admin --disable-totp`.
+
+### Passkeys or the terminal clipboard don't work
+
+Both need HTTPS (or `http://localhost`). Put TLS in front (see the warning
+under *Run* above) and make sure `TRUSTED_PROXY_IPS` covers your proxy.
+
+### `db` won't start: "pg_ctlcluster" or "unused mount"
+
+Only on a checkout older than the corrected `db` volume mount
+(`/var/lib/postgresql`). With nothing to keep: `docker compose down -v`,
+`git pull`, `docker compose up -d --build`. With data to keep, move it
+into the new layout from a throwaway container (`mkdir -p 18 && mv data
+18/docker` inside the volume) and start again.
+
+### Secrets stored by a version before 0.45.0
 
 Values encrypted by versions before 0.45.0 (AES-128/Fernet) are still read
 forever; to convert them in one optional pass:

@@ -9,13 +9,14 @@
 - **Thresholds** come from notification rules: a rule such as "disk above
   90 %" draws its line into the chart and sends the alert.
 - **Docker**: each sample also reads the containers; their table and
-  charts are on the machine's own [Docker](Docker) tab (since 0.119.0),
-  which says when a newer image - and which version - exists. Since
-  0.120.0 the Monitoring tab no longer mentions Docker at all.
+  charts are on the machine's own [Docker](Docker) tab, which also says
+  when a newer image (and which version) exists.
 - **The Dashboard** shows every machine as a card coloured by its worst
   reading, so the one that needs attention stands out.
 - **For Prometheus and Grafana**, scrape `GET /api/v1/metrics` - see
-  [Authentication & RBAC](Authentication-RBAC#metrics-for-prometheus).
+  [REST API](REST-API#metrics-for-prometheus).
+
+![A machine's Monitoring tab](images/monitoring.png)
 
 ## Monitoring
 
@@ -27,8 +28,7 @@ RAM, disk and network counters and filesystem usage
 a per-machine override). The **Monitoring** tab shows two columns of
 charts: CPU, memory, disk usage and I/O, network, load, availability and
 connect latency, then hardware, S.M.A.R.T. and systemd services. The
-Docker CPU, memory and network charts per container moved to the
-[Docker](Docker#containers) tab in 0.119.0.
+per-container Docker charts are on the [Docker](Docker#containers) tab.
 
 - Charts are server-rendered SVG (`app/web/charts.py`, CSP-safe);
   `static/js/monitoring-chart.js` adds tooltips, legend toggles and table
@@ -83,6 +83,8 @@ and stacked separately on the chart; alert thresholds apply to *Used*.
 
 ### Machine cards on the Dashboard
 
+![Machines at a glance](images/dashboard-fleet.png)
+
 The Dashboard's bottom section (`/fleet` redirects to `/dashboard#fleet`)
 shows every visible, active machine as a card: CPU, RAM, fullest
 filesystem, hottest sensor, load, uptime, containers, pending (security)
@@ -101,7 +103,7 @@ that tab explains how to grant it. Stats come from `docker ps -a` /
 `docker stats`, network bytes from each container's own
 `/proc/<pid>/net/dev`; each container's Compose project and service are
 read from its labels. The container table is on the Docker tab's
-**Containers** page (until 0.119.0 it was on this tab): name, ports,
+**Containers** page: name, ports,
 image and status — colored by the healthcheck (hover for it) — plus the
 actions; CPU, memory and network rate (which needs two samples) are in
 the charts above it. Updating containers, scans, stacks and backups

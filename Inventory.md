@@ -127,3 +127,7 @@ link on its Overview; `machine.manage` to edit the list).
   starts an assistant conversation from the visible time line. REST:
   `GET /api/v1/machines/{id}/timeline`, `POST/DELETE
   /api/v1/machines/{id}/notes`.
+- **History tab** leaves out look-ups: viewing or following a log and a
+  manual "refresh now" are in the audit log but not on the timeline, and a
+  terminal's open/close pair is one `machine.terminal.session` entry with
+  its duration, placed where the session began.

@@ -20,6 +20,10 @@
   response times, a bar per day of the last 30 days, and a notice such as
   planned maintenance.
 
+| Endpoint checks | The public status page |
+|---|---|
+| ![Endpoint checks](images/checks.png) | ![Status page](images/status-page.png) |
+
 ## Endpoint checks
 
 **Checks** (`/checks`; `machine.view` to see, `machine.manage` to change or
@@ -40,7 +44,7 @@
   identification line (`SSH-2.0-…`) must arrive, which catches an sshd
   that accepts TCP connections but hangs; *must contain* checks the
   banner (`OpenSSH_9`). No authentication is attempted.
-- **Push** (0.113.0) — see below.
+- **Push** (heartbeat) — see below.
 - Optional **maximum response time**.
 
 Beat enqueues due checks every minute (interval 30 s–1 day). Each probe is
@@ -57,7 +61,7 @@ REST: `GET/POST /api/v1/checks`, `PUT/DELETE /api/v1/checks/{id}`,
 
 ### Push (heartbeat) checks
 
-The one kind nothing probes (0.113.0). Something else calls the check's
+The one kind nothing probes. Something else calls the check's
 own address at least every *Check every* seconds:
 
 ```sh

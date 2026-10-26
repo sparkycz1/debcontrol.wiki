@@ -3,6 +3,10 @@
 *The stack, project layout and cross-cutting security. Start at
 [Home](Home) for the feature map.*
 
+> [!NOTE]
+> This page is for people who run, audit or change debcontrol. To *use*
+> it, the feature pages linked from [Home](Home) are enough.
+
 ## 🗺️ Where to find things
 
 | Page | Covers |
@@ -59,14 +63,10 @@ only for the two streaming features, the terminal and live log follow.
 - `pyproject.toml` has lower bounds; exact versions come from `uv.lock`.
 - **redis-py** has no upper pin — `kombu[redis]` sets the real ceiling.
   The client version is independent of the Redis *server* version.
-- **pydantic** is no longer held back: `openrouter` 1.3.76+ allows any
-  pydantic 2.x (older 1.x releases capped it at `<2.13`).
 - **Python 3.15**: every dependency ships a 3.15 wheel except **PyYAML**
   (6.0.3 has none yet), which the image builds from source as pure Python
   (no libyaml speed-up; the app only reads and writes small YAML files),
   and **Atheris**, so the fuzz workflow alone still runs on Python 3.14.
-- **anthropic** 2.x sends the API key as `Authorization: Bearer` and its
-  own newer `anthropic-version`; no code change was needed.
 - Stateful images (`postgres:18.6`, `redis:8.10.2`, `caddy:2.11.7`) and
   the Python base image are pinned to exact versions and bumped
   deliberately — see [Installation](Installation#updating).
@@ -191,14 +191,15 @@ alembic/        migrations
 tests/          pytest (no real Postgres/Redis/SSH)
 scripts/        setup, secrets, admin bootstrap, recovery, backup, upgrade
 ansible/        onboarding playbook
-wiki/           this documentation
+e2e/            browser smoke test (Playwright) and its demo data
+fuzz/           Atheris fuzz targets for every parser of untrusted input
 ```
 
 ## 🔒 Security essentials
 
 Feature-specific security lives on its page: logins and permissions in
 [Authentication & RBAC](Authentication-RBAC), SSH, secrets and FIPS in
-[Machine Management](Machine-Management), Docker jobs and their secrets in
+[Access and Trust](Access-and-Trust), Docker jobs and their secrets in
 [Docker](Docker#security-notes), integrity in [Audit Log](Audit-Log).
 
 > [!IMPORTANT]
@@ -248,8 +249,10 @@ installed.
 
 ### Deliberately out of scope
 
-- No scheduled "power on" — a powered-off machine can't be reached.
+- No "power on" over SSH — a powered-off machine can't be reached. Waking
+  one uses Wake-on-LAN from a machine on the same network, by hand or on a
+  schedule ([Scheduling and Power](Scheduling-and-Power#waking-a-machine-wake-on-lan)).
 - SSH identity rotation and LDAP/OIDC/syslog/SMTP configuration stay
-  web-only (see the REST API section in Authentication).
+  web-only (see [REST API](REST-API#what-is-not-in-the-api-on-purpose)).
 - The AI assistant is web-only and conversations are private to their
   creator — see [AI Assistant](AI-Assistant#-deliberately-out-of-scope).

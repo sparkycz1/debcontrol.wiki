@@ -25,9 +25,7 @@
 - Everything long runs as a **job** on the machine and keeps going if
   debcontrol restarts; the Jobs page shows its live output.
 
-The container table and the three Docker charts used to be on the
-[Monitoring](Monitoring) tab; since 0.119.0 that tab only shows how many
-containers there are and links here.
+![A machine's Docker tab: containers, their images, vulnerabilities and status](images/docker.png)
 
 ## Containers
 
@@ -36,7 +34,7 @@ sample (how it is collected: [Monitoring](Monitoring#docker-containers)):
 name, ports, image, status and the newer image version if one exists,
 plus each container's auto-update badge, last update job and the
 vulnerability counts of its image. CPU, memory and network are not
-columns (since 0.120.0, so the table fits the page): they are in the
+columns, so the table fits the page: they are in the
 **Docker CPU, memory and network charts** per container above it, with
 the same time-range picker and drag-to-zoom as the Monitoring tab.
 

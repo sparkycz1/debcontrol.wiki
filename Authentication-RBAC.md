@@ -145,7 +145,7 @@ everything.
 ## Per-account Dashboard layout
 
 "Arrange this page" on the Dashboard lets each account order its
-sections and hide the ones it does not want (0.98.0). The choice is
+sections and hide the ones it does not want. The choice is
 `User.dashboard_layout` — `{"order": [...], "hidden": [...]}` of section
 keys — always read through `app.services.dashboard_layout.resolve`, which
 drops keys this version does not know and appends sections the stored
@@ -215,66 +215,8 @@ Templates call `t(request, "key", **values)`.
 > pre-escape the value and mark the whole string safe; otherwise
 > autoescape mangles the literal quotes.
 
-## The REST API: read and write, mirroring the web UI
+## The REST API
 
-`/api/v1/…` covers nearly everything the web UI does — machines, groups,
-bulk and fleet actions, updates, monitoring, logs, Proxmox, Docker,
-scheduling, users, roles, the audit log, notifications, endpoint checks,
-the Dashboard, the operational part of Settings and self-service account
-settings. Routers: `api_v1.py` (machines/groups/bulk), `api_v1_scheduling`,
-`_users`, `_roles`, `_audit`, `_settings`, `_dashboard`, `_account`,
-`_checks`, `_notifications`, `_docker` (a machine's Docker tab).
-
-- **Same permission** as the web route (`require_api_permission`), **same
-  service functions**, **same guardrails** and **same audit codes**
-  (attributed to the token's owner).
-- A typed confirmation becomes a JSON field (`confirm_name`, `confirm`,
-  `confirm_username`). No CSRF (bearer tokens only).
-- Machine lists page with `limit`/`offset`.
-
-**Deliberately web-only**: SSH key rotation (human-paced, to avoid
-lock-out); LDAP/OIDC, SMTP, syslog, GeoIP and AI provider credentials and
-their *Test* buttons; the fleet-summary schedule; the sign-in network
-allowlist; the terminal (including the shell inside a Docker container),
-live log follow and AI chat (interactive);
-impersonation; the "Fix it" one-time credential; CSV bulk import; the
-whole-application **restore** (it replaces every account and token,
-including the caller's — `POST /api/v1/backup` makes the backup itself).
-
-### Interactive docs: Swagger UI at `/api`
-
-`GET /api` serves Swagger UI generated from the live routes (only
-`/api/` paths). It needs a logged-in account **with**
-`api_access_enabled` — the schema (`/openapi.json`) maps every endpoint,
-so it isn't public. Click **Authorize** and paste one of your tokens.
-Swagger UI is vendored (`swagger-ui-bundle.js` **and**
-`swagger-ui-standalone-preset.js`, both required) and booted from
-`static/js/swagger-init.js`, because FastAPI's default page uses a CDN
-and inline script, which CSP forbids.
-
-### Metrics for Prometheus
-
-`GET /api/v1/metrics` (0.95.0) is the fleet's stored state in Prometheus
-text format (`app.services.prometheus_metrics`): per machine
-reachability, pending and security updates, reboot needed, failed units
-and the newest CPU / memory / fullest-disk / load / temperature reading;
-per endpoint check its last result, latency and certificate expiry.
-Authenticated like every other API route — a bearer token whose account
-has `machine.view`; a read-only token is what a scraper should carry.
-
-```yaml
-scrape_configs:
-  - job_name: debcontrol
-    metrics_path: /api/v1/metrics
-    scheme: https
-    authorization:
-      credentials: <API token>
-    static_configs:
-      - targets: ["debcontrol.example.com"]
-```
-
-Nothing is measured at scrape time: no SSH connection is opened, the
-values are the last ones stored (`debcontrol_machine_sample_timestamp_seconds`
-says how old). An unknown value is left out rather than reported as 0. A
-token scoped to some machine groups gets those machines only, and no
-endpoint checks, which belong to the whole instance.
+API tokens (above) are the only way into `/api/v1/...`. Everything else
+about the API (conventions, what stays web-only and why, Swagger UI,
+Prometheus metrics and the list of endpoints) is on [🔌 REST API](REST-API).

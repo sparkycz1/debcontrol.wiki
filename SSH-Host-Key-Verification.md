@@ -75,3 +75,16 @@ is rejected.
 > a human-confirmed fingerprint. And **verify any change against a real
 > SSH server in a test**, not just by reading the code — the bug above
 > read as correct and passed every existing test.
+
+## 🔁 When a pinned key changes
+
+A pinned machine that
+answers with another key is refused, as always (`HostKeyMismatchError`);
+the monitoring sample records what it presented
+(`Machine.host_key_changed_fingerprint` / `_at`). The Overview shows a
+warning and, in the host key panel, the presented fingerprint with
+"Accept the new key" (`machine.manage`, confirmed, audited with the
+previous fingerprint); the list and status line get an "SSH key changed"
+badge. Nothing is trusted automatically. The report clears when the
+pinned key answers again, when a key is trusted, or when the address or
+port changes.

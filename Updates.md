@@ -101,23 +101,11 @@ or *All machines*; `action.updates`).
   (`static/js/run-output.js`). Scripts poll
   `GET /api/v1/machines/{id}/update-runs/{run_id}`.
 
-**A changed SSH host key is reported** (0.94.0). A pinned machine that
-answers with another key is refused, as always (`HostKeyMismatchError`);
-the monitoring sample now records what it presented
-(`Machine.host_key_changed_fingerprint` / `_at`). The Overview shows a
-warning and, in the host key panel, the presented fingerprint with
-"Accept the new key" (`machine.manage`, confirmed, audited with the
-previous fingerprint); the list and status line get an "SSH key changed"
-badge. Nothing is trusted automatically. The report clears when the
-pinned key answers again, when a key is trusted, or when the address or
-port changes.
+### An update survives debcontrol stopping
 
-**An update survives debcontrol stopping** (0.112.0). Updating the
-machine debcontrol runs on (or the hypervisor under it, or simply
-restarting the worker) used to cut every running update of the batch
-off: apt ran inside the worker's SSH session, so the runs stayed
-`running`, their output stopped, and nobody found out how they ended.
-Now ([`app/ssh/detached_updates.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/ssh/detached_updates.py)):
+Updating the machine debcontrol runs on (or the hypervisor under it, or
+simply restarting the worker) must not cut off the other updates of the
+batch, so apt never runs inside the worker's SSH session ([`app/ssh/detached_updates.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/ssh/detached_updates.py)):
 
 - **The update runs detached on the machine.** The worker starts the
   same script under `setsid nohup` and returns; output goes to
@@ -135,7 +123,7 @@ Now ([`app/ssh/detached_updates.py`](https://github.com/sparkycz1/debcontrol/blo
   `resume_machine_update`, which reads the same files: finished → the
   real output and exit status are recorded; still running → followed on;
   the process gone without a status (the machine restarted, boot id
-  changed) or no job at all (a run from before 0.112.0) → **the machine
+  changed) or no job at all → **the machine
   is checked**: `dpkg --audit` and the run's own upgrade step simulated.
   Nothing left to upgrade and nothing half-installed → `succeeded`;
   otherwise `failed` with what was found. The note is added to the run's
@@ -151,18 +139,11 @@ Now ([`app/ssh/detached_updates.py`](https://github.com/sparkycz1/debcontrol/blo
   attached; one left `running` 15 minutes past `update_timeout_seconds`
   is closed by `fail_stale_update_runs` (`machine_update_runs.reap`).
 
-The machine debcontrol runs on still goes last (above), so the rest of
-the batch is normally over before Docker restarts.
+> [!NOTE]
+> The machine debcontrol runs on still goes last (above), so the rest of
+> the batch is normally over before Docker restarts.
 
-**A failed update check is kept** (0.93.0): `Machine.updates_check_error`
-holds why the last check failed — the last lines `apt-get update` printed,
-or the SSH error — until a check succeeds. The machine list shows a red
-"check failed" badge and the Updates tab the text itself.
-
-**History tab** leaves out look-ups: viewing or following a log and a
-manual "refresh now" are in the audit log but not on the timeline, and a
-terminal's open/close pair is one `machine.terminal.session` entry with
-its duration, placed where the session began.
+### Preview, rollback, holds and changelogs
 
 **Preview.** *Run update* first shows a dry run (`apt-get -s`): what would
 be installed, upgraded and **removed**. Only *Confirm* runs it. The REST
@@ -193,6 +174,11 @@ runs `apt-get update` + `apt list --upgradable`, plus `flatpak remote-ls
 per machine as the package list with current and new versions; a failed
 check shows "unknown", not a stale number. flatpak/snap counts are
 separate fields (`flatpak_upgradable_count`, `snap_upgradable_count`).
+
+**A failed update check is kept**: `Machine.updates_check_error`
+holds why the last check failed — the last lines `apt-get update` printed,
+or the SSH error — until a check succeeds. The machine list shows a red
+"check failed" badge and the Updates tab the text itself.
 
 ### Security updates and the CVEs they fix
 

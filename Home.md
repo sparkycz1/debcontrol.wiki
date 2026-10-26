@@ -2,42 +2,58 @@
   <img src="https://raw.githubusercontent.com/sparkycz1/debcontrol/main/app/web/static/img/favicon.svg" alt="debcontrol" width="96">
 </p>
 
-<h1 align="center">🐧 debcontrol</h1>
-<p align="center"><em>A fleet of Debian boxes, herded from one browser tab — no agents, just SSH.</em></p>
+<h1 align="center">debcontrol</h1>
+<p align="center"><b>Your whole Debian fleet in one browser tab. No agents, just SSH.</b></p>
 
----
+<p align="center">
+  <a href="https://github.com/sparkycz1/debcontrol/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sparkycz1/debcontrol?label=release&color=c8102e"></a>
+  <img alt="Python 3.15" src="https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white">
+  <img alt="Docker Compose" src="https://img.shields.io/badge/deploy-Docker%20Compose-2496ED?logo=docker&logoColor=white">
+  <img alt="Languages" src="https://img.shields.io/badge/UI-English%20%C2%B7%20%C4%8Ce%C5%A1tina-6f42c1">
+  <a href="REST-API"><img alt="REST API" src="https://img.shields.io/badge/REST%20API-every%20feature-009688"></a>
+  <a href="https://github.com/sparkycz1/debcontrol/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue"></a>
+</p>
 
-Every page needs a login (local, LDAP, or OIDC — plus TOTP/passkey 2FA),
-gated by RBAC roles you define. Theme toggle lives in the header, dark by
-default, because that's how sysadmins like it. Full design decisions live
-in [🏗️ Architecture](Architecture); this page is the map, not the
-territory.
+![Machines at a glance on the Dashboard](images/dashboard-fleet.png)
 
-```mermaid
-flowchart LR
-    App(("🐧 debcontrol"))
-    App --> Dash["📊 Dashboard"]
-    App --> M["🖥️ Machines"]
-    App --> G["🗂️ Groups"]
-    App --> Sched["⏱️ Scheduling"]
-    App --> AI["🧠 AI assistant"]
-    App --> Audit["📝 Audit log"]
-    App --> Set["⚙️ Settings"]
-    M --> M1["Overview · Monitoring · Docker · Updates<br/>Terminal · Logs · Settings"]
+debcontrol is a self-hosted web app for running Debian, Ubuntu and Proxmox
+machines: updates, monitoring, Docker, security audits, checks with a
+status page, a browser terminal and scheduled maintenance. It reaches
+every machine over plain SSH, so there is nothing to install on them.
 
-    classDef hub fill:#1b2430,stroke:#c8102e,stroke-width:2px,color:#fff
-    classDef leaf fill:#c8102e,stroke:#1b2430,stroke-width:1px,color:#fff
-    classDef sub fill:#f4f4f4,stroke:#1b2430,color:#1b2430
-    class App hub
-    class Dash,M,G,Sched,AI,Audit,Set leaf
-    class M1 sub
-```
+> [!TIP]
+> **New here?** [🚀 Install it](Installation) (one script, about five
+> minutes), [add your first machine](Machine-Requirements), then come back
+> to this page for the map.
+
+## 💡 Why debcontrol
+
+| | |
+|---|---|
+| 🔌 **Agentless** | One SSH key and a scoped `sudoers` line per machine. No daemon, no open port on the machine. |
+| 🛡️ **Safe by default** | Host keys are pinned (no trust on first use), every secret is encrypted with AES-256-GCM, every change lands in a hash-chained audit log. |
+| ⬆️ **Updates you can undo** | Preview before you run, roll back afterwards, take a Proxmox snapshot first, update one machine at a time inside a maintenance window. |
+| 👥 **Built for a team** | Custom roles, machine-group scoping, LDAP, OIDC, TOTP and passkeys. |
+| 🔁 **Everything scriptable** | A full read/write [REST API](REST-API) that mirrors the web UI, plus Prometheus metrics. |
+| 🌍 **Your language** | Every page in English and Czech; a new language is one JSON file. |
+
+## 🖼️ A quick look
+
+| | |
+|---|---|
+| ![Dashboard](images/dashboard.png) **Dashboard**: fleet tiles, trends, every machine as a card | ![Machine list](images/machines.png) **Machines**: status, pending updates, reboot flags, host-key state |
+| ![Monitoring tab](images/monitoring.png) **Monitoring**: CPU, memory, disks, network, sensors | ![Docker tab](images/docker.png) **Docker**: containers, updates with rollback, scans, stacks, backups |
+| ![Endpoint checks](images/checks.png) **Checks**: HTTP, TLS, ping, TCP, DNS, SMTP, SSH and push | ![Calendar](images/calendar.png) **Calendar**: scheduled tasks, maintenance windows, update batches |
+
+Prefer it light? The theme toggle sits in the header.
+
+![Dashboard in the light theme](images/dashboard-light.png)
 
 > [!NOTE]
-> Three processes, one Redis: **web** (FastAPI), **worker** (Celery — every
-> SSH call), **beat** (the one and only scheduler — never scale this past
-> 1 replica, or your daily purge job will fire once per clone like some
-> kind of cron-job hydra). See [Background tasks](Architecture#background-tasks-celery-and-celery-beat).
+> Under the hood: three processes and one Redis. **web** (FastAPI) serves
+> the pages, **worker** (Celery) makes every SSH call, **beat** schedules
+> the periodic work. Run exactly one `beat`. Details in
+> [🏗️ Architecture](Architecture#background-tasks-celery-and-celery-beat).
 
 ## 📑 Where to read what
 

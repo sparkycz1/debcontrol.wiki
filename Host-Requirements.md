@@ -1,4 +1,4 @@
-# 🖥️ Host requirements & scaling to a large fleet
+# 📏 Host requirements & scaling to a large fleet
 
 *Sizing debcontrol's own host (web, worker, beat, Postgres, Redis) — for the
 managed machines see [Machine Requirements](Machine-Requirements).*

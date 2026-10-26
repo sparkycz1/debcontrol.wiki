@@ -22,69 +22,95 @@ uv run pytest                     # add -n auto to run on every CPU core (pytest
 uv run alembic heads              # exactly one head
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same on every push and PR (pytest
-with `-n auto`, so a test must not depend on another one running first in
-the same process, and parametrize ids must be the same on every collection
-— no `uuid4()` in a `parametrize` list), plus `pip-audit` over every
-dependency group in `uv.lock` (dev, fuzz and e2e too, as Scorecard's
-"Vulnerabilities" check reads the whole lock file) and, on a PR, GitHub's
-dependency review (a newly added vulnerable dependency or license). A new
-push to a PR cancels the CI, CodeQL and fuzz runs of the commit it
-replaces; uv's download cache is kept between runs. **CodeQL** (`codeql.yml`)
-scans Python, the app's own JavaScript and the workflow files with the
-`security-extended` and `security-and-quality` suites on every push, PR and
-weekly. `.github/codeql/codeql-config.yml` excludes the vendored bundles,
-the generated migrations and the Jinja templates (misread as JS), plus
-`py/unused-import`, which ruff already enforces; a reviewed false positive
-is dismissed on the alert with a "Reviewed: ..." comment rather than
-silenced in code. Models never import each other at the top of a module:
-cross-model imports for type checking sit in an `if TYPE_CHECKING:` block
-at the *bottom*, and an enum a model needs at class-definition time lives
-in its own model-free module (`app/db/models/permission.py`), so CodeQL's
-"Module-level cyclic import" stays clean.
+> [!IMPORTANT]
+> Run all four before every commit. CI runs exactly the same, and `main`
+> only accepts a PR whose checks pass on an up-to-date branch.
 
-**Fuzzing.** `fuzz/targets.py` holds one target per parser of input we
-don't control — machine output (`app.ssh.*`), DNS replies, the YAML rule
-import, the redirect and email guards. Each checks a contract: parsers
-never raise, guards reject only with their documented error, and what a
-guard lets through has the property it promises. `.github/workflows/fuzz.yml`
-runs every target with [Atheris](https://github.com/google/atheris)
-(coverage-guided, Linux only; on Python 3.14, since Atheris has no 3.15
-wheel yet): on a PR, four `quick` jobs split all targets between them and
-fuzz each for 30 seconds (one job per target used to take every free runner
-and hold the PR's other checks in the queue); weekly and by hand, one job
-per target for 20 minutes;
-`tests/test_fuzz_targets.py` runs the same targets over a seed corpus in the
-normal test suite on every OS. Locally on Linux: `UV_PYTHON=3.14 uv sync --group fuzz`,
-then `UV_PYTHON=3.14 uv run python -m fuzz.run <target> -max_total_time=60`. A new parser
-of untrusted input gets a target (and an entry in the weekly matrix — the
-test checks the two match; the PR shards read `TARGETS` themselves); an input a crash was fixed for goes into the test's `_SEEDS`. **OpenSSF Scorecard** rates the
-repository setup — which is why the Dockerfile's base images are pinned by
-digest as well as tag (Dependabot bumps both). Dependabot
-watches Python (uv), the Dockerfile, the `docker-compose*.yml` images and
-the Actions, grouped into one PR per ecosystem and week (a major version
-still gets its own) and only for releases at least 3 days old; security
-updates come at once. The `postgres` service image in `ci.yml` is not
-something Dependabot reads — `tests/test_ci_service_images.py` fails until
-it matches `docker-compose.yml`. A Dependabot branch is deleted when its PR
-is closed, merged or not (`cleanup-branches.yml`).
+### What CI checks
 
-**Route security contract.** `tests/test_route_security_contract.py` walks
+- **`ci.yml`** runs the gate on every push and PR. pytest runs with
+  `-n auto`, so a test must not depend on another one running first in
+  the same process, and parametrize ids must be the same on every
+  collection (no `uuid4()` in a `parametrize` list).
+- **`pip-audit`** checks every dependency group in `uv.lock` (dev, fuzz
+  and e2e too, because Scorecard's "Vulnerabilities" check reads the whole
+  lock file). On a PR, GitHub's dependency review also blocks a newly
+  added vulnerable dependency or license.
+- **CodeQL** (`codeql.yml`) scans Python, the app's own JavaScript and the
+  workflow files with the `security-extended` and `security-and-quality`
+  suites on every push, PR and weekly. `.github/codeql/codeql-config.yml`
+  excludes the vendored bundles, the generated migrations, the Jinja
+  templates (misread as JS) and `py/unused-import` (ruff enforces it). A
+  reviewed false positive is dismissed on the alert with a "Reviewed: ..."
+  comment rather than silenced in code.
+- **Models never import each other at the top of a module.** Cross-model
+  imports for type checking sit in an `if TYPE_CHECKING:` block at the
+  *bottom*, and an enum a model needs at class-definition time lives in
+  its own model-free module (`app/db/models/permission.py`), so CodeQL's
+  "Module-level cyclic import" stays clean.
+- A new push to a PR cancels the CI, CodeQL and fuzz runs of the commit it
+  replaces; uv's download cache is kept between runs.
+
+### Fuzzing
+
+`fuzz/targets.py` holds one target per parser of input we don't control:
+machine output (`app.ssh.*`), DNS replies, the YAML rule import, the
+redirect and email guards. Each checks a contract: parsers never raise,
+guards reject only with their documented error, and what a guard lets
+through has the property it promises.
+
+- `.github/workflows/fuzz.yml` runs every target with
+  [Atheris](https://github.com/google/atheris) (coverage-guided, Linux
+  only, on Python 3.14 because Atheris has no 3.15 wheel yet). On a PR,
+  four `quick` jobs split the targets and fuzz each for 30 seconds;
+  weekly and by hand, one job per target runs for 20 minutes.
+- `tests/test_fuzz_targets.py` runs the same targets over a seed corpus in
+  the normal test suite, on every OS.
+- Locally on Linux: `UV_PYTHON=3.14 uv sync --group fuzz`, then
+  `UV_PYTHON=3.14 uv run python -m fuzz.run <target> -max_total_time=60`.
+- A new parser of untrusted input gets a target and an entry in the weekly
+  matrix (the test checks the two match; the PR shards read `TARGETS`
+  themselves). An input a crash was fixed for goes into the test's
+  `_SEEDS`.
+
+### Dependencies and supply chain
+
+- **Dependabot** watches Python (uv), the Dockerfile, the
+  `docker-compose*.yml` images and the Actions: one PR per ecosystem and
+  week (a major version gets its own), only for releases at least 3 days
+  old; security updates come at once. A Dependabot branch is deleted when
+  its PR is closed, merged or not (`cleanup-branches.yml`).
+- **Stable releases only.** No alpha, beta, rc or dev versions of anything.
+  A Dependabot PR that proposes one is closed with a short comment.
+- **OpenSSF Scorecard** rates the repository setup, which is why the
+  Dockerfile's base images are pinned by digest as well as tag (Dependabot
+  bumps both).
+- The `postgres` service image in `ci.yml` is not something Dependabot
+  reads; `tests/test_ci_service_images.py` fails until it matches
+  `docker-compose.yml`.
+
+### Route security contract
+
+`tests/test_route_security_contract.py` walks
 the whole route table: every web route that changes something depends on
 `verify_csrf`, every `/api/...` route authenticates with an API token, and
 every other non-public web route depends on a permission. A route that
 deliberately doesn't (a token-in-the-URL webhook, a redirect) goes into the
 test's exception list with its reason.
 
-Every PR is based on `main` — never stacked on another open PR's
-branch. Merging the upper PR of a stack lands it in the lower PR's branch
-instead of `main`, so no release is tagged and the change goes missing.
+### Pull requests and `main`
 
-`main` is protected: every change goes through a PR, `gate` and `security`
-must pass on an up-to-date branch, conversations must be resolved, and a
-ruleset blocks the merge while CodeQL reports a high/critical security
-alert or an error. Secret scanning with push protection, Dependabot
-security updates and private vulnerability reporting are on.
+- **Every PR is based on `main`**, never stacked on another open PR's
+  branch. Merging the upper PR of a stack lands it in the lower PR's
+  branch instead of `main`, so no release is tagged and the change goes
+  missing.
+- **Nothing is merged before the maintainer has reviewed it.**
+- `main` is protected: every change goes through a PR, `gate` and
+  `security` must pass on an up-to-date branch, conversations must be
+  resolved, and a ruleset blocks the merge while CodeQL reports a
+  high/critical security alert or an error.
+- Secret scanning with push protection, Dependabot security updates and
+  private vulnerability reporting are on.
 
 ### Tests
 
@@ -165,9 +191,10 @@ place. `uv run alembic upgrade head` / `downgrade -1` to apply or undo.
 2. Register it in `app/main.py`.
    A router that outgrows one file is split by area, like `/machines`:
    `machines.py` only includes `machines_list`, `machines_detail`,
-   `machines_updates`, `machines_monitoring` and `machines_logs` (each
-   with its own router from `machines_common.machines_router()`), in an
-   order that puts fixed paths (`/new`, `/bulk/...`) before `/{id}/...`.
+   `machines_updates`, `machines_monitoring`, `machines_security`,
+   `machines_logs` and the `machines_docker*` modules (each with its own
+   router from `machines_common.machines_router()`), in an order that puts
+   fixed paths (`/new`, `/bulk/...`) before `/{id}/...`.
 3. Templates extend `base.html`; strings go through `t()` (below). A nav
    link is gated with `current_user.has_permission(...)`.
 4. Every mutating route has `Depends(verify_csrf)`; forms use
@@ -176,11 +203,14 @@ place. `uv run alembic upgrade head` / `downgrade -1` to apply or undo.
    `app.audit.log_event` after the commit.
 6. Add the REST equivalent under `api_v1_*.py` with the same permission and
    service calls — or document why it stays web-only.
-7. Update the wiki page that describes the feature.
+7. Update the wiki page that describes the feature, the REST API page's
+   endpoint list, and every locale file.
+8. A page with something to look at gets a seed in `e2e/serve.py` and its
+   path in `e2e/test_pages.py`.
 
 ## 🔐 Adding a permission
 
-1. Add it to `Permission` in `app/db/models/role.py`
+1. Add it to `Permission` in `app/db/models/permission.py`
    (`lowercase.dot.separated`).
 2. A `.manage` with a matching `.view` goes into `_MANAGE_IMPLIES_VIEW`
    (`app/db/models/user.py`).

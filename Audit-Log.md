@@ -3,6 +3,22 @@
 *Who did what, with what outcome, when — tamper-evident, exportable and
 optionally forwarded to a SIEM. Also the Dashboard's daily trend snapshot.*
 
+## In practice
+
+- **Administration → Audit log** lists who did what, from where, and
+  whether it worked or was refused. Filter, save the filter as a view,
+  export CSV or JSON.
+- **Settings → Security → Verify** walks the hash chain: an edited or
+  deleted entry breaks it.
+- **Terminal recordings** (if turned on) replay a browser terminal
+  session exactly as it appeared on screen.
+- **Forward to a SIEM** over syslog, so a copy lives outside debcontrol.
+
+> [!NOTE]
+> The log records what *people and schedules* did, and every safeguard
+> that stopped them. Routine background sweeps are left out on purpose,
+> so the log stays readable.
+
 ### 📝 Audit log: who, what, outcome, when
 
 **Audit** (`audit.view`, not scoped by machine group) records every
