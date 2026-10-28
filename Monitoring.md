@@ -116,9 +116,18 @@ are described on [Docker](Docker).
   confirmed; name and action validated before anything runs; audited as
   `machine.container.<action>`. REST
   `POST /api/v1/machines/{id}/containers/{name}/{action}`.
-- **Image updates**: daily at 04:30 and on demand (*Check image updates*,
+- **Image updates**: once a day by default (Settings → Checks & retention,
+  *Docker image update check (hours)*, 1-168; a sweep every hour picks the
+  machines that are due) and on demand (*Check image updates*,
   `machine.manage`), each running image's digest is compared with the
-  registry's (`docker buildx imagetools inspect`, nothing pulled). Detection
+  registry's (`docker buildx imagetools inspect`, nothing pulled). An image
+  that can't be compared says why under it: pinned by digest, built on
+  the machine (neither is asked about at all), the registry's **rate
+  limit**, a login needed, tag not found, no buildx, registry unreachable.
+  The Docker tab warns when Docker Hub's rate limit stopped a check and
+  shows how many Docker Hub requests one check makes (anonymous limit:
+  100 per 6 hours per IP address; `docker login` on the machine raises
+  it). A failed check is shown there too (`Machine.docker_image_check`). Detection
   only here - the update itself is on the [Docker](Docker#updating-a-container)
   tab; `docker.image_updates_count` can drive a notification.
   The check also says **which newer version exists**

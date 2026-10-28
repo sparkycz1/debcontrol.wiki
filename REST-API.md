@@ -211,6 +211,10 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/snapshots` | Docker backup snapshots |
 | `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/{what}` | Docker backup job |
 | `POST` | `/api/v1/machines/{machine_id}/docker/check-images` | Check image updates |
+| `GET` | `/api/v1/docker/vulnerabilities` | Fleet vulnerabilities (critical and high, across the visible machines; `?q=`) |
+| `GET` | `/api/v1/docker/vulnerabilities/{vuln_id}` | Fleet vulnerability (where it is, its acceptances) |
+| `GET` `POST` | `/api/v1/docker/vulnerability-acceptances` | Acceptances · Accept (`{vuln_id, image, reason, days}`) |
+| `DELETE` | `/api/v1/docker/vulnerability-acceptances/{acceptance_id}` | Revoke |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/bulk` | Docker containers bulk (start / stop / restart / remove the selected) |
 | `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}` | Docker container |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/rollback` | Docker container rollback |

@@ -79,6 +79,10 @@ also `{machine_name}` and `{machine_ip}`.
 | `docker.update.blocked` | the vulnerability gate stopped a container update; nothing changed | `{container}`; `{details}`: the gate's reason |
 | `docker.stack.failed` | deploying a stack failed, was rolled back or was stopped by its vulnerability gate, or an action on a Compose project failed | `{stack}`; `{details}`: the job's error |
 | `docker.backup.failed` | a restic backup run on the Docker tab failed | `{backup}`; `{details}`: the job's error |
+| `docker.container.crashed` | a Docker container exited with an error since the previous monitoring sample ([Docker](Docker#notifications)) | `{containers}`; `{details}`: each container's exit code |
+| `docker.container.restart_loop` | a Docker container exited 3 or more times since the previous sample | `{containers}`; `{details}`: how many times |
+| `docker.container.oom` | the kernel killed a process in a Docker container for running out of memory | `{containers}`; `{details}`: the containers |
+| `docker.container.unhealthy` | a Docker container's health check turned unhealthy | `{containers}`; `{details}`: the containers |
 
 Health events (`app.services.health_events`) fire once on the transition
 and never when the previous state is unknown, so upgrading debcontrol

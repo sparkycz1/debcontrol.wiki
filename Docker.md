@@ -57,7 +57,12 @@ time-range picker and drag-to-zoom as the Monitoring tab.
   work as before (`POST /machines/{id}/containers/{name}/{action}`,
   audited as `machine.container.<action>`).
 - *Check image updates* (`machine.manage`) runs the registry-digest
-  comparison described on [Monitoring](Monitoring#docker-containers).
+  comparison described on [Monitoring](Monitoring#docker-containers) now;
+  on its own it runs every *Docker image update check* hours (Settings →
+  Checks & retention, 24 by default). An image that couldn't be checked
+  says why under it (rate limit, login needed, built locally, pinned by
+  digest, ...), and the card warns when Docker Hub's rate limit stopped
+  the check and says how many Docker Hub requests one check makes.
 - *Update all with a newer image* (`action.updates`) queues one update
   job per container; they run one after another.
 
@@ -167,12 +172,36 @@ uses* removes it.
 
 ### Automatic updates and the vulnerability gate
 
-Each container has two settings (`action.updates`, table
+Each container has three settings (`action.updates`, table
 `docker_container_settings`):
 
 - **Update automatically** - the container is picked by the scheduled
   task *Update Docker containers* with the scope "Those set to update
   automatically". Nothing updates on its own without such a task.
+- **How far automatic updates may go** (`update_policy`,
+  [`app/services/update_policy.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/update_policy.py)) -
+  *Any newer image* (`any`, the default and what every container did
+  before 0.125.0), *Minor and patch versions* (`minor`: never a new major
+  version) or *Patch versions only* (`patch`: same major.minor). It
+  applies to that scheduled scope only; an update started by hand (or by
+  the scopes "with a newer image" / "all") is not limited. Two parts:
+  - **The guard**, for every container: after the pull, the version the
+    new image declares (`org.opencontainers.image.version`) is compared
+    with the running image's (or, when that declares none, with its
+    version tag). Outside the policy - or when the new image declares no
+    version - nothing changes: the tag points at the running image again
+    and the job ends **skipped** with the versions in its message.
+  - **The tag bump**, for a container not created by Compose on a version
+    tag (`nginx:1.27.3`): the newest tag of the same shape (same `v`,
+    flavour like `-alpine`, number of parts) the policy allows is pulled
+    from its public registry (the ones listed on
+    [Monitoring](Monitoring#docker-containers)) and the container is
+    recreated on it (`nginx:1.27.4` for `patch`, `1.29.0` for `minor`).
+    *Roll back* after such an update goes back to the old tag too. A
+    Compose container keeps its tag - its compose file decides - and the
+    containers table shows the newer tag the policy allows as a hint
+    ("change the tag in the compose file"); for any other container it
+    shows where the next automatic update moves.
 - **Vulnerability gate** - what stops its updates
   ([`app/services/docker_gate.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/docker_gate.py)):
 
@@ -239,6 +268,32 @@ The totals over the images the machine's containers use are kept on the
 machine (`Machine.docker_vulnerabilities`) and feed the notification
 conditions `docker.critical_vulnerabilities` and
 `docker.high_vulnerabilities`.
+
+### Across the fleet, and accepting a vulnerability
+
+**Security → Container vulnerabilities** (`/security/containers`,
+`machine.view`, scoped to the machines the account can see) lists every
+critical and high vulnerability in the stored scans: how many machines
+and images have it, whether a fixed version exists, most severe and
+widespread first (searchable by id or package, at most 500 rows). Each
+vulnerability's page shows every machine, image, package, installed and
+fixed version - "which of my machines run an image with CVE-...?" in one
+place. The critical and high findings are kept one per row
+(`docker_image_findings`, indexed by vulnerability id) for this; the
+upgrade to 0.125.0 fills it from the scans already stored.
+
+A critical or high vulnerability can be **accepted** until a date
+(`action.updates`, and only by an account not limited to some machine
+groups, since it applies everywhere): for every image, or for one image
+repository (`docker.io/library/nginx`, all its tags), with a reason, for
+1-365 days (90 by default). Until then it is left out of each scan's
+counts (what the scanners found stays in `raw_counts`), so the gate, the
+machine's totals, the vulnerability conditions and every count on the
+Docker tab no longer see it; the image's vulnerability list marks it
+*accepted until ...*. The counts follow within a minute (a background
+job), and an hourly job removes acceptances past their date so the
+vulnerability counts again. Revoking does the same at once
+(`app/services/docker_acceptances.py`).
 
 ### Clean-up (prune)
 
@@ -629,7 +684,7 @@ without a confirmed host key or without Docker access are skipped:
 
 ## Notifications
 
-Five events ([Notifications](Notifications#events)) and three condition
+Nine events ([Notifications](Notifications#events)) and three condition
 fields:
 
 | Event | Fires when | Placeholders |
@@ -639,6 +694,21 @@ fields:
 | `docker.update.blocked` | the vulnerability gate stopped an update | `{container}`, `{details}` |
 | `docker.stack.failed` | deploying a stack failed, was rolled back or was stopped by its vulnerability gate, or an action on a Compose project failed | `{stack}`, `{details}` |
 | `docker.backup.failed` | a restic backup run failed | `{backup}`, `{details}` |
+| `docker.container.crashed` | a container exited with an error (any code but 0, 130, 137, 143) | `{containers}`, `{details}` |
+| `docker.container.restart_loop` | a container exited 3 or more times since the previous monitoring sample | `{containers}`, `{details}` |
+| `docker.container.oom` | the kernel killed a process in a container for running out of memory | `{containers}`, `{details}` |
+| `docker.container.unhealthy` | a container's health check turned unhealthy | `{containers}`, `{details}` |
+
+The four container events come from `docker events` read with every
+monitoring sample, from where the previous sample stopped by the
+machine's own clock (`Machine.docker_events_since`; at most the last hour
+and 200 events), so nothing is missed or sent twice. One notification per
+kind and sample lists every container. The first sample after the
+upgrade only records where to start - nothing from before is reported.
+Exit codes 137 and 143 are what `docker stop` leaves, so stopping or
+updating a container is not a crash; an OOM kill (137) is reported as
+such
+([`app/services/container_events.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/container_events.py)).
 
 Conditions: `docker.critical_vulnerabilities`,
 `docker.high_vulnerabilities` (no match before the first scan) and
@@ -655,7 +725,7 @@ the same on the web pages and in the REST API
 |---|---|
 | `machine.view` | every page: containers, charts, images and scans, volumes, networks, stacks, backups and their snapshots, jobs |
 | `action.power` | start / stop / restart a container (one or the selected ones); start / stop / restart / down a Compose project |
-| `action.updates` | remove the selected (stopped) containers, update and roll back containers, auto-update and vulnerability-gate settings, image scans, clean-up, deploy a stack, roll a stack back to a kept version (with `action.terminal`), up / pull & recreate a Compose project, *Check Git now*, back up now, check and prune backups |
+| `action.updates` | remove the selected (stopped) containers, update and roll back containers, auto-update, update-policy and vulnerability-gate settings, accepting a container vulnerability (Security → Container vulnerabilities; not for an account limited to some machine groups), image scans, clean-up, deploy a stack, roll a stack back to a kept version (with `action.terminal`), up / pull & recreate a Compose project, *Check Git now*, back up now, check and prune backups |
 | `action.terminal` | the container shell, the file browser, a stack's compose file, `.env` and directory (create, edit, delete a stack), Git sources, deploy keys and the webhook, *Check changes* and its output, a kept version's compose file, viewing and editing a project's compose files, backup settings, their export and import, and restores |
 | `machine.manage` | *Check image updates* (as before) |
 | `scheduling.manage` | the scheduled Docker tasks |
@@ -708,7 +778,8 @@ host path into a container, and a restore overwrites data.
 | `machine.docker.check_images` | *Check image updates* |
 | `machine.docker.container.update` | an update started (or refused for debcontrol's own container) |
 | `machine.docker.container.rollback` | a rollback started (or refused) |
-| `machine.docker.container.settings` | auto-update / gate settings changed |
+| `machine.docker.container.settings` | auto-update / update policy / gate settings changed |
+| `docker.vulnerability.accept` / `.revoke` | a container vulnerability accepted (or extended) until a date, or the acceptance revoked |
 | `machine.docker.images.scan` | a scan started |
 | `machine.docker.prune` | a clean-up started (or refused: name not typed) |
 | `machine.docker.stack.create` / `.edit` / `.delete` | a stack created, changed, deleted |
