@@ -77,7 +77,7 @@ also `{machine_name}` and `{machine_ip}`.
 | `docker.update.succeeded` | a [Docker](Docker#updating-a-container) container update finished | `{container}` |
 | `docker.update.failed` | a container update failed (also when the old container was put back) | `{container}`; `{details}`: the job's error |
 | `docker.update.blocked` | the vulnerability gate stopped a container update; nothing changed | `{container}`; `{details}`: the gate's reason |
-| `docker.stack.failed` | deploying a stack, or an action on a Compose project, failed | `{stack}`; `{details}`: the job's error |
+| `docker.stack.failed` | deploying a stack failed, was rolled back or was stopped by its vulnerability gate, or an action on a Compose project failed | `{stack}`; `{details}`: the job's error |
 | `docker.backup.failed` | a restic backup run on the Docker tab failed | `{backup}`; `{details}`: the job's error |
 
 Health events (`app.services.health_events`) fire once on the transition

@@ -230,6 +230,10 @@ own instance for parameters, bodies and responses.
 | `GET` `POST` | `/api/v1/machines/{machine_id}/docker/stacks` | Docker stacks · Docker stack create |
 | `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}` | Docker stack · Docker stack save · Docker stack delete |
 | `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/deploy` | Docker stack deploy |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/check` | Docker stack check |
+| `GET` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/versions` | Docker stack versions |
+| `GET` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/versions/{version_id}` | Docker stack version |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/versions/{version_id}/rollback` | Docker stack rollback |
 | `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/sync` | Docker stack sync |
 | `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/webhook` | Docker stack webhook |
 | `POST` | `/api/v1/machines/{machine_id}/docker/update` | Docker update many |
