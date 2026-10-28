@@ -211,6 +211,7 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/snapshots` | Docker backup snapshots |
 | `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/{what}` | Docker backup job |
 | `POST` | `/api/v1/machines/{machine_id}/docker/check-images` | Check image updates |
+| `POST` | `/api/v1/machines/{machine_id}/docker/containers/bulk` | Docker containers bulk (start / stop / restart / remove the selected) |
 | `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}` | Docker container |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/rollback` | Docker container rollback |
 | `PUT` | `/api/v1/machines/{machine_id}/docker/containers/{name}/settings` | Docker container settings |

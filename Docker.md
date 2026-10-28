@@ -31,20 +31,92 @@
 
 The **Containers** page is the container list of the latest monitoring
 sample (how it is collected: [Monitoring](Monitoring#docker-containers)):
-name, ports, image, status and the newer image version if one exists,
-plus each container's auto-update badge, last update job and the
-vulnerability counts of its image. CPU, memory and network are not
-columns, so the table fits the page: they are in the
-**Docker CPU, memory and network charts** per container above it, with
-the same time-range picker and drag-to-zoom as the Monitoring tab.
+name, ports and links, image (with the newer version if one exists),
+vulnerability counts and status, plus each container's auto-update badge
+and last update job. CPU, memory, network and disk I/O are not columns,
+so the table fits the page: they are in the **Docker CPU, memory,
+network and disk I/O charts** per container above it, with the same
+time-range picker and drag-to-zoom as the Monitoring tab.
 
-- *Start*, *Stop*, *Restart* (`action.power`) work as before
-  (`POST /machines/{id}/containers/{name}/{action}`, audited as
-  `machine.container.<action>`).
+- **State tiles** above the table count the containers per state
+  (*Running*, *Unhealthy* - a failing health check wins over "running" -,
+  *Restarting*, *Paused*, *Stopped*, *Created*); a click shows only that
+  state, *All* shows everything again.
+- **The table remembers** its filter text, the state tile picked and the
+  sorted column in your browser, and puts them back on your next visit.
+  This works on every table of the Docker tab (images, volumes,
+  networks, stacks, backups, vulnerabilities, files); it is a per-browser
+  convenience, nothing is stored in debcontrol.
+- **Fits half a screen and a phone.** The vulnerability counts are one
+  short line (critical and high as badges, the rest as a number; the
+  line links to the details). When the table is narrower than about
+  1000 px the counts move under the image instead of taking a column;
+  below about 700 px (a phone) every row of every Docker table turns into
+  a card with "column: value" lines.
+- *Start*, *Stop*, *Restart* (`action.power`) under each container's name
+  work as before (`POST /machines/{id}/containers/{name}/{action}`,
+  audited as `machine.container.<action>`).
 - *Check image updates* (`machine.manage`) runs the registry-digest
   comparison described on [Monitoring](Monitoring#docker-containers).
-- *Update selected* / *Update all with a newer image* (`action.updates`)
-  queue one update job per container; they run one after another.
+- *Update all with a newer image* (`action.updates`) queues one update
+  job per container; they run one after another.
+
+### Several containers at once
+
+Tick containers (or the box in the header for all of them) and use the
+buttons under the table. Each needs the same permission as doing it to
+one container:
+
+| Button | What it does | Permission |
+|---|---|---|
+| *Start* / *Restart* / *Stop* | one `docker start/restart/stop` for all the selected containers | `action.power` |
+| *Update selected* | one update job per container, as below | `action.updates` |
+| *Scan images* | one scan job of the selected containers' images | `action.updates` |
+| *Remove* | `docker rm` of the selected containers - **stopped ones only**: docker refuses a running one, so stop it first; volumes and images stay | `action.updates` |
+
+debcontrol's own containers have no checkbox, and are left out of
+everything but *Start* even when asked for over the API (audited as a
+refusal). Start/stop/restart/remove wait for docker's answer and report
+it, like a single container's buttons; each container gets its own audit
+entry (`machine.container.start` / `.stop` / `.restart` / `.remove`).
+
+### Links to a container's web interface
+
+The **Ports / links** column (and *Web* on a container's page) turns
+what the container declares into links that open in a new tab:
+
+| From | Becomes |
+|---|---|
+| a Traefik router label, ``traefik.http.routers.<name>.rule=Host(`app.example.com`)`` (with `PathPrefix`, if any) | `https://app.example.com` - plain `http` only when the router has no TLS and only `web`/`http` entrypoints; nothing when `traefik.enable=false` |
+| a caddy-docker-proxy label, `caddy=app.example.com` | `https://app.example.com` (or the `http://` address given) |
+| a published TCP port, `0.0.0.0:8080->80/tcp` | `http://<machine address>:8080` - `https` for ports 443 and 8443; a port bound to `127.0.0.1` only gets no link |
+| `debcontrol.url=https://grafana.example.com/d/home` | exactly that link (several, comma-separated); when present, the only links shown |
+| `debcontrol.https=9443,10443` | open these published ports with `https` |
+| `debcontrol.hide-ports=true` | no links for published ports |
+
+So for a service behind a proxy debcontrol can't see (for example Traefik
+on another host with a file provider), add `debcontrol.url` to its
+compose file:
+
+```yaml
+services:
+  grafana:
+    image: grafana/grafana:12
+    labels:
+      debcontrol.url: "https://grafana.example.com"
+```
+
+Labels are written by whoever controls the machine, so debcontrol only
+accepts `http`/`https` URLs without a user name or password and checks
+host names part by part; links open with `rel="noopener noreferrer"`,
+and debcontrol's server never fetches them.
+
+**Image links.** Next to a newer image version: *Registry* (the image's
+page on Docker Hub, GHCR or Quay) and, from the image's own
+`org.opencontainers.image.source` label, *Source* and *Release notes*
+(the `/releases` page on GitHub or Codeberg, `/-/releases` on GitLab) -
+so you can see what changed before updating. A container's page shows
+them always.
 
 **A container's page** (`/machines/{id}/docker/containers/{name}`) shows
 the container as `docker inspect` describes it right now - image, state,
@@ -514,8 +586,8 @@ the same on the web pages and in the REST API
 | Permission | On the Docker tab |
 |---|---|
 | `machine.view` | every page: containers, charts, images and scans, volumes, networks, stacks, backups and their snapshots, jobs |
-| `action.power` | start / stop / restart a container; start / stop / restart / down a Compose project |
-| `action.updates` | update and roll back containers, auto-update and vulnerability-gate settings, image scans, clean-up, deploy a stack, up / pull & recreate a Compose project, *Check Git now*, back up now, check and prune backups |
+| `action.power` | start / stop / restart a container (one or the selected ones); start / stop / restart / down a Compose project |
+| `action.updates` | remove the selected (stopped) containers, update and roll back containers, auto-update and vulnerability-gate settings, image scans, clean-up, deploy a stack, up / pull & recreate a Compose project, *Check Git now*, back up now, check and prune backups |
 | `action.terminal` | the container shell, the file browser, a stack's compose file, `.env` and directory (create, edit, delete a stack), Git sources and the webhook, viewing and editing a project's compose files, backup settings, their export and import, and restores |
 | `machine.manage` | *Check image updates* (as before) |
 | `scheduling.manage` | the scheduled Docker tasks |
@@ -561,7 +633,7 @@ host path into a container, and a restore overwrites data.
 
 | Code | When |
 |---|---|
-| `machine.container.start` / `.stop` / `.restart` | a container started, stopped, restarted |
+| `machine.container.start` / `.stop` / `.restart` / `.remove` | a container started, stopped, restarted, removed (one entry per container, also for the selected ones; refused for debcontrol's own) |
 | `machine.container.shell.open` / `.close` | a shell inside a container |
 | `machine.docker.check_images` | *Check image updates* |
 | `machine.docker.container.update` | an update started (or refused for debcontrol's own container) |
@@ -611,6 +683,20 @@ The full list is on [REST API](REST-API#docker).
 - `PUT .../projects/{project}/compose` takes `{path, content, up}`; a
   failed `docker compose config` answers 422 with the error, the old
   file put back. A stack's `directory` is set on `POST .../stacks` only.
+- `GET .../docker` (the containers page) adds to each container its
+  `row_state` (the tile it counts under), `web_links` (`url`, `label`,
+  `kind`: `custom`, `proxy` or `port`) and `image_links`
+  (`registry_url`, `source_url`, `releases_url`), and the tile totals in
+  `state_counts`.
+- `POST .../containers/bulk` takes `{"action": "start" | "stop" |
+  "restart" | "remove", "containers": [...]}` (up to 100) and answers
+  `{containers, skipped, output}`; start/stop/restart need
+  `action.power`, remove `action.updates`; 409 when every container
+  asked for is debcontrol's own, 502 with docker's message when it
+  refused (removing a running container). Updating the selected
+  containers is `POST .../update`; scanning their images is
+  `POST .../images/scan` with `{"refs": ["nginx:1.27", ...]}` (resolved
+  to image ids on the machine when the job runs).
 - `GET .../networks/{name}` is the network's page; `GET .../backups/export`
   and `.../backups/{id}/export` the export file. Importing has no
   endpoint of its own: it is `POST .../backups` with the file's fields

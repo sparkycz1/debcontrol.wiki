@@ -100,13 +100,16 @@ plain `docker` (account in the `docker` group) or `sudo -n docker`
 (onboarding grants it when Docker is installed; that is root-equivalent,
 like the `apt-get` grant) — and a [Docker](Docker) tab. Without access,
 that tab explains how to grant it. Stats come from `docker ps -a` /
-`docker stats`, network bytes from each container's own
-`/proc/<pid>/net/dev`; each container's Compose project and service are
-read from its labels. The container table is on the Docker tab's
-**Containers** page: name, ports,
+`docker stats` (CPU, memory and, since 0.123.0, block I/O), network
+bytes from each container's own `/proc/<pid>/net/dev`; each container's
+Compose project and service are read from its labels, and so are the
+few labels that become links (Traefik and Caddy routes, `debcontrol.*`,
+the image's source - see [Docker](Docker#links-to-a-containers-web-interface));
+no other label is stored. The container table is on the Docker tab's
+**Containers** page: name, ports and links,
 image and status — colored by the healthcheck (hover for it) — plus the
-actions; CPU, memory and network rate (which needs two samples) are in
-the charts above it. Updating containers, scans, stacks and backups
+actions; CPU, memory, network and disk I/O rates (a rate needs two
+samples) are in the charts above it. Updating containers, scans, stacks and backups
 are described on [Docker](Docker).
 
 - **Actions** (`action.power`): *Start*, *Stop*, *Restart* per container,
