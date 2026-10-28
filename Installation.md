@@ -7,7 +7,7 @@
 > generates every secret, asks a few questions, starts the stack and
 > creates the first admin. Five minutes, start to finish.
 
-debcontrol runs as a Docker Compose stack: PostgreSQL 18.6, Redis 8.10.2,
+debcontrol runs as a Docker Compose stack: PostgreSQL 18.6, Redis 8.10.3,
 the web app, a Celery **worker**, a Celery **beat** scheduler and an
 optional Caddy reverse proxy. There is no supported way to run it outside
 Docker.
@@ -185,7 +185,7 @@ image debcontrol did not use itself - there is no `docker system prune`.
 Safe to re-run. By hand: `git pull && docker compose up -d --build`, then
 `docker image prune`.
 
-Images are pinned to exact versions (`postgres:18.6`, `redis:8.10.2`,
+Images are pinned to exact versions (`postgres:18.6`, `redis:8.10.3`,
 `caddy:2.11.7`), so an update never bumps them silently.
 
 `./scripts/stop.sh` / `./scripts/start.sh` stop and start whatever is

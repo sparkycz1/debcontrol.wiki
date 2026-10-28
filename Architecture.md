@@ -23,10 +23,10 @@
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Language | Python 3.15.1 | |
+| Language | Python 3.15.2 | |
 | Web | FastAPI + Jinja2 + [htmx](https://htmx.org) 2 | server-rendered, no SPA, everything vendored |
 | Database | PostgreSQL 18.6 | asyncpg + SQLAlchemy 2.1 async, Alembic |
-| Broker / cache | Redis 8.10.2 | Celery broker **and** result backend, login rate limiter, Dashboard cache |
+| Broker / cache | Redis 8.10.3 | Celery broker **and** result backend, login rate limiter, Dashboard cache |
 | Background work | [Celery](https://docs.celeryq.dev/) + Beat | see [below](#background-tasks-celery-and-celery-beat) |
 | SSH | [AsyncSSH](https://asyncssh.readthedocs.io/) | strict host-key pinning |
 | Auth | argon2-cffi, ldap3, Authlib, pyotp + qrcode, py_webauthn | |
@@ -67,7 +67,7 @@ only for the two streaming features, the terminal and live log follow.
   (6.0.3 has none yet), which the image builds from source as pure Python
   (no libyaml speed-up; the app only reads and writes small YAML files),
   and **Atheris**, so the fuzz workflow alone still runs on Python 3.14.
-- Stateful images (`postgres:18.6`, `redis:8.10.2`, `caddy:2.11.7`) and
+- Stateful images (`postgres:18.6`, `redis:8.10.3`, `caddy:2.11.7`) and
   the Python base image are pinned to exact versions and bumped
   deliberately — see [Installation](Installation#updating).
 - Vendored front-end libraries: htmx 2.0.11, xterm.js 6.0.0 (+ fit 0.11.0,
