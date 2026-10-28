@@ -69,6 +69,7 @@ machine the jobs run one after another.
 | **Docker backup** (`docker_backup`) | — runs every backup marked *Run on schedule* |
 | **Check Docker backups** (`docker_backup_check`) | — `restic check` of each of them |
 | **Prune Docker backups** (`docker_backup_prune`) ⚠ | — `restic forget --prune` of each of them that has a retention; the rest are skipped |
+| **Docker backup: test restore** (`docker_backup_verify`) | — restores each one's newest snapshot into a temporary volume with `--verify` and removes it (0.126.0+) |
 
 *Update automatically* on a container only means "picked by an *Update
 Docker containers* task with the first scope" — without such a task

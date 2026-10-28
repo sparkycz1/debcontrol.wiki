@@ -225,6 +225,7 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/{machine_id}/docker/images/{image_id}/vulnerabilities` | Docker image vulnerabilities |
 | `GET` | `/api/v1/machines/{machine_id}/docker/jobs` | Docker jobs |
 | `GET` | `/api/v1/machines/{machine_id}/docker/jobs/{job_id}` | Docker job |
+| `POST` | `/api/v1/machines/{machine_id}/docker/jobs/{job_id}/cancel` | Docker job cancel |
 | `GET` | `/api/v1/machines/{machine_id}/docker/networks` | Docker networks |
 | `GET` | `/api/v1/machines/{machine_id}/docker/networks/{name}` | Docker network |
 | `GET` | `/api/v1/machines/{machine_id}/docker/projects` | Docker projects |
@@ -243,8 +244,10 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/docker/update` | Docker update many |
 | `GET` | `/api/v1/machines/{machine_id}/docker/volumes` | Docker volumes |
 | `GET` `DELETE` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files` | Docker files list · Docker file delete |
+| `GET` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files/archive` | Docker folder archive |
 | `GET` `PUT` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files/content` | Docker file read · Docker file write |
 | `POST` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files/mkdir` | Docker file mkdir |
+| `POST` | `/api/v1/machines/{machine_id}/docker/{kind}/{name}/files/upload` | Docker files upload |
 
 ### Machine groups and update batches
 

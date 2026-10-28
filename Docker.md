@@ -357,6 +357,26 @@ creates folders and deletes - in a container or in a volume
 - Limits: 2,000 entries per folder, text edited up to 256 KiB, downloads up
   to 50 MiB, uploads up to 25 MiB, enforced on the machine. A file keeps
   its owner and mode when it is saved.
+- **Show changes** (0.126.0+) compares the edited text with the file as it
+  is on the machine *now* (a unified diff, at most 2,000 lines shown)
+  before anything is saved.
+- **Saving never overwrites someone else's change** (0.126.0+): the editor
+  remembers the SHA-256 of the version it opened, and the worker reads the
+  file again right before writing. When it differs, nothing is written -
+  the editor comes back with your text kept, the differences against the
+  current version shown, and saving again overwrites that version. The
+  refusal is audited (`machine.docker.file.write` with `conflict`).
+- **Several files or a whole folder** (0.126.0+): pick several files, or a
+  folder (its subfolders kept; the browser sends each file with its path
+  inside the folder). Up to 1,000 files and 25 MiB in all, sent as one tar
+  stream. Every path is checked (no `..`, nothing absolute, no control
+  characters) when the tar is built and again in the worker, which also
+  refuses anything but plain files and folders. Several files are written
+  owned by root (644, folders 755); a single file replacing an existing
+  one still keeps its owner and mode.
+- **Download a folder** (0.126.0+) as `.tar.gz` - a folder's row, or
+  *Download this folder* - with owners and modes, up to 50 MiB before
+  compression (compressed in the worker).
 - Every download and every change is audited (`machine.docker.file.*`).
 
 ## Stacks
@@ -572,6 +592,16 @@ Its settings (`action.terminal`):
   backup run ends with `restic forget --prune`.
 - **Run on schedule**: off leaves it out of the scheduled backup tasks;
   it can still be run by hand.
+- **Commands around the backup** (0.126.0+): a container and a command
+  to run in it *before* the backup (with `docker exec ... sh -c`, before
+  any container is stopped) - e.g. `pg_dumpall -U postgres -f
+  /var/lib/postgresql/data/dump.sql` - and one *after* it, once the
+  stopped containers run again, whether the backup worked or not (it also
+  runs when the backup fails part-way). A failing *before* command stops
+  the backup (nothing is backed up); a failing *after* command is shown on
+  the job. Put the dump in a volume or path the backup covers. Each
+  command is at most 4,000 characters. The commands are shown only to
+  `action.terminal` (they may carry a password).
 - **Show every snapshot in the repository** (0.120.0+): the snapshot
   list shows all snapshots, not only the ones this backup made - for a
   repository that already has backups (another machine's, an old
@@ -585,6 +615,7 @@ path at `/backup/paths/<path>`; snapshots are tagged `debcontrol` and
 |---|---|---|
 | Back up now | `action.updates` | `restic backup` (+ forget/prune with a retention) |
 | Check repository | `action.updates` | `restic check`, optionally reading 10 % of the data |
+| Test restore | `action.updates` | restores the newest snapshot into a temporary volume and verifies it - see below |
 | Prune | `action.updates` | `restic forget --prune` to the retention (needs one) |
 | Snapshots | `machine.view` | the backup's snapshots, read live from the repository |
 | Restore | `action.terminal` | restores a snapshot - see below |
@@ -605,6 +636,18 @@ host directory (the same rules as a backup's host paths) - then type the
 machine's name. The containers using the target volume are stopped
 first and started again afterwards; *Also delete files that weren't in
 the snapshot* works the same. Audited as `machine.docker.backup.restore`.
+
+**Test restore** (0.126.0+) proves a backup can be brought back: the
+backup's newest snapshot is restored with `restic restore --verify` (every
+restored file is read back and compared with the repository) into a new
+temporary volume `debcontrol-verify-<id>`, which is removed however the
+job ends. Nothing the containers use is touched; the machine needs room
+for one more copy of the backup while it runs. The result - files and
+bytes restored out of how many the snapshot holds - is shown on the
+backup (`DockerBackup.last_verify_*`). It fails when a file is missing or
+restic reports an error, and a failed test restore fires *Docker backup
+failed*. It can be scheduled (*Docker backup: test restore*). Audited as
+`machine.docker.backup.verify`.
 
 **Importing an existing repository** is two steps: create a backup with
 that repository's address and password and tick *Show every snapshot in
@@ -641,8 +684,26 @@ live.
   an "Update all" goes container by container. The same job (kind and
   target) is never queued twice.
 - **Statuses**: pending, running, succeeded, failed, **blocked** (stopped
-  by the vulnerability gate, nothing changed) and **skipped** (nothing to
-  do, e.g. the image was already the newest).
+  by the vulnerability gate, nothing changed), **skipped** (nothing to
+  do, e.g. the image was already the newest) and **cancelled** (0.126.0+).
+- **Live output.** A running job's page follows it: the output is saved
+  every couple of seconds and the page refreshes it every 3 seconds.
+- **Cancel** (0.126.0+). *Cancel job* on a job's page needs the permission
+  that starts that kind of job (stack actions `action.power`; stack deploy
+  and check, and backup restores, `action.terminal`; everything else
+  `action.updates`). A **pending** job is cancelled at once and the
+  machine's next waiting job starts. A **running** job is stopped only
+  where that is safe: image scans, clean-ups, stack checks, every backup
+  job (run, check, prune, restore, test restore) and a container update
+  while it is still pulling. A stack deployment, a stack action and the
+  recreate step of an update are never interrupted. Stopping sends
+  SIGTERM to the job's own process group on the machine (jobs run under
+  `setsid`, its id kept next to the job's files); every job script turns
+  SIGTERM into a normal exit, so its cleanup still runs - stopped
+  containers are started again, temporary volumes removed. A job whose
+  current step ends before the signal arrives doesn't start its next
+  step. A cancelled restore leaves the volumes partly restored; its
+  confirmation says so. Audited as `machine.docker.job.cancel`.
 - **Time limits**: 20 minutes for a rollback, 30 for a stack action, 45
   for an update or a stack deployment, 1 hour for a clean-up, 2 hours for
   a scan, 3 for pruning a backup, 6 for a backup check, 12 for a backup
@@ -665,7 +726,7 @@ that didn't match.
 
 ## Scheduled tasks
 
-Six actions on [Scheduling](Scheduling-and-Power#docker-actions), each
+Seven actions on [Scheduling](Scheduling-and-Power#docker-actions), each
 for a machine, a group or all machines (`scheduling.manage`); machines
 without a confirmed host key or without Docker access are skipped:
 
@@ -681,6 +742,8 @@ without a confirmed host key or without Docker access are skipped:
   (`docker_backup`, `docker_backup_check`, `docker_backup_prune`) - every
   backup marked *Run on schedule*; pruning skips those without a
   retention.
+- **Docker backup: test restore** (`docker_backup_verify`, 0.126.0+) - a
+  test restore of every backup marked *Run on schedule*.
 
 ## Notifications
 
@@ -693,7 +756,7 @@ fields:
 | `docker.update.failed` | a container update failed (or was put back) | `{container}`, `{details}` |
 | `docker.update.blocked` | the vulnerability gate stopped an update | `{container}`, `{details}` |
 | `docker.stack.failed` | deploying a stack failed, was rolled back or was stopped by its vulnerability gate, or an action on a Compose project failed | `{stack}`, `{details}` |
-| `docker.backup.failed` | a restic backup run failed | `{backup}`, `{details}` |
+| `docker.backup.failed` | a restic backup run or a test restore failed | `{backup}`, `{details}` |
 | `docker.container.crashed` | a container exited with an error (any code but 0, 130, 137, 143) | `{containers}`, `{details}` |
 | `docker.container.restart_loop` | a container exited 3 or more times since the previous monitoring sample | `{containers}`, `{details}` |
 | `docker.container.oom` | the kernel killed a process in a container for running out of memory | `{containers}`, `{details}` |
@@ -725,8 +788,8 @@ the same on the web pages and in the REST API
 |---|---|
 | `machine.view` | every page: containers, charts, images and scans, volumes, networks, stacks, backups and their snapshots, jobs |
 | `action.power` | start / stop / restart a container (one or the selected ones); start / stop / restart / down a Compose project |
-| `action.updates` | remove the selected (stopped) containers, update and roll back containers, auto-update, update-policy and vulnerability-gate settings, accepting a container vulnerability (Security → Container vulnerabilities; not for an account limited to some machine groups), image scans, clean-up, deploy a stack, roll a stack back to a kept version (with `action.terminal`), up / pull & recreate a Compose project, *Check Git now*, back up now, check and prune backups |
-| `action.terminal` | the container shell, the file browser, a stack's compose file, `.env` and directory (create, edit, delete a stack), Git sources, deploy keys and the webhook, *Check changes* and its output, a kept version's compose file, viewing and editing a project's compose files, backup settings, their export and import, and restores |
+| `action.updates` | remove the selected (stopped) containers, update and roll back containers, auto-update, update-policy and vulnerability-gate settings, accepting a container vulnerability (Security → Container vulnerabilities; not for an account limited to some machine groups), image scans, clean-up, deploy a stack, roll a stack back to a kept version (with `action.terminal`), up / pull & recreate a Compose project, *Check Git now*, back up now, check and prune backups, test restore, cancelling the jobs these start |
+| `action.terminal` | the container shell, the file browser, a stack's compose file, `.env` and directory (create, edit, delete a stack), Git sources, deploy keys and the webhook, *Check changes* and its output, a kept version's compose file, viewing and editing a project's compose files, backup settings (including the commands around a backup), their export and import, and restores; the file browser's folder upload and download |
 | `machine.manage` | *Check image updates* (as before) |
 | `scheduling.manage` | the scheduled Docker tasks |
 
@@ -792,9 +855,10 @@ host path into a container, and a restore overwrites data.
 | `machine.docker.stack.webhook` | a webhook created, replaced or removed |
 | `machine.docker.stack.webhook_deploy` | a webhook call started a deployment |
 | `machine.docker.backup.create` / `.edit` / `.delete` | a backup's settings created, changed, deleted |
-| `machine.docker.backup.run` / `.check` / `.forget` | back up, check, prune started |
+| `machine.docker.backup.run` / `.check` / `.forget` / `.verify` | back up, check, prune, test restore started |
 | `machine.docker.backup.restore` | a restore, in place or into a volume or directory, started (or refused) |
-| `machine.docker.file.download` / `.write` / `.mkdir` / `.delete` | the file browser |
+| `machine.docker.file.download` / `.write` / `.mkdir` / `.delete` | the file browser (a folder download carries `archive`, a refused save `conflict`, a multi-file upload `files` and the first 50 names) |
+| `machine.docker.job.cancel` | a job cancelled (`was`: `cancelled` for a waiting one, `requested` for a running one) |
 
 A scheduled run is recorded by the scheduler, like every other scheduled
 action. How a job ended is on the Jobs page and in the notifications, not
@@ -827,6 +891,21 @@ The full list is on [REST API](REST-API#docker).
   `POST .../stacks/{id}/versions/{version_id}/rollback`
   (`action.terminal` + `action.updates`) restores and deploys it (202).
   A stack check's job output is returned only to `action.terminal`.
+- Jobs (0.126.0+): `POST .../jobs/{job_id}/cancel` answers
+  `{"outcome": "cancelled" | "requested", "job": {...}}`, or **409** when
+  the job can't be cancelled; every job carries `cancel_requested_by`,
+  `cancel_requested_at` and `cancellable`.
+- Backups (0.126.0+): `hook_container`, `pre_command`, `post_command` on
+  create/save (omitted keeps them); reads return `hooks_set` and the
+  commands only to `action.terminal`, plus `last_verify_at`,
+  `last_verify_status` and `last_verify_details`.
+  `POST .../backups/{id}/verify` starts a test restore (202).
+- Files (0.126.0+): `GET .../files/content` returns `sha256`;
+  `PUT .../files/content` takes `expect_sha256` (**409** when the file
+  changed since); `POST .../files/upload`
+  `{path, files: [{path, content_b64}]}` (relative paths, up to 1,000
+  files, 25 MiB); `GET .../files/archive?path=` returns the folder as
+  `application/gzip`.
 - Secrets are write-only: a stack's Git token and deploy key and a backup's password,
   repository and environment never come back (`has_git_token`; the
   repository only redacted). A stack's compose file and `.env` are

@@ -19,20 +19,36 @@
 **Logs** (`action.terminal`, not `machine.view` — reading logs is a higher
 trust level) is a live SSH read on every view; nothing is stored, only
 that a view happened is audited. Sources: the **journal**, **one file**
-under the `LOG_FILE_ALLOWED_PATHS` allowlist (typed or browsed), or **one
-Docker container**.
+under the `LOG_FILE_ALLOWED_PATHS` allowlist (typed or browsed), **one
+Docker container**, or **a whole Compose stack** (0.126.0+).
 
 - Journal filters: **priority** (`-p`), **unit** (`-u`), **boot** (`-b 0`
   … `-20`), search, since/until. Lines are colored by their real priority
   (`journalctl -o json`).
 - **Hide debcontrol's own sessions** drops the sshd/logind/sudo lines
   debcontrol's own logins cause, matched on journald fields.
-- **Saved log views** (per account, offered on every machine); REST
+- **Level** (0.126.0+, files and Docker): *errors* or *warnings and
+  errors* - a fixed list of words (`error`, `fatal`, `panic`,
+  `exception`, `traceback`, `denied`, ... and `warn`, `warning`,
+  `deprecated`) matched as whole words, case-insensitive, also when
+  following live. The journal keeps its real priority filter.
+- **Compose stack** (0.126.0+): the container list has a *Stacks* group;
+  picking one merges the logs of every container of that project
+  (`com.docker.compose.project` label), each line prefixed with its
+  container's name and sorted by time. Following live follows every
+  running container of the stack. Docker → Stacks links each project to
+  its logs.
+- **Download** (0.126.0+) saves the current view - same source and
+  filters, the last 20,000 lines whatever the page shows (at most 5,000)
+  - as a `.log` file; audited as `machine.logs.view` with `download`.
+- **Saved log views** (per account, offered on every machine; they keep
+  the level too); REST
   `GET/POST /api/v1/account/saved-log-views`.
 - **Follow live** streams over a WebSocket (`journalctl -f`, `tail -F`,
   `docker logs -f`), authenticated like the terminal, capped at one hour,
   audited as `machine.logs.follow` / `.follow_end`. Web-only.
-- REST snapshot: `GET /api/v1/machines/{id}/logs`.
+- REST snapshot: `GET /api/v1/machines/{id}/logs` (`level`, a stack as
+  `container=@<project>`, `lines` up to 20,000).
 
 ## 🖥️ Interactive SSH terminal
 
