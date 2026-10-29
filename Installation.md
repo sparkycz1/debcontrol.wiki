@@ -118,9 +118,13 @@ has the table of what to raise for 500, 1 000 or 5 000.
 most fleets. TimescaleDB is PostgreSQL plus an extension for time-series
 data; pick it for a fleet of several hundred machines or more, or long
 monitoring retention. It is a drop-in: same version of PostgreSQL, same
-backups, and you can switch either way at any time. For now it stores the
-same tables as PostgreSQL; storing the monitoring history as compressed
-TimescaleDB hypertables is the next step.
+backups, and you can switch either way at any time. On TimescaleDB the
+monitoring, availability and endpoint check history is stored in one-day
+chunks that are compressed after 7 days (typically to a fifth or less),
+old days are dropped whole instead of row by row, and the status page
+reads daily summaries instead of counting every sample
+([Architecture](Architecture#timescaledb)). Charts, settings and the API
+work the same on both.
 
 ### Your own PostgreSQL
 
@@ -147,6 +151,11 @@ itself; use the host's LAN address, or `host.docker.internal` with an
 tune your server yourself ([Host Requirements](Host-Requirements#database-tuning)
 has the numbers). `scripts/backup.sh` skips the database dump for an own
 database: back it up with your usual tools.
+
+If your server has TimescaleDB (in `shared_preload_libraries`), run
+`CREATE EXTENSION timescaledb;` in the database once (as a superuser) and
+start the stack again: debcontrol notices the extension and sets up its
+history tables the same way as on the bundled TimescaleDB.
 
 ### Switching between PostgreSQL and TimescaleDB
 

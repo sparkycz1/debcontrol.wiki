@@ -128,7 +128,10 @@ running on the sample tables (`pg_stat_user_tables.last_autovacuum`).
   day at 2-minute sampling (~1 GB/day per 10 000 machines). Use
   **downsampling** first (Settings → Checks & retention → Monitoring,
   default: after 7 days keep one sample per 60 min — charts already
-  average old data), then shorter retention (also per machine).
+  average old data), then shorter retention (also per machine). On
+  TimescaleDB the history is also compressed after 7 days, typically to
+  a fifth or less of its size
+  ([Installation](Installation#-what-runs-compose-profiles)).
 - **`machine_update_runs`** — up to ~200 KB of output per run; frequent
   scheduled updates add up. Retention in Settings → Checks & retention
   (default 90 days).

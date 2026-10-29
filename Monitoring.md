@@ -25,7 +25,8 @@
 A monitoring sample every `MONITORING_INTERVAL_SECONDS` stores CPU, load,
 RAM, disk and network counters and filesystem usage
 (`MachineMonitoringSample`, purged by the monitoring retention setting or
-a per-machine override). The **Monitoring** tab shows two columns of
+a per-machine override; on TimescaleDB stored in daily chunks and
+compressed after 7 days, see [Architecture](Architecture#timescaledb)). The **Monitoring** tab shows two columns of
 charts: CPU, memory, disk usage and I/O, network, load, availability and
 connect latency, then hardware, S.M.A.R.T. and systemd services. The
 per-container Docker charts are on the [Docker](Docker#containers) tab.
