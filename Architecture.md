@@ -25,14 +25,14 @@
 |---|---|---|
 | Language | Python 3.15.2 | |
 | Web | FastAPI + Jinja2 + [htmx](https://htmx.org) 2 | server-rendered, no SPA, everything vendored |
-| Database | PostgreSQL 18.6 | asyncpg + SQLAlchemy 2.1 async, Alembic |
+| Database | PostgreSQL 18.6, or TimescaleDB 2.31.0 on it, or your own PostgreSQL | asyncpg + SQLAlchemy 2.1 async, Alembic; picked with Compose profiles ([Installation](Installation#-what-runs-compose-profiles)) |
 | Broker / cache | Redis 8.10.3 | Celery broker **and** result backend, login rate limiter, Dashboard cache |
 | Background work | [Celery](https://docs.celeryq.dev/) + Beat | see [below](#background-tasks-celery-and-celery-beat) |
 | SSH | [AsyncSSH](https://asyncssh.readthedocs.io/) | strict host-key pinning |
 | Auth | argon2-cffi, ldap3, Authlib, pyotp + qrcode, py_webauthn | |
 | Outbound HTTP | [httpx2](https://github.com/pydantic/httpx2) | notifications, endpoint checks, GeoIP, OIDC (via Authlib); TLS verified against the system trust store. Plain httpx remains only for the OpenRouter and Gemini SDKs |
 | Cron | croniter | |
-| Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.7 | automatic HTTPS |
+| Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.7 | automatic HTTPS, Compose profile `caddy` |
 | Packaging | [uv](https://docs.astral.sh/uv/) | `uv.lock` committed |
 | Deployment | Docker multi-stage build + Compose | |
 

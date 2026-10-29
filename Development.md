@@ -185,6 +185,12 @@ therefore `alembic/env.py`) or autogenerate won't see it. New columns must
 be nullable or have a server default, since real instances upgrade in
 place. `uv run alembic upgrade head` / `downgrade -1` to apply or undo.
 
+Migrations run unchanged on the bundled PostgreSQL, the bundled
+TimescaleDB and an operator's own PostgreSQL (16 or newer), so stick to
+plain PostgreSQL in them. Moving data between the two bundled databases
+(`scripts/db_import.sh`) copies every table column by column by name, so
+a new table or column needs nothing extra there.
+
 **Append-only time-series tables** (samples, results, logs) take
 `default=uuid.uuid7` for their `id` (time-ordered keys keep the primary-key
 index compact; every other table keeps `uuid.uuid4`, and a secret is never

@@ -4,7 +4,7 @@
 
 Two ways to use it:
 
-- **Bundled** — `docker-compose.caddy.yml` runs Caddy for you, wired to
+- **Bundled** — the Compose profile `caddy` runs Caddy for you, wired to
   `web` automatically. Default choice.
 - **Standalone** — you already run your own Caddy. Point it at
   `127.0.0.1:8080` (or your `APP_PORT`), then set
@@ -22,9 +22,16 @@ Two ways to use it:
 
 ### Run it
 
+Add `caddy` to `COMPOSE_PROFILES` in `.env` (for example
+`COMPOSE_PROFILES=postgres,caddy`, see
+[Installation](Installation#-what-runs-compose-profiles)), then
+
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d --build
+docker compose up -d --build
 ```
+
+The old command with `-f docker-compose.caddy.yml` still works (that file
+only switches the profile on now), but isn't needed any more.
 
 Caddy will automatically request and renew a certificate from Let's
 Encrypt for `DOMAIN`, store it (and its ACME account state) in the

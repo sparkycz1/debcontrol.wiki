@@ -61,7 +61,7 @@ Prefer it light? The theme toggle sits in the header.
 
 | Page | For when you need to... |
 |---|---|
-| [🚀 Installation](Installation) | Stand the thing up: Docker, env vars, backups, updating |
+| [🚀 Installation](Installation) | Stand the thing up: Docker, the database (PostgreSQL, TimescaleDB or your own), env vars, backups, updating |
 | [📏 Host Requirements](Host-Requirements) | Size your own server for 10 machines or 10,000 |
 | Reverse proxy: [Caddy](Reverse-Proxy-Caddy) · [nginx](Reverse-Proxy-Nginx) · [Traefik](Reverse-Proxy-Traefik) | Put TLS in front of it - debcontrol itself only speaks plain HTTP on port `8080` |
 

@@ -7,10 +7,12 @@
 > generates every secret, asks a few questions, starts the stack and
 > creates the first admin. Five minutes, start to finish.
 
-debcontrol runs as a Docker Compose stack: PostgreSQL 18.6, Redis 8.10.3,
-the web app, a Celery **worker**, a Celery **beat** scheduler and an
-optional Caddy reverse proxy. There is no supported way to run it outside
-Docker.
+debcontrol runs as a Docker Compose stack: the web app, a Celery
+**worker**, a Celery **beat** scheduler and Redis 8.10.3 always; the
+database (bundled PostgreSQL 18.6, bundled TimescaleDB 2.31.0 or your own
+PostgreSQL) and an optional Caddy reverse proxy are chosen with
+[Compose profiles](#-what-runs-compose-profiles). There is no supported
+way to run it outside Docker.
 
 ## ✅ Prerequisites
 
@@ -27,7 +29,11 @@ python3 scripts/setup.py
 ```
 
 The wizard creates `.env` with fresh random secrets, asks for the time
-zone, UI language, bundled Caddy (domain + Let's Encrypt email), whether
+zone, UI language, the database (bundled PostgreSQL, bundled
+TimescaleDB, or your own — host, port, name and user; the password is
+generated into `.env` and the wizard waits while you create the user
+with it), bundled
+Caddy (domain + Let's Encrypt email), whether
 the app port is local-only, the check intervals, the admin password
 (typed twice, masked, never printed) and the host port. It then runs `docker compose down
 -v` (fresh secrets don't match an old database volume), starts the stack,
@@ -46,8 +52,10 @@ python3 scripts/generate_secrets.py
 ```
 
 Put the printed `SECRET_KEY`, `ENCRYPTION_KEY`, `POSTGRES_PASSWORD`,
-`REDIS_PASSWORD` and `INFORM_TOKEN` into `.env`, set `TZ` (and
-`DOMAIN`/`ACME_EMAIL` for Caddy), then follow *Run* and *Create the first
+`REDIS_PASSWORD` and `INFORM_TOKEN` into `.env`, set `TZ`, choose what runs
+with `COMPOSE_PROFILES` ([below](#-what-runs-compose-profiles); the
+example's `postgres` = bundled PostgreSQL, no Caddy) and, for Caddy,
+`DOMAIN`/`ACME_EMAIL`, then follow *Run* and *Create the first
 administrator* below. The app refuses to start
 while a secret still looks like a placeholder.
 
@@ -58,8 +66,11 @@ while a secret still looks like a placeholder.
 | `APP_ENV` | `development` or `production` (HSTS, secure cookies). |
 | `SECRET_KEY` | Signs short-lived tickets (pending 2FA, WebAuthn, OIDC flow). |
 | `ENCRYPTION_KEY` | AES-256-GCM key for every stored secret. **Losing it makes them unreadable.** |
-| `POSTGRES_USER` / `_PASSWORD` / `_DB` / `_HOST` / `_PORT` | Database credentials and location (default host `db:5432`). `DATABASE_URL` overrides everything. |
-| `POSTGRES_SHARED_BUFFERS`, `_EFFECTIVE_CACHE_SIZE`, `_WORK_MEM`, `_MAINTENANCE_WORK_MEM`, `_AUTOVACUUM_*` | Postgres tuning — see [Host Requirements](Host-Requirements). |
+| `COMPOSE_PROFILES` | What runs besides the app and Redis: `postgres` or `timescaledb` (the bundled database; neither = your own) and `caddy`, comma-separated. See [below](#-what-runs-compose-profiles). |
+| `POSTGRES_USER` / `_PASSWORD` / `_DB` / `_HOST` / `_PORT` | Database credentials and location (default host `db:5432`, the bundled database). `DATABASE_URL` overrides everything. |
+| `POSTGRES_SHARED_BUFFERS`, `_EFFECTIVE_CACHE_SIZE`, `_WORK_MEM`, `_MAINTENANCE_WORK_MEM`, `_AUTOVACUUM_*`, `_MAX_CONNECTIONS` | Tuning of the bundled PostgreSQL or TimescaleDB — see [Host Requirements](Host-Requirements#database-tuning). |
+| `TIMESCALEDB_MAX_BACKGROUND_WORKERS`, `TIMESCALEDB_MAX_WORKER_PROCESSES` | Bundled TimescaleDB only (4 / 16) — see [Host Requirements](Host-Requirements#database-tuning). |
+| `DEBCONTROL_DB_IMPORT_FORCE` | `1` for one start: move the data although the old database was not shut down cleanly ([switching](#switching-between-postgresql-and-timescaledb)). |
 | `REDIS_PASSWORD` / `_HOST` / `_PORT` / `_DB` | Redis (default `redis:6379/0`). `REDIS_URL` overrides everything. |
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `CELERY_WORKER_CONCURRENCY` | Capacity — see [Host Requirements](Host-Requirements). |
 | `INFORM_TOKEN` | Shared bearer token for `POST /api/inform` (self-registration). |
@@ -78,11 +89,108 @@ Check intervals, timeouts, retention, sign-in policy, LDAP/OIDC, SMTP and
 the rest are set in the app under **Settings** and apply without a
 restart.
 
+## 🧩 What runs: Compose profiles
+
+`web`, `worker`, `beat`, `migrate` and Redis always run. Everything else is
+a [Compose profile](https://docs.docker.com/compose/how-tos/profiles/),
+switched on by `COMPOSE_PROFILES` in `.env` (read by `docker compose`
+itself, so no `--profile` or `-f` flags are ever needed):
+
+| Profile | Service | What it is |
+|---|---|---|
+| `postgres` | `db` | the bundled PostgreSQL 18.6 (`pg_data` volume) |
+| `timescaledb` | `timescaledb` | the bundled TimescaleDB 2.31.0 on PostgreSQL 18.6 (`ts_data` volume) — never together with `postgres` |
+| `caddy` | `caddy` | the bundled Caddy reverse proxy with automatic HTTPS ([Reverse Proxy - Caddy](Reverse-Proxy-Caddy)) |
+
+| `COMPOSE_PROFILES=` | Result |
+|---|---|
+| `postgres` | bundled PostgreSQL, no proxy (the default) |
+| `postgres,caddy` | bundled PostgreSQL behind the bundled Caddy |
+| `timescaledb` / `timescaledb,caddy` | bundled TimescaleDB, without / with Caddy |
+| *(empty)* / `caddy` | your own PostgreSQL, without / with Caddy |
+
+Both bundled databases answer to the host name `db` inside the stack, so
+the app's settings don't change when you switch. Both are tuned for about
+100 machines out of the box; [Host Requirements](Host-Requirements#database-tuning)
+has the table of what to raise for 500, 1 000 or 5 000.
+
+**PostgreSQL or TimescaleDB?** PostgreSQL is the default and is fine for
+most fleets. TimescaleDB is PostgreSQL plus an extension for time-series
+data; pick it for a fleet of several hundred machines or more, or long
+monitoring retention. It is a drop-in: same version of PostgreSQL, same
+backups, and you can switch either way at any time. For now it stores the
+same tables as PostgreSQL; storing the monitoring history as compressed
+TimescaleDB hypertables is the next step.
+
+### Your own PostgreSQL
+
+Leave `postgres` and `timescaledb` out of `COMPOSE_PROFILES` and point the
+app at an existing PostgreSQL (16 or newer) in `.env`:
+
+```ini
+COMPOSE_PROFILES=            # or: caddy
+POSTGRES_HOST=pg.example.lan
+POSTGRES_PORT=5432
+POSTGRES_DB=debcontrol
+POSTGRES_USER=debcontrol
+POSTGRES_PASSWORD=…
+# or one URL instead of the five above:
+# DATABASE_URL=postgresql+asyncpg://debcontrol:…@pg.example.lan:5432/debcontrol
+```
+
+Create the user and an empty database owned by it first
+(`CREATE ROLE debcontrol LOGIN PASSWORD '…'; CREATE DATABASE debcontrol
+OWNER debcontrol;`); `migrate` creates the tables. The database must be
+reachable from the containers (not `localhost` — that is the container
+itself; use the host's LAN address, or `host.docker.internal` with an
+`extra_hosts` override). The `POSTGRES_*` tuning variables don't apply —
+tune your server yourself ([Host Requirements](Host-Requirements#database-tuning)
+has the numbers). `scripts/backup.sh` skips the database dump for an own
+database: back it up with your usual tools.
+
+### Switching between PostgreSQL and TimescaleDB
+
+The data moves by itself. Easiest:
+
+```bash
+./scripts/switch_db.sh timescaledb        # or: ./scripts/switch_db.sh postgres
+```
+
+It stops `web`/`worker`/`beat`, makes sure the old database is at the
+current migration, changes `COMPOSE_PROFILES` (keeping `caddy`), stops the
+old database and starts the stack. By hand works too: stop the stack,
+change `postgres` ↔ `timescaledb` in `COMPOSE_PROFILES`, `docker compose
+up -d` (and `docker compose stop db` / `stop timescaledb` if the old one is
+still running — Compose leaves a service of a switched-off profile
+running).
+
+How the automatic move works: when the stack starts, `migrate` creates the
+schema in the new database, then the one-off service `import-from-postgres`
+(or `import-from-timescaledb`) starts the old database from its volume
+inside its own container (local socket only, never on the network),
+copies every table and sequence over and marks the old volume as moved.
+`web`, `worker` and `beat` wait for it. It only ever copies into a new
+database nobody has used yet (no accounts) or one that was moved away from
+earlier; when both hold data of their own, it leaves both alone and says
+so. Follow it with `docker compose logs import-from-postgres`. It refuses,
+and the stack doesn't start, when
+
+- both databases are running (stop the one you are leaving),
+- the old database was not shut down cleanly (its `postmaster.pid` is
+  still there: stop it properly, or set `DEBCONTROL_DB_IMPORT_FORCE=1` in
+  `.env` for one start if you are sure it is not running),
+- the two are at different migrations (start the old profile once so it
+  is upgraded — `switch_db.sh` does this for you).
+
+The old volume (`debcontrol_pg_data` or `debcontrol_ts_data`) is kept,
+untouched, as a backup. Once you are happy, remove it:
+`docker volume rm debcontrol_pg_data`. Switching back later moves the
+newer data back the same way.
+
 ## ▶️ Run
 
 ```bash
-docker compose up -d --build                    # without Caddy
-docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d --build   # with Caddy
+docker compose up -d --build
 ```
 
 `migrate` applies database migrations before `web`, `worker` and `beat`
@@ -166,8 +274,9 @@ resized.
 ```
 
 Refuses on uncommitted changes, fast-forwards the checkout, adds new
-`.env.example` variables to `.env` (never changes existing ones), keeps
-Caddy if it's running, rebuilds and restarts; `migrate` runs on every
+`.env.example` variables to `.env` (never changes existing ones), rebuilds
+and restarts what `COMPOSE_PROFILES` selects (and stops a bundled database
+that is no longer selected); `migrate` runs on every
 start. It says which pinned service images the release moves, pulls
 them, and afterwards **cleans up everything debcontrol no longer uses**
 (`scripts/upgrade_cleanup.sh`; `--no-cleanup` skips it):
@@ -185,11 +294,22 @@ image debcontrol did not use itself - there is no `docker system prune`.
 Safe to re-run. By hand: `git pull && docker compose up -d --build`, then
 `docker image prune`.
 
-Images are pinned to exact versions (`postgres:18.6`, `redis:8.10.3`,
-`caddy:2.11.7`), so an update never bumps them silently.
+> [!IMPORTANT]
+> **Updating to 0.128.0 or later by hand** (`git pull`, not `upgrade.sh`,
+> the setup wizard or Settings → Update, which do this for you): add
+> `COMPOSE_PROFILES=postgres` to `.env` first — `postgres,caddy` if you ran
+> the bundled Caddy (`-f docker-compose.caddy.yml`), nothing if you use
+> your own database. Without it `migrate` stops with "No database: the
+> host 'db' does not exist". Your data is untouched either way.
+> `docker-compose.caddy.yml` still works for old commands but is no longer
+> needed.
 
-`./scripts/stop.sh` / `./scripts/start.sh` stop and start whatever is
-running without rebuilding.
+Images are pinned to exact versions (`postgres:18.6`,
+`timescale/timescaledb:2.31.0-pg18`, `redis:8.10.3`, `caddy:2.11.7`), so
+an update never bumps them silently.
+
+`./scripts/stop.sh` / `./scripts/start.sh` stop and start the stack
+without rebuilding (stop takes every profile's services down).
 
 ### From the web UI
 
@@ -233,7 +353,8 @@ sudo ./scripts/install_update_watcher.sh            # --uninstall removes it
 ```
 
 Creates a timestamped directory under `./backups/` with `db.sql.gz` (a
-live `pg_dump`), `ssh_data.tar.gz` (the app's SSH identity — without it
+live `pg_dump` of the bundled PostgreSQL or TimescaleDB; `db-kind` says
+which; skipped with your own database), `ssh_data.tar.gz` (the app's SSH identity — without it
 the restored app can't log in anywhere) and `env.backup` (including
 `ENCRYPTION_KEY` — without it stored passwords are unrecoverable). Older
 backups are pruned after `BACKUP_RETENTION_DAYS`. **Backups contain
@@ -252,7 +373,10 @@ Nightly with cron (as a user with Docker access):
 ./scripts/restore.sh backups/20260909T031500Z
 ```
 
-Restore onto the version the backup came from, then upgrade.
+Restore onto the version the backup came from, then upgrade. A
+TimescaleDB backup restores into TimescaleDB only (switch the profile
+first); a PostgreSQL backup restores into either. The restored `.env`
+keeps the current `COMPOSE_PROFILES`.
 
 ### From the web UI or the REST API
 
@@ -318,6 +442,19 @@ Behind a reverse proxy, raise its upload limit first (nginx:
   values.
 - Locked out of the admin account:
   `docker compose exec web python scripts/reset_account.py --username admin --disable-totp`.
+
+### "No database" or "Two databases" from `migrate`
+
+- *No database: the host 'db' does not exist* — `COMPOSE_PROFILES` in
+  `.env` has neither `postgres` nor `timescaledb`, and no own database is
+  configured. Usually an update by hand past 0.128.0: see the note under
+  [Updating](#updating).
+- *Two databases answer to 'db'* — both bundled databases run. Keep one
+  profile, `docker compose stop db` (or `stop timescaledb`) and start
+  again.
+- `import-from-…` failed: `docker compose logs import-from-postgres` (or
+  `-timescaledb`) says why; see
+  [switching](#switching-between-postgresql-and-timescaledb).
 
 ### Passkeys or the terminal clipboard don't work
 
