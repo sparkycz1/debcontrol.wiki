@@ -49,7 +49,11 @@
 
 Beat enqueues due checks every minute (interval 30 s–1 day). Each probe is
 stored; a check's page shows uptime, average/p95 latency and charts
-(`GET /api/v1/checks/{id}/history`). Notifications: `endpoint.down` after 2
+(`GET /api/v1/checks/{id}/history`). Uptime, failure count, average latency
+and the latest failures count every probe in the range; a range with more
+than 20,000 probes draws its charts and p95 from every n-th probe, evenly
+across the whole range (see [Monitoring](Monitoring#samples-charts-and-history)).
+Notifications: `endpoint.down` after 2
 consecutive failures, `endpoint.recovered`, `endpoint.cert_expiring`.
 
 **SLA report** (`/checks/sla`, CSV, `GET /api/v1/checks/sla?month=YYYY-MM`):

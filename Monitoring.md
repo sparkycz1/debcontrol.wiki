@@ -42,6 +42,13 @@ per-container Docker charts are on the [Docker](Docker#containers) tab.
   (`?start=&end=`, `monitoring_history.TimeWindow`, at least 5 minutes, at
   most 366 days, never ending in the future). A check's page has the same
   control.
+- Long ranges: a chart reads at most 20,000 samples per series. A window
+  holding more (30/90 days, a short sampling interval) keeps every n-th
+  sample plus the newest, evenly across the whole window
+  (`monitoring_history.load_spread_rows`), so the chart always reaches
+  today. Rates are computed between the kept samples, so they stay right.
+  `sample_count` in the API is the number of samples in the window;
+  `truncated` is always `false` since 0.126.2 (kept for compatibility).
 - JSON: `GET /api/v1/machines/{id}/monitoring?range_key=1h|24h|7d|30d|90d`,
   or `?start=&end=` (ISO 8601) for a custom range;
   *Refresh now*: `POST /api/v1/machines/{id}/monitoring/refresh`.
