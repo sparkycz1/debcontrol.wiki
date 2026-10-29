@@ -67,7 +67,7 @@ only for the two streaming features, the terminal and live log follow.
   (6.0.3 has none yet), which the image builds from source as pure Python
   (no libyaml speed-up; the app only reads and writes small YAML files),
   and **Atheris**, so the fuzz workflow alone still runs on Python 3.14.
-- Stateful images (`postgres:18.6`, `redis:8.10.3`, `caddy:2.11.7`) and
+- Stateful images (`postgres:18.6`, `timescale/timescaledb:2.31.0-pg18`, `redis:8.10.3`, `caddy:2.11.7`) and
   the Python base image are pinned to exact versions and bumped
   deliberately — see [Installation](Installation#updating).
 - Vendored front-end libraries: htmx 2.0.11, xterm.js 6.0.0 (+ fit 0.11.0,

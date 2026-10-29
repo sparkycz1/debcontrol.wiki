@@ -129,7 +129,7 @@ Conditions can be added row by row or pasted as YAML. A whole rule
 exports and imports as YAML (`/notifications/rules/{id}/export`,
 `/notifications/rules/export`, `/notifications/rules/import`), with
 recipients, scope and template referenced by email/name. Import upserts
-by `name`; YAML aliases are refused.
+by `name`; YAML aliases and anything nested more than 64 levels deep are refused.
 
 ```yaml
 name: High CPU on web servers

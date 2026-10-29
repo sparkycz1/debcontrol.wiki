@@ -59,7 +59,7 @@ or *All machines*; `action.updates`).
   option on every update — one machine, a group, *All machines*, the bulk
   bar, the scheduled *System update* (`snapshot: proxmox`) and
   `snapshot_before` in the API. For a machine that is a
-  [recognised guest](Proxmox#guests-that-are-managed-machines) the Proxmox host
+  [recognised guest](Proxmox#in-practice) the Proxmox host
   runs `pvesh create /nodes/<node>/<qemu|lxc>/<vmid>/snapshot --snapname
   debcontrol-<UTC date>-<time>` (disks only) and waits for the task; **if
   that fails the update does not run**. A machine that is not such a
@@ -84,7 +84,7 @@ or *All machines*; `action.updates`).
   debcontrol's containers as on the host, and every machine reports its
   own with its facts (`Machine.boot_id`). The match is the host; if it is
   a guest of a managed Proxmox host (see
-  [guests and machines](Proxmox#guests-that-are-managed-machines)), that one is
+  [guests and machines](Proxmox#in-practice)), that one is
   its hypervisor. A rolling batch orders them last (host, then
   hypervisor). A parallel batch holds their runs back
   (`MachineUpdateRun.hold_order`) and `release_held_runs` starts them one

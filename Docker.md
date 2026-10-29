@@ -424,7 +424,7 @@ has a name - the Compose project name: lowercase letters, digits, `_` and
 `-`, up to 63 characters, kept once the stack exists - and one source:
 
 - **Editor**: a `compose.yaml` written in debcontrol (it must be YAML with
-  a `services` section; the rest is checked by `docker compose config` on
+  a `services` section, nested at most 64 levels deep; the rest is checked by `docker compose config` on
   the machine) and an optional `.env`.
 - **Git**: a repository, a branch (default `main`), the compose file's
   path inside it (default `compose.yaml`), optionally **more compose
