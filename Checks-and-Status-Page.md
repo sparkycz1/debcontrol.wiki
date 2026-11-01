@@ -161,3 +161,8 @@ network, a port behind a firewall, an internal resolver's answer.
 - The target is validated when the check is saved and quoted in the
   command. A check can only be pointed at a machine the account can
   see; deleting the machine deletes the checks that ran from it.
+- **Automatic checks** (0.132.0+): with Settings → Checks & retention →
+  *Endpoint checks for container web links* on, debcontrol creates and
+  removes HTTP checks for the web links of running Docker containers,
+  each run from the container's machine. They carry an *auto* badge;
+  see [Docker](Docker#endpoint-checks-for-container-web-links).

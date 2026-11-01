@@ -225,10 +225,12 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/bulk` | Docker containers bulk (start / stop / restart / remove the selected) |
 | `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}` | Docker container |
 | `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}/compose` | A `docker run` container as a compose file and `.env` (to create a stack that takes it over) |
+| `PUT` | `/api/v1/machines/{machine_id}/docker/containers/{name}/autoheal` | Docker container autoheal (`{enabled, max_per_hour}`, `action.power`) |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/resources` | Docker container resources (memory, CPUs, restart policy via `docker update`) |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/rollback` | Docker container rollback |
 | `PUT` | `/api/v1/machines/{machine_id}/docker/containers/{name}/settings` | Docker container settings |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/update` | Docker container update |
+| `GET` | `/api/v1/machines/{machine_id}/docker/host` | Docker host check (engine setup and findings) |
 | `GET` | `/api/v1/machines/{machine_id}/docker/images` | Docker images |
 | `POST` | `/api/v1/machines/{machine_id}/docker/images/pull` | Docker image pull (a job) |
 | `POST` | `/api/v1/machines/{machine_id}/docker/images/remove` | Docker image remove (never forced) |

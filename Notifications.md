@@ -84,6 +84,7 @@ also `{machine_name}` and `{machine_ip}`.
 | `docker.container.restart_loop` | a Docker container exited 3 or more times since the previous sample | `{containers}`; `{details}`: how many times |
 | `docker.container.oom` | the kernel killed a process in a Docker container for running out of memory | `{containers}`; `{details}`: the containers |
 | `docker.container.unhealthy` | a Docker container's health check turned unhealthy | `{containers}`; `{details}`: the containers |
+| `docker.container.autoheal` | [autoheal](Docker#autoheal) restarted an unhealthy container, or gave up for this hour | `{containers}`; `{details}`: e.g. `api: restarted (1 of 3 this hour)` or `...; gave up` |
 
 Health events (`app.services.health_events`) fire once on the transition
 and never when the previous state is unknown, so upgrading debcontrol

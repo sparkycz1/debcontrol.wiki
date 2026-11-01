@@ -8,7 +8,7 @@
   tab (`/machines/{id}/docker`), even when the account can't reach the
   daemon yet - the tab then says how to grant it. Its sub-pages are
   **Containers**, **Stacks**, **Images**, **Volumes**, **Networks**,
-  **Backups** and **Jobs**.
+  **Backups**, **Host** and **Jobs**.
 - **Update a container** from its page, or tick several and *Update
   selected* / *Update all with a newer image*. The new image is pulled,
   optionally scanned, and the container recreated with the same settings;
@@ -37,6 +37,17 @@
   started by hand, or turn a `docker run` container into a stack
   ([below](#taking-over-what-already-runs)); **drift** tells when a
   managed stack was changed on the machine ([below](#drift)).
+- **Autoheal** (0.132.0+): restart a container whose health check says
+  *unhealthy*, at most a few times an hour ([below](#autoheal)).
+- **Endpoint checks from labels** (0.132.0+): every web link of a running
+  container can get an HTTP check of its own
+  ([below](#endpoint-checks-for-container-web-links)).
+- **Docker → Host** (0.132.0+): how the Docker Engine is set up and what
+  in it commonly causes trouble - logs without rotation, an engine
+  update, privileged containers ([below](#the-docker-host-check)).
+- **Start, stop or restart on a schedule** (0.132.0+): named containers
+  or stacks, for example a test environment only during working hours
+  ([below](#scheduled-tasks)).
 
 ![A machine's Docker tab: containers, their images, vulnerabilities and status](images/docker.png)
 
@@ -152,6 +163,34 @@ values come back the next time the stack is recreated (the page says
 so). debcontrol's own containers are refused (audited as a refusal).
 Audited as `machine.container.resources` with the new values.
 
+### Autoheal
+
+Docker marks a container *unhealthy* when its `HEALTHCHECK` keeps
+failing, but does nothing about it (a restart policy only acts when the
+container exits). A container's page has an **Autoheal** panel
+(`action.power` to change it): with it on,
+debcontrol restarts the container when a monitoring sample finds it
+unhealthy
+([`app/services/autoheal.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/autoheal.py)).
+
+- **At most N restarts an hour** (1-10, 3 by default), and at least 3
+  minutes between two, so a container that keeps failing isn't restarted
+  in a loop. Once the limit is reached debcontrol **gives up** until the
+  hour has passed, and says so - on the page, in the audit log and in a
+  notification.
+- Only a running container that is unhealthy right now; *starting*
+  (still in its start period) is left alone. For a container without a
+  health check the panel says there is nothing to act on, and how to add
+  one.
+- debcontrol's own containers are never restarted this way.
+- The restart is the same job as the *Restart* button. Each restart or
+  giving up is audited as `machine.docker.container.autoheal` (actor
+  *autoheal (automatic)*, `result` `restarted` or `gave_up`) and fires
+  the `docker.container.autoheal` event; changing the setting is
+  `machine.docker.container.autoheal_settings`.
+
+Off by default for every container.
+
 ### Links to a container's web interface
 
 The **Ports / links** column (and *Web* on a container's page) turns
@@ -182,6 +221,32 @@ Labels are written by whoever controls the machine, so debcontrol only
 accepts `http`/`https` URLs without a user name or password and checks
 host names part by part; links open with `rel="noopener noreferrer"`,
 and debcontrol's server never fetches them.
+
+### Endpoint checks for container web links
+
+With **Settings → Checks & retention → Endpoint checks for container web
+links** on (off by default), every link above of a running container
+gets an HTTP [endpoint check](Checks-and-Status-Page), kept in step with
+each monitoring sample
+([`app/services/docker_endpoint_checks.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/docker_endpoint_checks.py)):
+
+- a link that appears gets a check (every 5 minutes); one that
+  disappears - the container stopped or was removed, or no longer offers
+  it - loses its check, history included;
+- `debcontrol.check=false` on a container leaves it out;
+  `debcontrol.check-path=/health` checks that path instead of the link's;
+- the checks carry an *auto* badge on the Checks page. You may change one
+  (interval, expected text, notifications) - only whether it exists
+  follows the container. Turning the setting off removes them all;
+- at most 40 per machine.
+
+Each check runs **from the container's machine** (*Run from*, see
+[Running a check from a managed machine](Checks-and-Status-Page#running-a-check-from-a-managed-machine)),
+never from the debcontrol server: the addresses come from labels anyone
+with access to that machine can write, so the server doesn't send
+requests to them. HTTPS on a published port (usually a self-signed
+certificate) is checked without certificate verification, a host name
+behind a proxy with it.
 
 **Image links.** Next to a newer image version: *Registry* (the image's
 page on Docker Hub, GHCR or Quay) and, from the image's own
@@ -409,6 +474,36 @@ prune commands as a job and reports the space reclaimed
 
 A volume or image a container uses is never removed - that is Docker's
 own rule. A **scheduled** clean-up never removes named volumes.
+
+## The Docker host check
+
+**Docker → Host** (`/machines/{id}/docker/host`, `machine.view`) shows
+how the Docker Engine is set up - version, storage driver, logging
+driver and its `max-size`, cgroup version, containers, live restore,
+whether `/etc/docker/daemon.json` exists - and what in it commonly
+causes trouble, warnings first
+([`app/services/docker_host_check.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/docker_host_check.py)):
+
+| Finding | Level | What it means |
+|---|---|---|
+| Logs without rotation | warn | the `json-file` driver (Docker's default) without `max-size`, per container and for the daemon's default - the logs grow until the disk is full |
+| Big log files | warn | container log files over 100 MB (only when the account can read them, i.e. root) |
+| Docker Engine update | warn | a newer `docker-ce` / `docker.io` / `moby-engine` package waits (from the machine's last package check) |
+| Privileged containers | warn | `--privileged` |
+| Deprecated storage driver | warn | `devicemapper`, `aufs`, `overlay`, `vfs` |
+| Invalid `daemon.json` | warn | the daemon won't start after its next restart |
+| No memory limit | info | running containers without one |
+| Docker socket mounted | info | root on the host for whoever controls the container |
+| Host network or PID namespace | info | `--network host` / `--pid host` |
+| Live restore off | info | containers stop while the daemon restarts or is upgraded (not reported under Swarm) |
+| Docker warnings | info | what `docker info` itself warns about |
+
+Each finding says how to fix it. The check is read with every *Check
+image updates* (also *Check now* on the page) by one read-only SSH
+command
+([`app/ssh/docker_host.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/ssh/docker_host.py))
+and stored on the machine (`Machine.docker_host_check`); the Containers
+page links to it when it found warnings.
 
 ## Volumes and networks
 
@@ -967,7 +1062,7 @@ that didn't match.
 
 ## Scheduled tasks
 
-Seven actions on [Scheduling](Scheduling-and-Power#docker-actions), each
+Eight actions on [Scheduling](Scheduling-and-Power#docker-actions), each
 for a machine, a group or all machines (`scheduling.manage`); machines
 without a confirmed host key or without Docker access are skipped:
 
@@ -985,10 +1080,15 @@ without a confirmed host key or without Docker access are skipped:
   retention.
 - **Docker backup: test restore** (`docker_backup_verify`, 0.126.0+) - a
   test restore of every backup marked *Run on schedule*.
+- **Start / stop / restart Docker containers** (`docker_power`,
+  0.132.0+) - the named containers or Compose projects (stacks), for
+  example `test-web, test-db`; names a machine doesn't have are skipped.
+  Needs `action.power` on top of `scheduling.manage`. debcontrol's own
+  containers can only be started.
 
 ## Notifications
 
-Ten events ([Notifications](Notifications#events)) and three condition
+Eleven events ([Notifications](Notifications#events)) and three condition
 fields:
 
 | Event | Fires when | Placeholders |
@@ -1003,6 +1103,7 @@ fields:
 | `docker.container.restart_loop` | a container exited 3 or more times since the previous monitoring sample | `{containers}`, `{details}` |
 | `docker.container.oom` | the kernel killed a process in a container for running out of memory | `{containers}`, `{details}` |
 | `docker.container.unhealthy` | a container's health check turned unhealthy | `{containers}`, `{details}` |
+| `docker.container.autoheal` | [autoheal](#autoheal) restarted a container, or gave up for this hour | `{containers}`, `{details}`: e.g. `api: restarted (1 of 3 this hour)` |
 
 The four container events come from `docker events` read with every
 monitoring sample, from where the previous sample stopped by the
@@ -1028,11 +1129,11 @@ the same on the web pages and in the REST API
 
 | Permission | On the Docker tab |
 |---|---|
-| `machine.view` | every page: containers, charts, images and scans, volumes, networks, stacks, backups and their snapshots, jobs |
-| `action.power` | start / stop / restart a container (one or the selected ones, also across the fleet); start / stop / restart / down a Compose project |
+| `machine.view` | every page: containers, charts, images and scans, volumes, networks, stacks, backups and their snapshots, the host check, jobs |
+| `action.power` | start / stop / restart a container (one or the selected ones, also across the fleet); start / stop / restart / down a Compose project; a container's autoheal setting; the scheduled *Start / stop / restart Docker containers* (with `scheduling.manage`) |
 | `action.updates` | remove the selected (stopped) containers, update and roll back containers (also selected across the fleet), change a container's memory / CPU limits and restart policy, pull / tag / remove an image, auto-update, update-policy and vulnerability-gate settings, accepting a container vulnerability (Security → Container vulnerabilities; not for an account limited to some machine groups), image scans, clean-up, deploy a stack, roll a stack back to a kept version (with `action.terminal`), up / pull & recreate a Compose project, *Check Git now*, *Check drift*, back up now, check and prune backups, test restore, cancelling the jobs these start |
 | `action.terminal` | the container shell, the file browser, a stack's compose file, `.env` and directory (create, edit, delete a stack), Git sources, deploy keys and the webhook, *Check changes* and its output, a kept version's compose file, viewing and editing a project's compose files, backup settings (including the commands around a backup), their export and import, and restores; the file browser's folder upload and download; adopting a Compose project, making a stack from a `docker run` container, taking a stack's files over from the machine; Docker → Registries and Docker → Variables (an account limited to some groups: only its groups' and machines' entries) |
-| `machine.manage` | *Check image updates* (as before) |
+| `machine.manage` | *Check image updates* (as before), which also refreshes the host check |
 | `scheduling.manage` | the scheduled Docker tasks |
 
 `action.terminal` is the line for anything that decides *what* runs or
@@ -1077,6 +1178,11 @@ host path into a container, and a restore overwrites data.
 - **Typed confirmations**: removing unused named volumes and restoring a
   backup need the machine's name; deleting a stack with its volumes needs
   the stack's name. A wrong name is audited as a refusal.
+- **Endpoint checks from labels** run from the container's own machine,
+  never from the debcontrol server, so a label can't make the server
+  request an address of its choosing.
+- **Autoheal** only restarts (never recreates or removes), is capped per
+  hour and skips debcontrol's own containers.
 - Every action is CSRF-protected and audited (below).
 
 ## Audit log
@@ -1086,6 +1192,8 @@ host path into a container, and a restore overwrites data.
 | `machine.container.start` / `.stop` / `.restart` / `.remove` | a container started, stopped, restarted, removed (one entry per container, also for the selected ones; refused for debcontrol's own) |
 | `machine.container.shell.open` / `.close` | a shell inside a container |
 | `machine.container.resources` | a container's memory / CPU limits or restart policy changed (or refused for debcontrol's own) |
+| `machine.docker.container.autoheal` | autoheal restarted an unhealthy container (`result: restarted`) or gave up for this hour (`gave_up`, outcome failure) |
+| `machine.docker.container.autoheal_settings` | a container's autoheal switched on or off, or its limit changed |
 | `machine.docker.image.pull` / `.tag` / `.remove` | an image pull started, an image tagged or removed |
 | `machine.docker.check_images` | *Check image updates* |
 | `machine.docker.container.update` | an update started (or refused for debcontrol's own container) |
@@ -1137,6 +1245,16 @@ The full list is on [REST API](REST-API#docker).
 - `POST .../containers/{name}/resources` (0.130.0+) `{memory, cpus,
   restart_policy, max_retries}` (each optional; memory as `512m` or
   bytes) answers what changed; 409 for debcontrol's own container.
+- Autoheal (0.132.0+): `PUT .../containers/{name}/autoheal` `{enabled,
+  max_per_hour}` (`action.power`; 1-10); the container list carries
+  `autoheal` (bool), a container's `GET` an `autoheal` object (`enabled`,
+  `max_per_hour`, `restarts_last_hour`, `gave_up_at`).
+- `GET .../docker/host` (0.132.0+) answers `{"host_check": ...}` - the
+  stored check (`at`, `ok`, `error`, `facts`, `findings`), `null` before
+  the first one.
+- Endpoint checks from labels (0.132.0+): the setting is
+  `docker_endpoint_checks` in `PATCH /api/v1/settings`; such checks carry
+  `auto_key` in `/api/v1/checks`.
 - Registries and variables (0.131.0+): `GET|POST /api/v1/docker/registries`,
   `GET|PUT|DELETE /api/v1/docker/registries/{id}`,
   `POST /api/v1/docker/registries/{id}/login`; `GET|POST

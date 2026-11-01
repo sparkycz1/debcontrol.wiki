@@ -56,7 +56,7 @@ all machines on a cron expression.
 
 ### Docker actions
 
-Six actions run the [Docker](Docker) tab's jobs, through the same
+Seven actions run the [Docker](Docker) tab's jobs, through the same
 `app.services.docker_actions` functions as its buttons. Machines without
 a confirmed host key or without Docker access are skipped; on each
 machine the jobs run one after another.
@@ -70,6 +70,7 @@ machine the jobs run one after another.
 | **Check Docker backups** (`docker_backup_check`) | — `restic check` of each of them |
 | **Prune Docker backups** (`docker_backup_prune`) ⚠ | — `restic forget --prune` of each of them that has a retention; the rest are skipped |
 | **Docker backup: test restore** (`docker_backup_verify`) | — restores each one's newest snapshot into a temporary volume with `--verify` and removes it (0.126.0+) |
+| **Start / stop / restart Docker containers** (`docker_power`) ⚠ | *Action*: start, stop or restart (default). *What*: containers or Compose projects (stacks). *Names*: comma-separated, up to 50; names a machine doesn't have are skipped. Needs `action.power` too; debcontrol's own containers can only be started (0.132.0+) |
 
 *Update automatically* on a container only means "picked by an *Update
 Docker containers* task with the first scope" — without such a task
