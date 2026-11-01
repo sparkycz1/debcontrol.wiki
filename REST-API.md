@@ -217,8 +217,14 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/docker/vulnerabilities/{vuln_id}` | Fleet vulnerability (where it is, its acceptances) |
 | `GET` `POST` | `/api/v1/docker/vulnerability-acceptances` | Acceptances · Accept (`{vuln_id, image, reason, days}`) |
 | `DELETE` | `/api/v1/docker/vulnerability-acceptances/{acceptance_id}` | Revoke |
+| `GET` `POST` | `/api/v1/docker/registries` | Registry logins · Add one (`{server, username, password, description, scope}`) |
+| `GET` `PUT` `DELETE` | `/api/v1/docker/registries/{registry_id}` | Registry login · Change (password omitted keeps it) · Remove |
+| `POST` | `/api/v1/docker/registries/{registry_id}/login` | Log every machine in scope in again |
+| `GET` `POST` | `/api/v1/docker/variables` | Shared variables · Add one (`{name, value, secret, description, scope}`) |
+| `GET` `PUT` `DELETE` | `/api/v1/docker/variables/{variable_id}` | Shared variable · Change (value omitted keeps it) · Remove |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/bulk` | Docker containers bulk (start / stop / restart / remove the selected) |
 | `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}` | Docker container |
+| `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}/compose` | A `docker run` container as a compose file and `.env` (to create a stack that takes it over) |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/resources` | Docker container resources (memory, CPUs, restart policy via `docker update`) |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/rollback` | Docker container rollback |
 | `PUT` | `/api/v1/machines/{machine_id}/docker/containers/{name}/settings` | Docker container settings |
@@ -237,12 +243,15 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/{machine_id}/docker/networks/{name}` | Docker network |
 | `GET` | `/api/v1/machines/{machine_id}/docker/projects` | Docker projects |
 | `GET` `PUT` | `/api/v1/machines/{machine_id}/docker/projects/{project}/compose` | Docker project compose · Docker project compose save |
+| `POST` | `/api/v1/machines/{machine_id}/docker/projects/{project}/adopt` | Adopt a Compose project as a stack |
 | `POST` | `/api/v1/machines/{machine_id}/docker/projects/{project}/{action}` | Docker project action |
 | `POST` | `/api/v1/machines/{machine_id}/docker/prune` | Docker prune |
 | `GET` `POST` | `/api/v1/machines/{machine_id}/docker/stacks` | Docker stacks · Docker stack create |
 | `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}` | Docker stack · Docker stack save · Docker stack delete |
 | `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/deploy` | Docker stack deploy |
 | `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/check` | Docker stack check |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/drift` | Docker stack drift check |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/import` | Take a stack's files over from the machine |
 | `GET` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/versions` | Docker stack versions |
 | `GET` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/versions/{version_id}` | Docker stack version |
 | `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/versions/{version_id}/rollback` | Docker stack rollback |

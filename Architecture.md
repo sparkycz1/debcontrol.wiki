@@ -168,7 +168,9 @@ container being replaced may be one debcontrol's own host needs.
   `encrypt_secret`ed, never shown back, and reach git/restic through a
   mode-600 env file; a stack's webhook token is stored only as its
   SHA-256 and `/hooks/docker/<token>` can do nothing but deploy that
-  stack from its configured source. On debcontrol's own host, updates,
+  stack from its configured source. Registry passwords reach
+  `docker login` on SSH standard input only; shared variables reach only
+  the stacks that pick them, through the `.env` debcontrol writes. On debcontrol's own host, updates,
   rollbacks, stack deployments, Compose actions other than *start* and
   restores that touch debcontrol's own Compose project are refused.
 
