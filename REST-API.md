@@ -150,7 +150,7 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/compare` | Compare machines |
 | `GET` | `/api/v1/machines/config/export` | Export machine config |
 | `POST` | `/api/v1/machines/config/import` | Import machine config |
-| `GET` | `/api/v1/machines/package-search` | Package search |
+| `GET` | `/api/v1/machines/package-search` | Package search (machine packages, and `images`: packages inside scanned Docker images) |
 | `GET` | `/api/v1/machines/pending` | List pending machines |
 | `POST` | `/api/v1/machines/pending/{pending_id}/dismiss` | Dismiss pending machine |
 | `GET` | `/api/v1/machines/security-updates` | Security updates |
@@ -237,6 +237,7 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/docker/images/scan` | Docker images scan |
 | `POST` | `/api/v1/machines/{machine_id}/docker/images/tag` | Docker image tag |
 | `GET` | `/api/v1/machines/{machine_id}/docker/images/{image_id}` | Docker image (details and layers) |
+| `GET` | `/api/v1/machines/{machine_id}/docker/images/{image_id}/sbom` | The image's packages as CycloneDX 1.6 JSON |
 | `GET` | `/api/v1/machines/{machine_id}/docker/images/{image_id}/vulnerabilities` | Docker image vulnerabilities |
 | `GET` | `/api/v1/machines/{machine_id}/docker/jobs` | Docker jobs |
 | `GET` | `/api/v1/machines/{machine_id}/docker/jobs/{job_id}` | Docker job |
@@ -253,6 +254,7 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/deploy` | Docker stack deploy |
 | `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/check` | Docker stack check |
 | `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/drift` | Docker stack drift check |
+| `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/transfer` | Move or clone the stack to another machine, with its data (a job on the target) |
 | `POST` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/import` | Take a stack's files over from the machine |
 | `GET` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/versions` | Docker stack versions |
 | `GET` | `/api/v1/machines/{machine_id}/docker/stacks/{stack_id}/versions/{version_id}` | Docker stack version |

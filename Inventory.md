@@ -92,7 +92,8 @@ link on its Overview; `machine.manage` to edit the list).
 - **Packages**: one `MachinePackage` row per package (dpkg, flatpak,
   snap), replaced as a whole on each refresh and after every update run.
   **Security → Package search** (`/security/packages`) finds a package
-  across the fleet (up to 500 rows).
+  across the fleet (up to 500 rows), and inside the machines' scanned
+  Docker images ([Docker](Docker#packages-inside-an-image-sbom)).
 - **systemd services**: one `MachineService` row per unit, on the same
   cadence, shown on the Monitoring tab (running and failed by default)
   and at `GET /api/v1/machines/{id}/services`. Running units also carry

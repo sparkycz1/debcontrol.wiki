@@ -48,6 +48,13 @@
 - **Start, stop or restart on a schedule** (0.132.0+): named containers
   or stacks, for example a test environment only during working hours
   ([below](#scheduled-tasks)).
+- **Packages inside images (SBOM)** (0.133.0+): every scan keeps the
+  image's package list - download it as CycloneDX, or find which images
+  on which machines carry a package
+  ([below](#packages-inside-an-image-sbom)).
+- **Move or clone a stack to another machine** (0.133.0+), with its
+  volumes and files, streamed through debcontrol
+  ([below](#moving-or-cloning-a-stack-to-another-machine)).
 
 ![A machine's Docker tab: containers, their images, vulnerabilities and status](images/docker.png)
 
@@ -428,6 +435,28 @@ The totals over the images the machine's containers use are kept on the
 machine (`Machine.docker_vulnerabilities`) and feed the notification
 conditions `docker.critical_vulnerabilities` and
 `docker.high_vulnerabilities`.
+
+### Packages inside an image (SBOM)
+
+Every scan also keeps the image's packages: Trivy lists each package it
+finds (`--list-all-pkgs`) - system packages and language libraries -
+with its version, type (`debian`, `alpine`, `python-pkg`, `gobinary`,
+`node-pkg`, ...) and package URL, at most 10,000 per image
+([`app/services/docker_sbom.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/docker_sbom.py)).
+They are replaced with each scan Trivy answered; images scanned before
+0.133.0 get theirs with their next scan.
+
+- **An image's page** shows how many packages of which type, and
+  **Download CycloneDX** (`machine.view`) gives them as a CycloneDX 1.6
+  JSON file for tools that take an SBOM.
+- **Security → Package search** (`/security/packages`) also lists the
+  packages inside the machines' scanned images (*In Docker images*:
+  machine, image, package, version, type; the source filter *Docker
+  images* shows only those) - which images carry `openssl 3.0.x`, also
+  for a vulnerability without a CVE yet. Images are matched by the
+  **start** of the package name (at least 2 characters, case-insensitive,
+  up to 500 rows), through an index, so the search stays fast with
+  millions of rows; scoped to the machines the account can see.
 
 ### Across the fleet, and accepting a vulnerability
 
@@ -865,6 +894,48 @@ written in debcontrol - **Take the machine's files over**
 stored, without the shared variables debcontrol appended (they stay
 shared). Nothing is deployed. Audited as `machine.docker.stack.import`.
 
+### Moving or cloning a stack to another machine
+
+A stack's page has **Move or clone to another machine** (`action.terminal`
+and `action.updates`; the target must be visible to the account, have a
+confirmed host key and Docker access)
+([`app/services/docker_transfer.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/docker_transfer.py)).
+It adds the stack to the target - same compose file or Git source,
+`.env`, deploy key and settings; no webhook (make a new one) and no
+history - and starts a **Stack move / clone** job there:
+
+1. It reads the stack on the source: the named volumes Compose created
+   for the project and the host paths its containers bind-mount.
+2. It refuses before changing anything when the target already has a
+   volume of one of those names, or the stack's directory there holds
+   other files.
+3. It **stops the source** (only when its data is copied, or for a move).
+4. It copies the data **through debcontrol**: `tar` in a busybox
+   container on the source writes to SSH, debcontrol hands each chunk to
+   `tar` in a busybox container on the target. No storage both machines
+   can reach and no SSH key between them is needed; ownership,
+   permissions and timestamps are kept. The job's output lists what was
+   copied and how much; the job can be cancelled while it copies.
+5. **Clone**: the source is started again (both run afterwards - mind
+   published ports and host names). **Move**: the source is taken
+   *down* (`docker compose down`, so a `restart: always` container doesn't
+   come back with a reboot); its stack, volumes and files stay until you
+   delete them there, after checking the copy. A failed copy always
+   starts the source again.
+6. It queues an ordinary deploy on the target.
+
+What is copied: named volumes of the project with the `local` driver
+and no options (a volume on NFS or a bind-type volume lives elsewhere),
+and bind-mounted paths inside the stack's directory (`./data`,
+`./nginx.conf`); a Git stack's `repo/` comes from the repository. Other
+host paths (`/srv/media`) and skipped volumes are listed in the job's
+output, never copied. Without *Copy its data* only the stack is set up.
+debcontrol's own stack is refused. If debcontrol restarts during a copy,
+the job ends as failed and is not repeated on its own.
+
+Audited as `machine.docker.stack.transfer` on the source machine
+(`target`, `mode`, `data`).
+
 ## Private registries
 
 **Docker → Registries** (0.131.0+, `action.terminal`, table
@@ -1132,6 +1203,7 @@ the same on the web pages and in the REST API
 | `machine.view` | every page: containers, charts, images and scans, volumes, networks, stacks, backups and their snapshots, the host check, jobs |
 | `action.power` | start / stop / restart a container (one or the selected ones, also across the fleet); start / stop / restart / down a Compose project; a container's autoheal setting; the scheduled *Start / stop / restart Docker containers* (with `scheduling.manage`) |
 | `action.updates` | remove the selected (stopped) containers, update and roll back containers (also selected across the fleet), change a container's memory / CPU limits and restart policy, pull / tag / remove an image, auto-update, update-policy and vulnerability-gate settings, accepting a container vulnerability (Security → Container vulnerabilities; not for an account limited to some machine groups), image scans, clean-up, deploy a stack, roll a stack back to a kept version (with `action.terminal`), up / pull & recreate a Compose project, *Check Git now*, *Check drift*, back up now, check and prune backups, test restore, cancelling the jobs these start |
+| `action.terminal` + `action.updates` | moving or cloning a stack to another machine (and cancelling that job) |
 | `action.terminal` | the container shell, the file browser, a stack's compose file, `.env` and directory (create, edit, delete a stack), Git sources, deploy keys and the webhook, *Check changes* and its output, a kept version's compose file, viewing and editing a project's compose files, backup settings (including the commands around a backup), their export and import, and restores; the file browser's folder upload and download; adopting a Compose project, making a stack from a `docker run` container, taking a stack's files over from the machine; Docker → Registries and Docker → Variables (an account limited to some groups: only its groups' and machines' entries) |
 | `machine.manage` | *Check image updates* (as before), which also refreshes the host check |
 | `scheduling.manage` | the scheduled Docker tasks |
@@ -1183,6 +1255,11 @@ host path into a container, and a restore overwrites data.
   request an address of its choosing.
 - **Autoheal** only restarts (never recreates or removes), is capped per
   hour and skips debcontrol's own containers.
+- **Moving a stack** (0.133.0+) streams the data through debcontrol, so
+  no machine gets a key to another. The names and paths taken from the
+  source are validated and quoted before they reach a command on either
+  machine, and the copy is unpacked inside a throwaway container that
+  only sees the target volume or the stack's directory.
 - Every action is CSRF-protected and audited (below).
 
 ## Audit log
@@ -1217,6 +1294,7 @@ host path into a container, and a restore overwrites data.
 | `machine.docker.file.download` / `.write` / `.mkdir` / `.delete` | the file browser (a folder download carries `archive`, a refused save `conflict`, a multi-file upload `files` and the first 50 names) |
 | `machine.docker.project.adopt` | a Compose project adopted as a stack (or refused, with `reason`) |
 | `machine.docker.stack.import` | a stack's files taken over from the machine |
+| `machine.docker.stack.transfer` | a stack's move or clone to another machine started (or refused for debcontrol's own) |
 | `docker.registry.create` / `.edit` / `.login` / `.delete` | a registry login added, changed, logged in again everywhere, removed |
 | `docker.variable.create` / `.edit` / `.delete` | a shared variable added, changed, removed |
 | `machine.docker.job.cancel` | a job cancelled (`was`: `cancelled` for a waiting one, `requested` for a running one) |
@@ -1263,6 +1341,16 @@ The full list is on [REST API](REST-API#docker).
   value omitted on `PUT` is kept and never returned (a secret's `value`
   is `null`). Registry answers carry `logins` per machine and
   `machines_queued`.
+- SBOM (0.133.0+): `GET .../images/{image_id}/sbom` returns CycloneDX
+  1.6 JSON (404 before the first scan); `GET .../images/{image_id}` adds
+  `packages` (count per type). `GET /api/v1/machines/package-search`
+  adds `images` and `images_truncated`; `pkg_source=docker` returns only
+  those.
+- Move / clone (0.133.0+): `POST .../stacks/{id}/transfer`
+  `{target_machine_id, mode: copy|move, data}` (`action.terminal` +
+  `action.updates`) answers 202 with the job (on the target), `stack_id`
+  and `machine_id`; 404 for a target the token can't use, 409 when the
+  target already has a stack of that name or a job of the stack runs.
 - Taking over (0.131.0+): `POST .../projects/{project}/adopt` (201, the
   stack; 422 with the reasons as i18n keys), `GET
   .../containers/{name}/compose` (`compose`, `env`, `warnings`,
