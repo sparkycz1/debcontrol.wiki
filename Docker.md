@@ -24,8 +24,42 @@
   retention, restore a snapshot.
 - Everything long runs as a **job** on the machine and keeps going if
   debcontrol restarts; the Jobs page shows its live output.
+- **Docker** in the header (`/docker`) lists **every container of every
+  machine** in one table, with filters and the same bulk actions
+  ([below](#every-container-of-the-fleet)).
 
 ![A machine's Docker tab: containers, their images, vulnerabilities and status](images/docker.png)
+
+## Every container of the fleet
+
+**Docker → Containers** (`/docker/containers`, `machine.view`) is one
+table of every container on every machine the account can see, read from
+each machine's last monitoring sample - nothing is asked over SSH, so it
+opens at once even for a large fleet. The header shows the **Docker**
+entry once some machine has reported Docker. Its second tab links to
+[Security → Container vulnerabilities](#across-the-fleet-and-accepting-a-vulnerability).
+
+- **Columns**: machine (and its group), container (with its stack and
+  auto-update badge), ports / links, image (with *newer image* when one
+  exists), vulnerability counts of the stored scan, status. Every column
+  but ports sorts with a click on its heading; sorted by machine, a
+  machine's name repeats muted.
+- **Filters** (a plain GET form, so a filtered view can be bookmarked):
+  text (machine, container, image, stack, ports, group), machine group,
+  *critical* or *critical or high* vulnerabilities, *newer image
+  available*, and the state tiles (*Running*, *Unhealthy*, ...). A click
+  on a stack name shows only that stack's containers. The tiles count the
+  rows matching the other filters.
+- **100 rows per page.** For very large fleets the list stops at 20,000
+  containers and says so.
+- **Several containers at once**: tick rows on any machines and *Start* /
+  *Restart* / *Stop* (`action.power`), *Update selected* or *Scan
+  images* (`action.updates`). The action runs machine by machine through
+  exactly the code of each machine's own bulk buttons (same checks,
+  debcontrol's own containers left out, one audit entry per container).
+  *Remove* stays on a machine's own page. A machine whose host key isn't
+  confirmed has no checkboxes.
+- Only machines whose Docker was readable at the last sample are listed.
 
 ## Containers
 
@@ -84,6 +118,29 @@ everything but *Start* even when asked for over the API (audited as a
 refusal). Start/stop/restart/remove wait for docker's answer and report
 it, like a single container's buttons; each container gets its own audit
 entry (`machine.container.start` / `.stop` / `.restart` / `.remove`).
+
+### Resource limits
+
+A container's page has a **Resources** panel: its memory limit and CPU
+limit (cores), with what it used at the last monitoring sample.
+*Change limits* (`action.updates`) changes them on the running container
+with `docker update`
+([`app/ssh/docker_resources.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/ssh/docker_resources.py)),
+without a restart:
+
+- **Memory** like `512m`, `1.5g`, `2 GiB` (at least 6 MiB). The
+  memory+swap limit is set to twice the memory, the default
+  `docker run --memory` gives, so lowering memory below an earlier swap
+  limit works. Docker can't remove a memory limit in place: recreate the
+  container for that.
+- **CPU** as cores (`0.5`, `2`); `0` removes the CPU limit.
+- **Restart policy** (`no`, `on-failure`, `always`, `unless-stopped`) and,
+  for `on-failure`, the number of retries.
+
+An empty field keeps its value. For a Compose service the compose file's
+values come back the next time the stack is recreated (the page says
+so). debcontrol's own containers are refused (audited as a refusal).
+Audited as `machine.container.resources` with the new values.
 
 ### Links to a container's web interface
 
@@ -263,6 +320,34 @@ are dropped. **Vulnerabilities** of an image
 (`/machines/{id}/docker/images/{image_id}/vulnerabilities`) lists them
 with package, installed and fixed version and a link, filterable by
 severity and searchable by id or package.
+
+### One image: details, layers, pull, tag, remove
+
+A click on an image in the list opens its page
+(`/machines/{id}/docker/images/{image_id}`, `machine.view`), read live
+from the machine
+([`app/ssh/docker_images.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/ssh/docker_images.py)):
+tags, digests, created, size, platform, entrypoint, command, user,
+working directory, exposed ports, the containers using it, labels, and
+its **layers** (`docker history`, oldest first, each build step with its
+size). The image's environment variables are never read: they can carry
+secrets baked into an image.
+
+With `action.updates`:
+
+- **Pull** - on the Images page, any reference (`nginx:1.27`,
+  `ghcr.io/owner/app@sha256:...`); on an image's page, *Pull ... again*
+  per tag gets the newest image for that tag. A pull runs as a job (*Pull
+  image*, cancellable) whose result has the pulled image id; running
+  containers keep their image until they are updated.
+- **Tag** - `docker tag` under a new name (`registry.example.com/app:1.2.3`).
+- **Remove** - `docker image rm`, never forced: removing a tag keeps the
+  image while another tag points to it, and Docker refuses an image a
+  container uses (its answer is shown). The list offers *Remove* only for
+  images no container uses.
+
+Audited as `machine.docker.image.pull`, `.tag` and `.remove` (a failed
+remove or tag as a failure, with Docker's answer).
 
 The totals over the images the machine's containers use are kept on the
 machine (`Machine.docker_vulnerabilities`) and feed the notification
@@ -787,8 +872,8 @@ the same on the web pages and in the REST API
 | Permission | On the Docker tab |
 |---|---|
 | `machine.view` | every page: containers, charts, images and scans, volumes, networks, stacks, backups and their snapshots, jobs |
-| `action.power` | start / stop / restart a container (one or the selected ones); start / stop / restart / down a Compose project |
-| `action.updates` | remove the selected (stopped) containers, update and roll back containers, auto-update, update-policy and vulnerability-gate settings, accepting a container vulnerability (Security → Container vulnerabilities; not for an account limited to some machine groups), image scans, clean-up, deploy a stack, roll a stack back to a kept version (with `action.terminal`), up / pull & recreate a Compose project, *Check Git now*, back up now, check and prune backups, test restore, cancelling the jobs these start |
+| `action.power` | start / stop / restart a container (one or the selected ones, also across the fleet); start / stop / restart / down a Compose project |
+| `action.updates` | remove the selected (stopped) containers, update and roll back containers (also selected across the fleet), change a container's memory / CPU limits and restart policy, pull / tag / remove an image, auto-update, update-policy and vulnerability-gate settings, accepting a container vulnerability (Security → Container vulnerabilities; not for an account limited to some machine groups), image scans, clean-up, deploy a stack, roll a stack back to a kept version (with `action.terminal`), up / pull & recreate a Compose project, *Check Git now*, back up now, check and prune backups, test restore, cancelling the jobs these start |
 | `action.terminal` | the container shell, the file browser, a stack's compose file, `.env` and directory (create, edit, delete a stack), Git sources, deploy keys and the webhook, *Check changes* and its output, a kept version's compose file, viewing and editing a project's compose files, backup settings (including the commands around a backup), their export and import, and restores; the file browser's folder upload and download |
 | `machine.manage` | *Check image updates* (as before) |
 | `scheduling.manage` | the scheduled Docker tasks |
@@ -838,6 +923,8 @@ host path into a container, and a restore overwrites data.
 |---|---|
 | `machine.container.start` / `.stop` / `.restart` / `.remove` | a container started, stopped, restarted, removed (one entry per container, also for the selected ones; refused for debcontrol's own) |
 | `machine.container.shell.open` / `.close` | a shell inside a container |
+| `machine.container.resources` | a container's memory / CPU limits or restart policy changed (or refused for debcontrol's own) |
+| `machine.docker.image.pull` / `.tag` / `.remove` | an image pull started, an image tagged or removed |
 | `machine.docker.check_images` | *Check image updates* |
 | `machine.docker.container.update` | an update started (or refused for debcontrol's own container) |
 | `machine.docker.container.rollback` | a rollback started (or refused) |
@@ -871,6 +958,19 @@ in the audit log.
 mirrors the tab with the same permissions, service calls and audit codes.
 The full list is on [REST API](REST-API#docker).
 
+- Fleet (0.130.0+): `GET /api/v1/docker/containers` takes the page's
+  filters (`q`, `state`, `group`, `update`, `vulns`, `stack`, `sort`,
+  `desc`, `page`) and answers the rows with a `key`
+  (`<machine id>/<container>`); `POST /api/v1/docker/containers/bulk`
+  `{action: start|stop|restart|update|scan, containers: [key, ...]}`
+  answers `done`, per-machine `errors` and the `scan_jobs` started.
+- Images (0.130.0+): `GET .../images/{image_id}` (details and layers),
+  `POST .../images/pull` `{ref}` (202, a job), `POST .../images/tag`
+  `{image, tag}`, `POST .../images/remove` `{image}` (502 with Docker's
+  answer when it refuses).
+- `POST .../containers/{name}/resources` (0.130.0+) `{memory, cpus,
+  restart_policy, max_retries}` (each optional; memory as `512m` or
+  bytes) answers what changed; 409 for debcontrol's own container.
 - Long operations answer **202** with `{"job": {...}}`; follow it with
   `GET .../docker/jobs/{job_id}` (which includes the output). **409**
   when the same job is already waiting or running, or the target is

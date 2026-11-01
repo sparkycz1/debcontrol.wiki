@@ -71,7 +71,7 @@ only for the two streaming features, the terminal and live log follow.
   the Python base image are pinned to exact versions and bumped
   deliberately — see [Installation](Installation#updating).
 - Vendored front-end libraries: htmx 2.0.11, xterm.js 6.0.0 (+ fit 0.11.0,
-  webgl 0.19.0), Swagger UI 5.34.0.
+  webgl 0.19.0), Swagger UI 5.34.1.
 
 ### Front end: server-rendered + htmx
 

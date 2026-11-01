@@ -211,17 +211,24 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/snapshots` | Docker backup snapshots |
 | `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/{what}` | Docker backup job |
 | `POST` | `/api/v1/machines/{machine_id}/docker/check-images` | Check image updates |
+| `GET` | `/api/v1/docker/containers` | Every container of the visible fleet (filters `q`, `state`, `group`, `update`, `vulns`, `stack`, `sort`, `desc`, `page`) |
+| `POST` | `/api/v1/docker/containers/bulk` | Start / stop / restart / update / scan containers on several machines (`{action, containers: ["<machine id>/<name>"]}`) |
 | `GET` | `/api/v1/docker/vulnerabilities` | Fleet vulnerabilities (critical and high, across the visible machines; `?q=`) |
 | `GET` | `/api/v1/docker/vulnerabilities/{vuln_id}` | Fleet vulnerability (where it is, its acceptances) |
 | `GET` `POST` | `/api/v1/docker/vulnerability-acceptances` | Acceptances · Accept (`{vuln_id, image, reason, days}`) |
 | `DELETE` | `/api/v1/docker/vulnerability-acceptances/{acceptance_id}` | Revoke |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/bulk` | Docker containers bulk (start / stop / restart / remove the selected) |
 | `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}` | Docker container |
+| `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/resources` | Docker container resources (memory, CPUs, restart policy via `docker update`) |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/rollback` | Docker container rollback |
 | `PUT` | `/api/v1/machines/{machine_id}/docker/containers/{name}/settings` | Docker container settings |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/update` | Docker container update |
 | `GET` | `/api/v1/machines/{machine_id}/docker/images` | Docker images |
+| `POST` | `/api/v1/machines/{machine_id}/docker/images/pull` | Docker image pull (a job) |
+| `POST` | `/api/v1/machines/{machine_id}/docker/images/remove` | Docker image remove (never forced) |
 | `POST` | `/api/v1/machines/{machine_id}/docker/images/scan` | Docker images scan |
+| `POST` | `/api/v1/machines/{machine_id}/docker/images/tag` | Docker image tag |
+| `GET` | `/api/v1/machines/{machine_id}/docker/images/{image_id}` | Docker image (details and layers) |
 | `GET` | `/api/v1/machines/{machine_id}/docker/images/{image_id}/vulnerabilities` | Docker image vulnerabilities |
 | `GET` | `/api/v1/machines/{machine_id}/docker/jobs` | Docker jobs |
 | `GET` | `/api/v1/machines/{machine_id}/docker/jobs/{job_id}` | Docker job |
