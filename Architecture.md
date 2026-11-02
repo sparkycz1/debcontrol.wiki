@@ -91,8 +91,11 @@ only for the two streaming features, the terminal and live log follow.
 - Phone widths (≤ 640 px) fold the header into a CSS-only menu, make tab
   rows scroll and hide `.col-optional` table columns.
 - Self-polling fragments swap `innerHTML` into a stable wrapper; the live
-  WebSocket "doorbell" (Machine Management → *Live updates*) triggers
-  them early.
+  WebSocket "doorbell" ([Monitoring → Live updates](Monitoring#live-updates-a-websocket-doorbell))
+  triggers them early; fleet pages swap their `data-live-fleet` blocks.
+- Every page is checked for horizontal overflow at 390, 768 and 1280 px
+  (0.135.0); a scroll box that holds a table is `position: relative`, so
+  an absolutely placed visually-hidden label can't widen the page.
 
 ### Background tasks: Celery and Celery Beat
 

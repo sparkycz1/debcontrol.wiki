@@ -130,6 +130,11 @@ sets dummy config, gives each test an in-memory SQLite session and stubs
   sets what a route waiting on `AsyncResult.get()` receives.
 - `app.state.redis` is a `FakeRedis` for the login rate limiter (it records
   `expire_calls`).
+- No test opens a real SSH connection: an autouse fixture makes
+  `asyncssh.connect` fail at once for anything but loopback (0.135.0+),
+  so a test that forgets to stub SSH fails fast instead of waiting out a
+  connect timeout. `tests/test_ssh_client.py` runs its own loopback
+  server.
 - Test a task through its `async def _name(...)` coroutine, not the Celery
   wrapper (`asyncio.run` can't run inside pytest-asyncio's loop); point
   `app.db.session.AsyncSessionLocal` at the test factory with
@@ -322,6 +327,15 @@ See [Per-user UI language](Authentication-RBAC#per-user-ui-language-i18n).
   `machine_group.py` for models).
 - New CSS uses the `--color-*` variables — the light theme overrides only
   those.
+- **OS logos** come from one cached sprite,
+  `app/web/static/img/os-badges.svg`, built from
+  `app/web/static/img/os/*.svg` by
+  [`app/web/os_logos.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/web/os_logos.py);
+  after adding or changing a logo run `uv run python -m app.web.os_logos`
+  (a test fails while the sprite is stale).
+- A page that lists every machine should send each one in as few bytes
+  as it can: shared artwork goes in a static file (`<use href>`), not
+  inline per row.
 - User-supplied redirect targets go through
   `app.web.redirects.safe_local_path`.
 - **Every round of changes** bumps `APP_VERSION` (`app/core/version.py`)

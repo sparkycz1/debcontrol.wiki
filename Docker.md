@@ -110,6 +110,11 @@ entry once some machine has reported Docker. Its second tab links to
   visible machine whose image has a newer version (from the last image
   check), machine by machine - as if each machine's own *Update all*
   button was pressed.
+- **Live** (0.135.0+): when a Docker job finishes on any machine (an
+  update, a stack deploy, a pull, ...) the table reloads by itself, keeping
+  ticked rows; it waits while a row menu is open. **Docker → Settings**'
+  machines table does the same. See
+  [Monitoring](Monitoring#live-updates-a-websocket-doorbell).
 - Only machines whose Docker was readable at the last sample are listed.
 
 ## Containers
