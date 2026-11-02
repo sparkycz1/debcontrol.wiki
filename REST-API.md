@@ -212,7 +212,12 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/docker/backups/{backup_id}/{what}` | Docker backup job |
 | `POST` | `/api/v1/machines/{machine_id}/docker/check-images` | Check image updates |
 | `GET` | `/api/v1/docker/containers` | Every container of the visible fleet (filters `q`, `state`, `group`, `update`, `vulns`, `stack`, `sort`, `desc`, `page`) |
-| `POST` | `/api/v1/docker/containers/bulk` | Start / stop / restart / update / scan containers on several machines (`{action, containers: ["<machine id>/<name>"]}`) |
+| `POST` | `/api/v1/docker/containers/bulk` | Start / stop / restart / pause / unpause / update / scan / remove / autoheal_on / autoheal_off containers on several machines (`{action, containers: ["<machine id>/<name>"]}`) |
+| `POST` | `/api/v1/docker/containers/update-all` | Update every visible container with a newer image (`{ok, queued, errors}`) |
+| `GET` `PUT` | `/api/v1/docker/settings` | Docker → Settings: managed `daemon.json` keys, machine groups, defaults for new containers · Replace them |
+| `GET` | `/api/v1/docker/settings/machines` | Each machine in scope: differences, restart waiting |
+| `POST` | `/api/v1/docker/settings/apply` | Write the `daemon.json` keys on every machine in scope (jobs; no restart) |
+| `POST` | `/api/v1/docker/settings/restart` | Restart Docker where a written `daemon.json` waits (not on debcontrol's own machine) |
 | `GET` | `/api/v1/docker/vulnerabilities` | Fleet vulnerabilities (critical and high, across the visible machines; `?q=`) |
 | `GET` | `/api/v1/docker/vulnerabilities/{vuln_id}` | Fleet vulnerability (where it is, its acceptances) |
 | `GET` `POST` | `/api/v1/docker/vulnerability-acceptances` | Acceptances · Accept (`{vuln_id, image, reason, days}`) |
@@ -222,7 +227,7 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/docker/registries/{registry_id}/login` | Log every machine in scope in again |
 | `GET` `POST` | `/api/v1/docker/variables` | Shared variables · Add one (`{name, value, secret, description, scope}`) |
 | `GET` `PUT` `DELETE` | `/api/v1/docker/variables/{variable_id}` | Shared variable · Change (value omitted keeps it) · Remove |
-| `POST` | `/api/v1/machines/{machine_id}/docker/containers/bulk` | Docker containers bulk (start / stop / restart / remove the selected) |
+| `POST` | `/api/v1/machines/{machine_id}/docker/containers/bulk` | Docker containers bulk (start / stop / restart / pause / unpause / remove / update / scan / autoheal on or off the selected) |
 | `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}` | Docker container |
 | `GET` | `/api/v1/machines/{machine_id}/docker/containers/{name}/compose` | A `docker run` container as a compose file and `.env` (to create a stack that takes it over) |
 | `PUT` | `/api/v1/machines/{machine_id}/docker/containers/{name}/autoheal` | Docker container autoheal (`{enabled, max_per_hour}`, `action.power`) |
@@ -230,7 +235,9 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/rollback` | Docker container rollback |
 | `PUT` | `/api/v1/machines/{machine_id}/docker/containers/{name}/settings` | Docker container settings |
 | `POST` | `/api/v1/machines/{machine_id}/docker/containers/{name}/update` | Docker container update |
-| `GET` | `/api/v1/machines/{machine_id}/docker/host` | Docker host check (engine setup and findings) |
+| `GET` | `/api/v1/machines/{machine_id}/docker/host` | Docker host check (engine setup and findings) and where it stands against Docker → Settings |
+| `POST` | `/api/v1/machines/{machine_id}/docker/daemon/apply` | Write Docker → Settings into this machine's `daemon.json` (a job) |
+| `POST` | `/api/v1/machines/{machine_id}/docker/daemon/restart` | Restart Docker so it reads `daemon.json` (a job; 409 on debcontrol's own machine) |
 | `GET` | `/api/v1/machines/{machine_id}/docker/images` | Docker images |
 | `POST` | `/api/v1/machines/{machine_id}/docker/images/pull` | Docker image pull (a job) |
 | `POST` | `/api/v1/machines/{machine_id}/docker/images/remove` | Docker image remove (never forced) |
