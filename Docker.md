@@ -24,9 +24,13 @@
   retention, restore a snapshot.
 - Everything long runs as a **job** on the machine and keeps going if
   debcontrol restarts; the Jobs page shows its live output.
-- **Docker** in the header (`/docker`) lists **every container of every
-  machine** in one table, with filters and the same bulk actions
-  ([below](#every-container-of-the-fleet)).
+- **Docker** in the header (`/docker`) has **the same tabs as a machine's
+  Docker tab, for every machine at once** - Containers, Stacks, Images,
+  Volumes, Networks, Backups, Hosts and Jobs - with filters and the same
+  actions ([below](#every-container-of-the-fleet),
+  [the other tabs](#the-other-fleet-tabs-stacks-images-volumes-networks-backups-hosts-jobs),
+  0.136.0+). What only makes sense for one machine (a container's charts,
+  shell and files, its host check details) stays on that machine's tab.
 - **Private registries** (Docker → Registries, 0.131.0+): log the whole
   fleet, a machine group or one machine in to GHCR, GitLab, Harbor or
   your own registry ([below](#private-registries)).
@@ -116,6 +120,56 @@ entry once some machine has reported Docker. Its second tab links to
   machines table does the same. See
   [Monitoring](Monitoring#live-updates-a-websocket-doorbell).
 - Only machines whose Docker was readable at the last sample are listed.
+
+## The other fleet tabs (stacks, images, volumes, networks, backups, hosts, jobs)
+
+Since 0.136.0 Docker in the header mirrors a machine's Docker tab: next
+to **Containers** come **Stacks**, **Images**, **Volumes**, **Networks**,
+**Backups**, **Hosts** and **Jobs** (`/docker/<tab>`, `machine.view`),
+then the fleet-only Registries, Variables, Container vulnerabilities and
+Settings
+([`docker_fleet_pages.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/web/routes/docker_fleet_pages.py),
+[`docker_fleet_lists.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/docker_fleet_lists.py)).
+Each is one table of every machine the account can see, with a text
+filter, a machine-group filter and a *Show* filter, 100 rows per page.
+
+| Tab | Rows | *Show* | Actions (row ⋯ menu and ticked rows) |
+|---|---|---|---|
+| **Stacks** | every Compose project - deployed by debcontrol or started by hand - with its running / total containers, state, drift and last deploy | running, stopped, deployed by debcontrol | *Start*, *Restart*, *Stop*, *Down* (`action.power`); *Pull & recreate*, *Up* (`action.updates`) |
+| **Images** | every image with size, age, in use / unused and *newer version available* | unused, untagged, newer version | *Pull*, *Scan*, *Remove* (`action.updates`) |
+| **Volumes** | every volume with its driver, stack, the containers using it and size | unused, anonymous | - (files: on the machine's own page) |
+| **Networks** | every network with driver, scope and attached containers | not built-in, unused | - |
+| **Backups** | every restic backup with what it saves and its last backup, check and test restore | last run failed, not on schedule | *Back up now*, *Check repository*, *Test restore*, *Prune* (`action.updates`) |
+| **Hosts** | every machine's Docker Engine: version, drivers, containers, the host check's warnings and whether it matches Docker → Settings | with warnings, differs from Settings, waiting for a restart | *Check now* (`machine.manage`), *Write daemon.json* (`settings.manage` + `action.terminal`), *Restart Docker* (`action.power`; never on the machine running debcontrol) |
+| **Jobs** | the newest 500 Docker jobs of every machine | waiting or running, failed | - (cancel on the job's page) |
+
+- **One code path.** Every action runs machine by machine through exactly
+  the code of the machine's own button
+  ([`docker_ops.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/web/routes/docker_ops.py),
+  [`docker_fleet_actions.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/web/routes/docker_fleet_actions.py)):
+  the same permission, refusals (debcontrol's own stack, a job already
+  queued) and audit entries. Rows of machines the account can't see, and
+  machines without a confirmed host key, are skipped. At most 200 rows
+  per request. A single row goes straight to its job's page.
+- **Clean up on every machine** (Images, Volumes and Networks;
+  `action.updates`): stopped containers, untagged or all unused images,
+  unused networks, build cache and unused anonymous volumes, one prune
+  job per listed machine (the group filter applies). **Unused named
+  volumes are never removed across machines** - they hold data; do that
+  on one machine's Images page with its name typed.
+- **Nothing is asked over SSH when a tab opens.** Stacks come from the
+  containers' last monitoring sample plus the stacks debcontrol manages;
+  images, volumes, networks and Compose projects from what was **last
+  read and stored on the machine** (`Machine.docker_inventory`, trimmed
+  and capped at 500 of each). That copy is refreshed whenever they are
+  read anyway - opening a machine's own Docker pages, every image update
+  check (hourly and *Check now*) - and by **Refresh** on the fleet tab,
+  which queues one read-only task per machine not read in the last
+  minute. The page says how old the oldest list is, and reloads by
+  itself when a read changes something (live updates, as on Containers).
+- **Hosts** replaces writing and restarting machine by machine:
+  *Docker → Settings* still has *Write to machines* / *Restart Docker
+  where waiting* for all of them, and points here for some.
 
 ## Containers
 
@@ -625,7 +679,11 @@ restart is waiting:
   Containers without live restore stop for a moment and start again per
   their restart policy. **The machine debcontrol runs on is never
   restarted this way** - restart Docker there yourself
-  (`sudo systemctl restart docker`) when convenient.
+  (`sudo systemctl restart docker`) when convenient. It shows *Restart
+  by hand* until then; since 0.136.0 the host check reads when `dockerd`
+  last started, so the next check (hourly, or *Check now* on its Host
+  page) notices a restart done by hand and clears *Restart needed* -
+  on any machine, not only that one.
 
 **Defaults for new containers.** *Automatic updates* (off, or patch /
 minor / any), *Vulnerability gate* and *Autoheal for containers with a
@@ -1428,6 +1486,19 @@ The full list is on [REST API](REST-API#docker).
   `scan_jobs` started; `POST /api/v1/docker/containers/update-all`
   (0.134.0+, `action.updates`) answers `{ok, queued, errors}`. A
   machine's own `POST .../containers/bulk` takes the same actions.
+- The other fleet tabs (0.136.0+,
+  [`api_v1_docker_fleet_lists.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/web/routes/api_v1_docker_fleet_lists.py)):
+  `GET /api/v1/docker/{stacks|images|volumes|networks|backups|hosts|jobs}`
+  (`q`, `group`, `show`, `page`) answer the rows - each with `key`
+  (`<machine id>/<item_id>`), `machine_id`, `machine_name`, `group`,
+  `item_id`, `own` and the row's fields - plus `total`, `pages`,
+  `machines`, `truncated`, `oldest_read` and `never_read`;
+  `POST /api/v1/docker/{stacks|images|backups|hosts}/bulk`
+  `{action, items: [key, ...]}` (the actions in the table above, same
+  permissions) answers `{ok, done, skipped, errors, jobs}`;
+  `POST /api/v1/docker/prune` `{containers, images, all_images, networks,
+  volumes, build_cache, group}` (`action.updates`, never named volumes)
+  and `POST /api/v1/docker/refresh` `{group}` (`{queued, machines}`).
 - Docker → Settings (0.134.0+,
   [`api_v1_docker_settings.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/web/routes/api_v1_docker_settings.py)):
   `GET|PUT /api/v1/docker/settings` (`{daemon: {log_driver, log_max_size,

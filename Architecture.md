@@ -176,6 +176,16 @@ container being replaced may be one debcontrol's own host needs.
   the stacks that pick them, through the `.env` debcontrol writes. On debcontrol's own host, updates,
   rollbacks, stack deployments, Compose actions other than *start* and
   restores that touch debcontrol's own Compose project are refused.
+- **Fleet Docker tabs read stored copies, never SSH inline** (0.136.0+).
+  Docker in the header mirrors a machine's Docker tab for every machine;
+  its images / volumes / networks / Compose projects come from
+  `Machine.docker_inventory`, a trimmed copy saved whenever a machine's
+  Docker is read anyway (its own pages, the image-update sweep) or by
+  *Refresh* (one Celery task per machine, never awaited inline). A fleet
+  action is split by machine and run through the very function the
+  machine's own button calls (`app/web/routes/docker_ops.py`), so the
+  permission, refusal and audit trail can't drift between the two; the
+  REST API (`api_v1_docker_fleet_lists.py`) calls the same functions.
 
 ### TimescaleDB
 

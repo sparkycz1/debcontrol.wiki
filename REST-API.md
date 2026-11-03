@@ -214,6 +214,10 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/docker/containers` | Every container of the visible fleet (filters `q`, `state`, `group`, `update`, `vulns`, `stack`, `sort`, `desc`, `page`) |
 | `POST` | `/api/v1/docker/containers/bulk` | Start / stop / restart / pause / unpause / update / scan / remove / autoheal_on / autoheal_off containers on several machines (`{action, containers: ["<machine id>/<name>"]}`) |
 | `POST` | `/api/v1/docker/containers/update-all` | Update every visible container with a newer image (`{ok, queued, errors}`) |
+| `GET` | `/api/v1/docker/{stacks,images,volumes,networks,backups,hosts,jobs}` | The other fleet Docker tabs (filters `q`, `group`, `show`, `page`; rows with `key` = `<machine id>/<item_id>`) |
+| `POST` | `/api/v1/docker/{stacks,images,backups,hosts}/bulk` | One action on rows of several machines (`{action, items: [key]}`; same permissions as each machine's button) |
+| `POST` | `/api/v1/docker/prune` | Clean up on every visible machine (or one `group`), never unused named volumes (`action.updates`) |
+| `POST` | `/api/v1/docker/refresh` | Read images, volumes, networks and Compose projects again on every visible machine, in the background (`{queued, machines}`) |
 | `GET` `PUT` | `/api/v1/docker/settings` | Docker → Settings: managed `daemon.json` keys, machine groups, defaults for new containers · Replace them |
 | `GET` | `/api/v1/docker/settings/machines` | Each machine in scope: differences, restart waiting |
 | `POST` | `/api/v1/docker/settings/apply` | Write the `daemon.json` keys on every machine in scope (jobs; no restart) |
