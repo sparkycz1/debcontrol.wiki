@@ -73,6 +73,7 @@ while a secret still looks like a placeholder.
 | `DEBCONTROL_DB_IMPORT_FORCE` | `1` for one start: move the data although the old database was not shut down cleanly ([switching](#switching-between-postgresql-and-timescaledb)). |
 | `REDIS_PASSWORD` / `_HOST` / `_PORT` / `_DB` | Redis (default `redis:6379/0`). `REDIS_URL` overrides everything. |
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `CELERY_WORKER_CONCURRENCY` | Capacity — see [Host Requirements](Host-Requirements). |
+| `CELERY_WORKER_MIN_CONCURRENCY`, `CELERY_WORKER_MAX_TASKS_PER_CHILD`, `CELERY_WORKER_MAX_MEMORY_PER_CHILD_MB` | Worker memory (2 / 200 / 400) — see [Host Requirements](Host-Requirements#worker-memory). |
 | `INFORM_TOKEN` | Shared bearer token for `POST /api/inform` (self-registration). |
 | `TZ` | Container clocks, the time zone the UI shows and the default for new scheduled tasks. Data is stored in UTC. |
 | `DEFAULT_LANGUAGE` | UI language for accounts that haven't chosen one (`en`, `cs`, …). |
@@ -314,7 +315,7 @@ Safe to re-run. By hand: `git pull && docker compose up -d --build`, then
 > needed.
 
 Images are pinned to exact versions (`postgres:18.6`,
-`timescale/timescaledb:2.31.0-pg18`, `redis:8.10.3`, `caddy:2.11.7`), so
+`timescale/timescaledb:2.31.0-pg18`, `redis:8.10.3`, `caddy:2.11.8`), so
 an update never bumps them silently.
 
 `./scripts/stop.sh` / `./scripts/start.sh` stop and start the stack

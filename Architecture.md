@@ -30,9 +30,9 @@
 | Background work | [Celery](https://docs.celeryq.dev/) + Beat | see [below](#background-tasks-celery-and-celery-beat) |
 | SSH | [AsyncSSH](https://asyncssh.readthedocs.io/) | strict host-key pinning |
 | Auth | argon2-cffi, ldap3, Authlib, pyotp + qrcode, py_webauthn | |
-| Outbound HTTP | [httpx2](https://github.com/pydantic/httpx2) | notifications, endpoint checks, GeoIP, OIDC (via Authlib); TLS verified against the system trust store. Plain httpx remains only for the OpenRouter and Gemini SDKs |
+| Outbound HTTP | [httpx2](https://github.com/pydantic/httpx2) | notifications, endpoint checks, GeoIP, OIDC (via Authlib); TLS verified against the system trust store. Plain httpx remains only for the OpenRouter SDK |
 | Cron | croniter | |
-| Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.7 | automatic HTTPS, Compose profile `caddy` |
+| Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.8 | automatic HTTPS, Compose profile `caddy` |
 | Packaging | [uv](https://docs.astral.sh/uv/) | `uv.lock` committed |
 | Deployment | Docker multi-stage build + Compose | |
 
@@ -61,13 +61,23 @@ only for the two streaming features, the terminal and live log follow.
 ### Dependency version notes
 
 - `pyproject.toml` has lower bounds; exact versions come from `uv.lock`.
-- **redis-py** has no upper pin — `kombu[redis]` sets the real ceiling.
-  The client version is independent of the Redis *server* version.
+- **redis-py** has no upper pin — `kombu[redis]` sets the real ceiling
+  (`<9` since kombu 5.7). The floor is 8.0.1: 8.x has its own type hints,
+  and 8.0.1 fixed `PubSub.listen()` against the new 5 s default socket
+  timeout. The client version is independent of the Redis *server* version.
+- **Celery 5.7** pins `python-dateutil==2.9.0.post0`, so the lock stays on
+  that release although dateutil 4 exists.
+- **google-genai 3** builds on httpx2 and defaults to the Gemini `v1` API,
+  which lacks the `*-latest` model aliases; `GeminiClient` pins `v1beta`
+  so a model picked before the upgrade keeps working.
+- **AI SDKs are imported lazily** (`app/core/lazy_import.py`): the four
+  SDKs cost ~110 MB per process and every worker child reaches
+  `app/ai/providers.py`, so each is loaded on first use only.
 - **Python 3.15**: every dependency ships a 3.15 wheel except **PyYAML**
   (6.0.3 has none yet), which the image builds from source as pure Python
   (no libyaml speed-up; the app only reads and writes small YAML files),
   and **Atheris**, so the fuzz workflow alone still runs on Python 3.14.
-- Stateful images (`postgres:18.6`, `timescale/timescaledb:2.31.0-pg18`, `redis:8.10.3`, `caddy:2.11.7`) and
+- Stateful images (`postgres:18.6`, `timescale/timescaledb:2.31.0-pg18`, `redis:8.10.3`, `caddy:2.11.8`) and
   the Python base image are pinned to exact versions and bumped
   deliberately — see [Installation](Installation#updating).
 - Vendored front-end libraries: htmx 2.0.11, xterm.js 6.0.0 (+ fit 0.11.0,
@@ -133,6 +143,29 @@ inherited engine is abandoned, never `dispose()`d. Consequently, **task
 code always opens sessions as `db_session.AsyncSessionLocal()` through the
 module**, never via `from app.db.session import AsyncSessionLocal`. This
 never shows up in tests (single-process SQLite).
+
+#### Worker memory: few children, shared pages, recycling
+
+Each worker child is a full copy of the app, so the worker's memory is
+mostly *number of children × size of one*. Four things keep both small
+(since 0.137.0; a 6-machine install went from ~2.3 GB to a few hundred MB):
+
+- **Autoscale.** The worker runs `--autoscale=CELERY_WORKER_CONCURRENCY,CELERY_WORKER_MIN_CONCURRENCY`
+  (10, 2): it forks up to 10 children while jobs wait and stops idle ones
+  again, so a quiet worker holds 2.
+- **Shared pages.** Just before forking a child the parent runs
+  `gc.collect(); gc.freeze()` (`worker_before_create_process`), so the
+  collector never writes into the imported app and those pages stay
+  shared copy-on-write between all children.
+- **Lazy AI SDKs.** See *Dependency version notes* above: a child that
+  never calls an AI provider never loads one.
+- **Recycling.** A child is replaced after `CELERY_WORKER_MAX_TASKS_PER_CHILD`
+  (200) jobs, or after a job leaves it above
+  `CELERY_WORKER_MAX_MEMORY_PER_CHILD_MB` (400) — checked after the job,
+  so nothing is cut short. The image also sets `MALLOC_ARENA_MAX=2`, so
+  glibc doesn't keep a malloc arena per short-lived helper thread.
+
+Sizing: see [Host Requirements](Host-Requirements#worker-memory).
 
 #### Docker jobs: detached on the machine
 

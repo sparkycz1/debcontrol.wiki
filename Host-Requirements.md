@@ -59,6 +59,10 @@ docker compose up -d --scale worker=3
 
 Never scale `beat` beyond one.
 
+`CELERY_WORKER_CONCURRENCY` is the *maximum*: the worker grows to it only
+while jobs wait and shrinks to `CELERY_WORKER_MIN_CONCURRENCY` (default 2)
+when quiet — see [Worker memory](#worker-memory).
+
 **3. Database connections.** Postgres `max_connections` (default 100) must
 exceed
 
@@ -72,6 +76,26 @@ With the default web pool and one worker that is 30 + 10 + a few, well
 under 100. `POSTGRES_MAX_CONNECTIONS` in `.env` raises the limit of the
 bundled database (see the table below); each connection costs a few MB
 of RAM, so raise it with the need, not "just in case".
+
+## Worker memory
+
+Each worker child process costs roughly 100–150 MB resident, much of it
+shared with its siblings (see [Architecture](Architecture#worker-memory-few-children-shared-pages-recycling)
+for why). Expect about **250–400 MB** for an idle worker and up to
+**~1 GB** while all 10 children are busy. The knobs, all in `.env`
+(`docker compose up -d` applies them):
+
+| Variable | Default | What it does |
+|---|---|---|
+| `CELERY_WORKER_CONCURRENCY` | 10 | Most jobs at once (children). Raise for a big fleet (math above). |
+| `CELERY_WORKER_MIN_CONCURRENCY` | 2 | Children kept while idle. Set equal to the maximum for a fixed pool (no start-up delay for a burst, more idle RAM). |
+| `CELERY_WORKER_MAX_TASKS_PER_CHILD` | 200 | Replace a child after this many jobs. `0` = never. |
+| `CELERY_WORKER_MAX_MEMORY_PER_CHILD_MB` | 400 | Replace a child once a job leaves it above this. `0` = never. |
+
+On a small host lower `CELERY_WORKER_CONCURRENCY` to 4–6 (a fleet of a
+few dozen machines rarely has more jobs at once); with the AI assistant
+in heavy use keep the memory limit at 400 or above, since a child that
+loaded an AI SDK is ~110 MB bigger.
 
 ## Database tuning
 
