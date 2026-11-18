@@ -25,14 +25,14 @@
 |---|---|---|
 | Language | Python 3.15.2 | |
 | Web | FastAPI + Jinja2 + [htmx](https://htmx.org) 2 | server-rendered, no SPA, everything vendored |
-| Database | PostgreSQL 18.6, or TimescaleDB 2.31.0 on it, or your own PostgreSQL | asyncpg + SQLAlchemy 2.1 async, Alembic; picked with Compose profiles ([Installation](Installation#-what-runs-compose-profiles)) |
+| Database | PostgreSQL 18.7, or TimescaleDB 2.32.0 on it, or your own PostgreSQL | asyncpg + SQLAlchemy 2.1 async, Alembic; picked with Compose profiles ([Installation](Installation#-what-runs-compose-profiles)) |
 | Broker / cache | Redis 8.10.3 | Celery broker **and** result backend, login rate limiter, Dashboard cache |
 | Background work | [Celery](https://docs.celeryq.dev/) + Beat | see [below](#background-tasks-celery-and-celery-beat) |
 | SSH | [AsyncSSH](https://asyncssh.readthedocs.io/) | strict host-key pinning |
 | Auth | argon2-cffi, ldap3, Authlib, pyotp + qrcode, py_webauthn | |
 | Outbound HTTP | [httpx2](https://github.com/pydantic/httpx2) | notifications, endpoint checks, GeoIP, OIDC (via Authlib); TLS verified against the system trust store. Plain httpx remains only for the OpenRouter SDK |
-| Cron | croniter | |
-| Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.8 | automatic HTTPS, Compose profile `caddy` |
+| Cron | croniter 7 | |
+| Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.9 | automatic HTTPS, Compose profile `caddy` |
 | Packaging | [uv](https://docs.astral.sh/uv/) | `uv.lock` committed |
 | Deployment | Docker multi-stage build + Compose | |
 
@@ -70,6 +70,14 @@ only for the two streaming features, the terminal and live log follow.
 - **google-genai 3** builds on httpx2 and defaults to the Gemini `v1` API,
   which lacks the `*-latest` model aliases; `GeminiClient` pins `v1beta`
   so a model picked before the upgrade keeps working.
+- **croniter 7** (0.137.1) fixed a few cron bugs that change what some
+  valid expressions mean. The one that can touch a debcontrol schedule: a
+  field that starts at its maximum followed by `/` (`59/15` in minutes,
+  `23/6` in hours, `6/1` in day-of-week) now means just that one value,
+  not the whole field — write `*/15`, `*/6` or `*` for "every". Day-of-month
+  `0` and non-ASCII digits or spaces are now rejected. A stored expression
+  that no longer has any future run disables its task (logged) instead of
+  stopping the scheduler.
 - **AI SDKs are imported lazily** (`app/core/lazy_import.py`): the four
   SDKs cost ~110 MB per process and every worker child reaches
   `app/ai/providers.py`, so each is loaded on first use only.
@@ -77,11 +85,11 @@ only for the two streaming features, the terminal and live log follow.
   (6.0.3 has none yet), which the image builds from source as pure Python
   (no libyaml speed-up; the app only reads and writes small YAML files),
   and **Atheris**, so the fuzz workflow alone still runs on Python 3.14.
-- Stateful images (`postgres:18.6`, `timescale/timescaledb:2.31.0-pg18`, `redis:8.10.3`, `caddy:2.11.8`) and
+- Stateful images (`postgres:18.7`, `timescale/timescaledb:2.32.0-pg18`, `redis:8.10.3`, `caddy:2.11.9`) and
   the Python base image are pinned to exact versions and bumped
   deliberately — see [Installation](Installation#updating).
 - Vendored front-end libraries: htmx 2.0.11, xterm.js 6.0.0 (+ fit 0.11.0,
-  webgl 0.19.0), Swagger UI 5.34.1.
+  webgl 0.19.0), Swagger UI 5.35.0.
 
 ### Front end: server-rendered + htmx
 
