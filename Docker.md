@@ -84,8 +84,22 @@ entry once some machine has reported Docker. Its second tab links to
   auto-update badge), ports / links, image (with *newer image* when one
   exists), vulnerability counts of the stored scan, status, CPU · memory
   (0.134.0+, from the same sample; hidden on half a screen). Every column
-  but ports and CPU · memory sorts with a click on its heading; sorted by
-  machine, a machine's name repeats muted.
+  but ports and CPU · memory sorts with a click on its heading.
+- **Grouped by stack** (0.138.0+): in the default order (by machine) the
+  rows come machine by machine and stack by stack under a heading row -
+  the machine, *stack name* with the stack's state ([how it is
+  read](#a-stacks-state)) and which services are down - each container
+  named by its service (`web`, not `debcontrol-web-1`; the full name is
+  in its tooltip), containers of no stack last. Sorted by any other
+  column the list is flat again, with each container's full name and
+  stack.
+- **Status** is one short word in the UI language - *running* (✓ when
+  its health check passes), *starting*, *unhealthy*, *restarting*,
+  *paused*, *stopped*, *exited (code)* in red for an exit code other than
+  0, *finished* for a one-shot job that is done - with Docker's own text
+  (*Up 38 hours*, *Exited (0) 2 weeks ago*) under it. A finished one-shot
+  row is dimmed; an image known only by its ID shows Docker's short ID;
+  an image that was never scanned shows *-* instead of *not scanned*.
 - **The ⋯ menu** at the end of each row (0.134.0+) offers what fits the
   container's state - *Start* for a stopped one, *Restart* / *Pause* /
   *Stop* for a running one, *Resume* / *Stop* for a paused one, *Update*
@@ -135,7 +149,7 @@ filter, a machine-group filter and a *Show* filter, 100 rows per page.
 
 | Tab | Rows | *Show* | Actions (row ⋯ menu and ticked rows) |
 |---|---|---|---|
-| **Stacks** | every Compose project - deployed by debcontrol or started by hand - with its running / total containers, state, drift and last deploy | running, stopped, deployed by debcontrol | *Start*, *Restart*, *Stop*, *Down* (`action.power`); *Pull & recreate*, *Up* (`action.updates`) |
+| **Stacks** | every Compose project - deployed by debcontrol or started by hand - with its state ([how it is read](#a-stacks-state)), which services are down, its services as state chips (0.138.0+), drift and a failed last deploy | running (incl. partly), stopped (incl. finished), deployed by debcontrol | *Start*, *Restart*, *Stop*, *Down* (`action.power`); *Pull & recreate*, *Up* (`action.updates`) |
 | **Images** | every image with size, age, in use / unused and *newer version available* | unused, untagged, newer version | *Pull*, *Scan*, *Remove* (`action.updates`) |
 | **Volumes** | every volume with its driver, stack, the containers using it and size | unused, anonymous | - (files: on the machine's own page) |
 | **Networks** | every network with driver, scope and attached containers | not built-in, unused | - |
@@ -184,8 +198,14 @@ drag-to-zoom as the Monitoring tab.
 
 - **State tiles** above the table count the containers per state
   (*Running*, *Unhealthy* - a failing health check wins over "running" -,
-  *Restarting*, *Paused*, *Stopped*, *Created*); a click shows only that
-  state, *All* shows everything again.
+  *Restarting*, *Paused*, *Stopped*, *Finished* - a one-shot job that is
+  done, 0.138.0+ -, *Created*); a click shows only that state, *All*
+  shows everything again.
+- **Grouped by stack** (0.138.0+): a heading row per stack with its state
+  and which services are down, each container named by its service,
+  containers of no stack last. Sorting by a column shows the plain list;
+  *Group by stack* next to the filter brings the groups back. Filtering
+  hides a stack's heading when none of its containers is left.
 - **The table remembers** its filter text, the state tile picked and the
   sorted column in your browser, and puts them back on your next visit.
   This works on every table of the Docker tab (images, volumes,
@@ -763,14 +783,43 @@ creates folders and deletes - in a container or in a volume
 
 ## Stacks
 
-The **Stacks** page has two parts: the stacks debcontrol deploys itself,
-and every Compose project found on the machine.
+The **Stacks** page lists every Compose project on the machine (0.138.0+:
+one table, the stacks debcontrol deploys marked *managed*), and below it,
+when there are any, the stacks debcontrol deploys with their source and
+last deployment.
 
 ### Compose projects on the machine
 
 Any Compose project - started by hand, by another tool, or by debcontrol
-- is listed with its containers and the directory and files it was
-started from (read from `docker compose ls` and its containers' labels).
+- is one row: its name (and directory), its state, and its services as
+small chips - a dot coloured by the service's state (green running, grey
+stopped, red exited with an error or unhealthy, amber restarting or
+paused, an empty dashed one for a finished one-shot job), each a link to
+the container. Every action is in the row's **⋯ menu**; read from `docker
+compose ls` and its containers' labels.
+
+#### A stack's state
+
+One word for the whole stack, the same on this page, on Docker →
+Stacks, in the heading rows of the containers lists and in the REST API
+(`summary` / `state`, `running`, `services`, `completed`, `down`):
+
+| State | When |
+|---|---|
+| *running* | every service that should run runs |
+| *partly running* | some do, some don't - the line under it names the ones that are down |
+| *stopped* | none runs |
+| *finished* | the stack holds nothing but one-shot jobs, all done |
+
+A **one-shot job** - a migration, a data import, a backup run: a
+container whose restart policy is `no` or `on-failure` - that exited
+with code 0 is *finished*: it did its job, so it is not counted as a
+stopped service (debcontrol's own `migrate` and `import-from-*` are
+such). The restart policy comes from `docker inspect`, read with the
+machine's inventory (its Docker pages, the hourly image check, *Refresh*
+on a fleet page) and kept as `one_shot` in the stored inventory, since
+the monitoring sample (`docker ps`) has none. A one-shot job that failed
+(any other exit code) counts as down, like any stopped service.
 
 | Action | Permission | What it runs |
 |---|---|---|

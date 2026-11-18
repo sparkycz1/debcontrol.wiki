@@ -168,7 +168,11 @@ The data moves by itself. Easiest:
 
 It stops `web`/`worker`/`beat`, makes sure the old database is at the
 current migration, changes `COMPOSE_PROFILES` (keeping `caddy`), stops the
-old database and starts the stack. By hand works too: stop the stack,
+old database, removes its stopped container (0.138.0+; its volume stays,
+and switching back creates the container again) and starts the stack.
+`upgrade.sh` does the same for a database whose profile was switched off
+by hand, so it no longer shows as a stopped service of the debcontrol
+stack. By hand works too: stop the stack,
 change `postgres` ↔ `timescaledb` in `COMPOSE_PROFILES`, `docker compose
 up -d` (and `docker compose stop db` / `stop timescaledb` if the old one is
 still running — Compose leaves a service of a switched-off profile
