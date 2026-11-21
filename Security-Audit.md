@@ -116,14 +116,14 @@ gets the checks; the audit then succeeds and says that Lynis is missing.
   streamed, so a run cut off by the time limit still brings back how far
   it got, and the error says so ("did not finish within 1200 seconds")
   instead of an empty reason. **On the machine** Lynis logs to
-  `/var/log/debcontrol-lynis.log`, emptied right before each run, so it
-  always holds exactly the last run (`--logfile`; Lynis's own
-  `/var/log/lynis.log` is left alone). The file belongs to the account
+  its usual `/var/log/lynis.log`, emptied right before each run, so it
+  always holds exactly the last run (`--logfile`). The file belongs to the account
   debcontrol connects with, so that account can empty and read it while
   Lynis writes into it as root: onboarding creates it for the scoped
   `debcontrol` account, connected as root the audit creates it. A machine
-  onboarded before 0.139.0 through the scoped account has no such file —
-  re-run onboarding; until then the log is kept by debcontrol only.
+  onboarded before 0.139.0 through the scoped account can't write it (it
+  is still root's) — re-run onboarding; until then the log is kept by
+  debcontrol only.
 - **Background job**: one Celery task per machine
   (`app.tasks.jobs.run_security_audit`), Lynis gets up to 20 minutes. An
   audit still waiting or running blocks a second one on the same machine.
