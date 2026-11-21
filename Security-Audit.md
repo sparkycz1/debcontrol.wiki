@@ -108,6 +108,22 @@ gets the checks; the audit then succeeds and says that Lynis is missing.
   and recommended value), the OS name, firewall software, malware scanner
   and auditd flags, and the vulnerable packages leave the machine; the
   directory is removed afterwards, also on failure.
+- **The run log** (from 0.139.0): every run keeps a log —
+  debcontrol's timeline and outcome, its checks' results, the install
+  step's apt output, Lynis's console output, stderr and the end of
+  Lynis's own log file (at most 1 MB) — downloadable as **Download log**
+  next to the audit (and in *Earlier audits*). Lynis's console output is
+  streamed, so a run cut off by the time limit still brings back how far
+  it got, and the error says so ("did not finish within 1200 seconds")
+  instead of an empty reason. **On the machine** Lynis logs to
+  `/var/log/debcontrol-lynis.log`, emptied right before each run, so it
+  always holds exactly the last run (`--logfile`; Lynis's own
+  `/var/log/lynis.log` is left alone). The file belongs to the account
+  debcontrol connects with, so that account can empty and read it while
+  Lynis writes into it as root: onboarding creates it for the scoped
+  `debcontrol` account, connected as root the audit creates it. A machine
+  onboarded before 0.139.0 through the scoped account has no such file —
+  re-run onboarding; until then the log is kept by debcontrol only.
 - **Background job**: one Celery task per machine
   (`app.tasks.jobs.run_security_audit`), Lynis gets up to 20 minutes. An
   audit still waiting or running blocks a second one on the same machine.
@@ -131,6 +147,8 @@ gets the checks; the audit then succeeds and says that Lynis is missing.
 | See the Security tab and Security -> Audit | `machine.view` (scoped to the account's machine groups) |
 | Start an audit, install Lynis | `action.updates` (it runs a packaged tool as root and may install a package, like an update) |
 | Mark a finding OK, count it again | `action.updates` |
+| Download a run's log | `action.updates` (Lynis's log says more about the machine than the findings) |
+| **Fix with AI** on a finding | `ai.access` (and a model enabled); what the assistant may then run follows your [command mode](AI-Assistant#-command-mode-my-account--ai-assistant) |
 | Schedule it | `scheduling.manage` |
 
 Starting an audit is audited as `machine.security_audit.run` (one machine,
@@ -146,6 +164,7 @@ scheduled action. Marking a finding OK is `machine.security_audit.mark_ok`
 | `GET` | `/api/v1/security-audits` | every visible machine: newest successful audit (`audit`, with `active` counts that leave out findings marked OK) and newest of any outcome (`latest`), without findings |
 | `GET` | `/api/v1/machines/{machine_id}/security-audits` | the kept audits, newest first, with `checks` (`id`, `status`, `value`), `warnings` and `suggestions` (`test`, `text`, `detail`, `solution`), `details`, `facts` and `active` counts; every finding has its `key` |
 | `GET` | `/api/v1/machines/{machine_id}/security-audits/ok` | the findings marked OK |
+| `GET` | `/api/v1/machines/{machine_id}/security-audits/{audit_id}/log` | the run's log as text (`action.updates`); 404 for an audit without one (before 0.139.0, or still running) |
 | `POST` | `/api/v1/machines/{machine_id}/security-audits/ok` | mark one OK: `{"key": "...", "label": "...", "note": "..."}`; 201, 200 when it already was, 400 for an unknown key |
 | `DELETE` | `/api/v1/machines/{machine_id}/security-audits/ok?key=...` | count it again; 204, 404 when it wasn't marked |
 | `POST` | `/api/v1/machines/{machine_id}/security-audits` | start one (Lynis is installed or updated first); a body `{"install_if_missing": ...}` from before 0.118.0 is accepted and ignored; 202 with the pending audit, 409 when an audit is under way or the host key is not confirmed |

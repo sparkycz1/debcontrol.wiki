@@ -7,12 +7,16 @@ powerful and most dangerous feature here; this page is mostly its
 safeguards. **Read it before enabling it.**
 
 > [!IMPORTANT]
-> **Nothing the assistant proposes runs until a human clicks Confirm on a
-> screen showing the literal command and every target machine by name.**
-> That happens in exactly one place —
-> `POST /ai/conversations/{id}/messages/{message_id}/confirm`
-> (`app/web/routes/ai.py`). The task that talks to the model
-> (`app/tasks/ai_jobs.py`) can only *record* a proposal.
+> **By default nothing the assistant proposes runs until a human clicks
+> Confirm on a screen showing the literal command and every target machine
+> by name.** Each account chooses this itself (**My account → AI
+> assistant**, from 0.139.0): *Not allowed*, *Ask me* (the default) or
+> *Allowed* — see [Command mode](#-command-mode-my-account--ai-assistant).
+> Every action starts in exactly one place,
+> [`app/services/ai_actions.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/ai_actions.py)
+> (`start_actions`), with the same checks for a Confirm and for an
+> automatic start. The task that talks to the model
+> (`app/tasks/ai_jobs.py`) only *records* a proposal.
 
 ## In practice
 
@@ -21,7 +25,15 @@ safeguards. **Read it before enabling it.**
 2. Give the people who should use it the `ai.access` permission.
 3. Open **AI** in the header (it appears once a model is enabled) and ask. Read-only questions are answered right away;
    anything that touches a machine shows the exact command and every
-   target, and waits for your **Confirm**.
+   target, and waits for your **Confirm** (unless your command mode says
+   otherwise).
+
+The chat reads like any messenger: the newest message at the bottom and
+kept in view (it follows new messages only while you are at the bottom,
+so scrolling up to read is never interrupted), the message box under it
+(**Enter** sends, **Shift+Enter** is a new line). Answers are rendered as
+Markdown (lists, tables, code blocks; raw HTML is escaped). Each proposed
+command has a **Copy** button.
 
 ## 🔌 Providers
 
@@ -71,33 +83,59 @@ your current role; each proposal runs at most once). Machine-group
 scoping applies to every lookup and again at confirmation — outside your
 scope a machine simply "doesn't exist".
 
-## ✅ What runs automatically
+## 🎚️ Command mode (My account → AI assistant)
+
+Per account, chosen by the account itself (also from the **Commands:**
+picker at the top of a conversation); stored as `users.ai_command_mode`:
+
+| Mode | What happens |
+|---|---|
+| **Not allowed** (`deny`) | The assistant is offered no tool that changes anything, only the lookups. It explains and gives commands for you to run yourself. A mutating call anyway is recorded as `denied`. |
+| **Ask me** (`ask`, default) | Every proposal waits for your **Confirm**. |
+| **Allowed** (`allow`) | A proposed `run_ssh_command` runs straight away. `run_update`, `check_updates`, `reboot` and `shutdown` **still wait for Confirm**. |
+
+Changing it is audited (`ai.command_mode.update`). It's web-only on
+purpose: a stolen API token must not be able to switch on *Allowed*;
+`GET /api/v1/account` reports it read-only (`ai_command_mode`). Your
+role's permissions and machine-group scope apply in every mode. This
+replaces the per-tab "Auto-confirm further commands in this conversation"
+switch of earlier releases.
+
+## ✅ What runs, and when
 
 - **Immediately**: `list_machines`, `list_groups` (database reads only).
-- **Only after Confirm**: everything that touches a machine —
-  `run_ssh_command`, `run_update`, `check_updates`, `reboot`, `shutdown`.
+- **After Confirm** (or at once for `run_ssh_command` in *Allowed*):
+  everything that touches a machine — `run_ssh_command`, `run_update`,
+  `check_updates`, `reboot`, `shutdown`.
 
-The confirmation card shows the exact command, the update strategy, every
-resolved machine by name and any machine skipped for lacking a confirmed
-host key. Names match case-insensitively but exactly (no guessing); more
-than **25 machines** is refused, never truncated.
+A proposal targets one machine, a machine group, or **several machines
+by name** (`target_type: "machines"`, comma-separated names), so "check
+all seven" is one card, not seven. Names match case-insensitively but
+exactly (no guessing); more than **25 machines** is refused, never
+truncated.
 
-**Auto-confirm further commands in this conversation** — offered only
-after you've confirmed one by hand; kept in this browser tab's
-`sessionStorage` for this conversation only (`ai-auto-confirm.js`). It
-still goes through the same confirm route, CSRF and permission checks and
-audit entry — it only skips your pause to read.
+**The card** shows the exact command, the update strategy, every resolved
+machine and any machine skipped for lacking a confirmed host key. With
+several machines each has a checkbox: untick the ones it shouldn't run on.
+A reply with several proposals gets **Confirm all** / **Discard all**
+(each still checked and audited on its own).
 
-After a confirmed `run_ssh_command`, each target runs as its own Celery job
-(a plain exec, not a PTY) and the combined output goes back to the model
-for a summary **with no tools offered**. Other actions are fire-and-forget
+**Running a command** doesn't hold the page: the card switches to
+*running*, a background job (`app.tasks.ai_jobs.execute_ai_actions`) runs
+it on every selected machine at once (8 at a time; a plain exec, not a
+PTY) and the card fills with a **result table per machine** — status, exit
+code and output, problems first. The output then goes back to the model
+for a summary **with no tools offered** (shown in the chat as a folded
+"command output" entry). A run that never finishes (worker restarted) is
+shown as *interrupted* after 20 minutes. Other actions are fire-and-forget
 through `app.services.machine_actions`, exactly like the buttons.
 
 ## 📝 Audit log
 
-Every confirmed action writes `ai.action.<tool>` with the conversation,
-the literal command, strategy and every resolved machine; a refused
-confirmation writes `ai.action.denied`. Conversation create/delete and all
+Every started action writes `ai.action.<tool>` with the conversation,
+the literal command, strategy, every machine it ran on and `automatic`
+(true when *Allowed* started it — the actor then reads "<user> (AI
+assistant, automatic)"); a refused one writes `ai.action.denied`. Conversation create/delete and all
 provider, model and limit changes are audited too. Chat text is not
 copied into the audit log, and API keys never appear anywhere but the
 outbound request.
@@ -112,7 +150,14 @@ your language, with the first available model) from:
 - the **readiness banner**'s missing items;
 - a machine's **History** tab — *Summarize with AI*: up to 120 recent
   events (audited actions only with `audit.view`) plus current state;
-- an **endpoint check** — its state, last error and last 7 days.
+- an **endpoint check** — its state, last error and last 7 days;
+- a **security audit finding** — **Fix with AI** on the machine's
+  Security tab: the finding from the newest audit, Lynis's solution and
+  the setting's current and recommended value, the link to Lynis's control
+  page (`cisofy.com/lynis/controls/<ID>/`), or for a check from vps-audit
+  what it tests and the usual fix; the assistant is asked to check the
+  state read-only first and then propose the fix for that one machine
+  without locking out SSH ([Security Audit](Security-Audit)).
 
 Each is checked against your access server-side.
 

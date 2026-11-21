@@ -183,6 +183,7 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/run-onboarding` | Run onboarding |
 | `GET` `POST` | `/api/v1/machines/{machine_id}/security-audits` | Machine security audits · Run machine security audit |
 | `GET` `POST` `DELETE` | `/api/v1/machines/{machine_id}/security-audits/ok` | Machine security findings ok · Mark security finding ok · Unmark security finding ok |
+| `GET` | `/api/v1/machines/{machine_id}/security-audits/{audit_id}/log` | Machine security audit log |
 | `GET` | `/api/v1/machines/{machine_id}/services` | List machine services |
 | `POST` | `/api/v1/machines/{machine_id}/test-connection` | Test connection |
 | `GET` | `/api/v1/machines/{machine_id}/timeline` | Machine timeline |
