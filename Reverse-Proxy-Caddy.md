@@ -46,10 +46,13 @@ over the internal Docker network.
   you've confirmed HTTPS works, since preload-list submission is hard to undo.
 - Hardened headers (`nosniff`, `no-referrer`, `Server` stripped) and
   conservative request/idle timeouts.
-- **5MB request body cap** — the app has no file-upload endpoint; the
-  largest legitimate body is a pasted runbook, SSH key, or a config/
-  notification-rule JSON/YAML import, all comfortably under that. Rejects
-  an oversized POST at the proxy, before it reaches `web` at all.
+- **26MB request body cap** (5MB before 0.140.0) — the largest
+  legitimate body is the pictures of one AI chat message (at most 25MB
+  together, [AI Assistant](AI-Assistant#in-practice)); everything else (a
+  pasted runbook, SSH key, a config/notification-rule import) is far
+  smaller. Rejects an oversized POST at the proxy, before it reaches `web`
+  at all. Your own reverse proxy needs a limit of at least 26MB for
+  pictures to work.
 
 ### Verifying it worked
 
@@ -91,7 +94,7 @@ your-domain.example.com {
 	}
 
 	request_body {
-		max_size 5MB
+		max_size 26MB
 	}
 
 	header {

@@ -41,6 +41,10 @@ Docker container**, or **a whole Compose stack** (0.126.0+).
 - **Download** (0.126.0+) saves the current view - same source and
   filters, the last 20,000 lines whatever the page shows (at most 5,000)
   - as a `.log` file; audited as `machine.logs.view` with `download`.
+- **The AI assistant** (0.140.0+) can read the journal the same way
+  (`get_service_logs`, needs `action.terminal`, at most 200 lines), audited
+  as `machine.logs.view` with `via: ai_assistant` ([AI
+  Assistant](AI-Assistant#-what-runs-and-when)).
 - **Saved log views** (per account, offered on every machine; they keep
   the level too); REST
   `GET/POST /api/v1/account/saved-log-views`.

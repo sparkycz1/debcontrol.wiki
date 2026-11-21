@@ -35,6 +35,31 @@ so scrolling up to read is never interrupted), the message box under it
 Markdown (lists, tables, code blocks; raw HTML is escaped). Each proposed
 command has a **Copy** button.
 
+From 0.140.0:
+
+- **Pictures**: *Add picture* under the message box (or paste a
+  screenshot into it) attaches up to **5** PNG, JPEG, GIF or WebP pictures
+  of at most **5 MB** each and **25 MB** together (the bundled Caddy
+  accepts request bodies up to 26 MB). A provider may refuse a large
+  picture on its own (Anthropic takes about 3.75 MB per picture); its
+  error then shows in the chat. The type is read from the file's own bytes
+  (an SVG or anything else is refused, whatever its name says); the chat
+  shows a thumbnail, the full picture opens on click and is only ever
+  served to the conversation's owner. The model must support images, and
+  every picture in a conversation is sent again with each reply (the
+  providers keep no state), so pictures cost input tokens on every turn.
+- **Ask AI** on a machine's page (next to its name): type a question and
+  a new conversation starts with that machine's current state as context.
+- **Search** (*Your conversations*): titles and the text of every message,
+  your own conversations only. **Rename** a conversation on its page.
+- **Export (Markdown)**: the whole conversation as a `.md` file —
+  messages, proposed commands, per-machine results and command output;
+  pictures are named, not embedded.
+- **Tokens**: each conversation counts the tokens its model calls used
+  (shown on the page and in the list; counted from 0.140.0, so older
+  conversations start at 0). The [global limits](#-token-limits) are
+  unchanged.
+
 ## 🔌 Providers
 
 Five kinds, each using its official SDK (`app/ai/providers.py`; 15 s to
@@ -71,6 +96,10 @@ needs the same permission as the matching button, for the same user:
 |---|---|---|
 | `list_machines` | `machine.view` | Machines list |
 | `list_groups` | `group.view` | Machine groups |
+| `get_machine_details` | `machine.view` | Machine page (facts) |
+| `get_pending_updates` | `machine.view` | Updates tab |
+| `get_security_audit` | `machine.view` | Security tab |
+| `get_service_logs` | `action.terminal` | Logs tab (journal) |
 | `run_update` | `action.updates` | Run update |
 | `check_updates` | `action.updates` | Check for updates |
 | `reboot` / `shutdown` | `action.power` | Power buttons |
@@ -103,7 +132,19 @@ switch of earlier releases.
 
 ## ✅ What runs, and when
 
-- **Immediately**: `list_machines`, `list_groups` (database reads only).
+- **Immediately**, also with the command mode at *Not allowed*:
+  `list_machines`, `list_groups`, `get_machine_details` (OS, kernel,
+  hardware, uptime, filesystems, failed units, ports, Docker containers),
+  `get_pending_updates` (packages with security ones and their CVEs, the
+  last update run) and `get_security_audit` (the newest audit's index,
+  failed checks, Lynis warnings and suggestions, findings marked OK left
+  out) — database reads only; and `get_service_logs`, the Logs tab's
+  journal read (`journalctl` over SSH, read-only, at most 200 lines, one
+  unit and a minimum priority optional, debcontrol's own logins hidden),
+  audit-logged as `machine.logs.view` with the actor "<user> (AI
+  assistant)" — never the content. Each answers about one machine by its
+  exact name, within your scope, and hands the model at most 12,000
+  characters.
 - **After Confirm** (or at once for `run_ssh_command` in *Allowed*):
   everything that touches a machine — `run_ssh_command`, `run_update`,
   `check_updates`, `reboot`, `shutdown`.
@@ -135,7 +176,8 @@ through `app.services.machine_actions`, exactly like the buttons.
 Every started action writes `ai.action.<tool>` with the conversation,
 the literal command, strategy, every machine it ran on and `automatic`
 (true when *Allowed* started it — the actor then reads "<user> (AI
-assistant, automatic)"); a refused one writes `ai.action.denied`. Conversation create/delete and all
+assistant, automatic)"); a refused one writes `ai.action.denied`. Conversation create, rename
+(`ai.conversation.rename`, from 0.140.0), delete and all
 provider, model and limit changes are audited too. Chat text is not
 copied into the audit log, and API keys never appear anywhere but the
 outbound request.
@@ -151,6 +193,9 @@ your language, with the first available model) from:
 - a machine's **History** tab — *Summarize with AI*: up to 120 recent
   events (audited actions only with `audit.view`) plus current state;
 - an **endpoint check** — its state, last error and last 7 days;
+- a **question about a machine** — **Ask AI** on the machine's page
+  (kind `machine`, the question up to 4,000 characters, plus the machine's
+  current state);
 - a **security audit finding** — **Fix with AI** on the machine's
   Security tab: the finding from the newest audit, Lynis's solution and
   the setting's current and recommended value, the link to Lynis's control
@@ -180,8 +225,8 @@ can be emailed by a notification rule on `fleet_summary.generated`. Kept
   admins. What was *run* is still in the audit log.
 - **No streaming** — a turn runs as a Celery task (possibly several model
   calls); the page polls every ~2 s and shows the whole reply.
-- **No export, search or retention** — a conversation lives until its
-  owner (or their account) is deleted.
+- **No retention** — a conversation (and its pictures) lives until its
+  owner deletes it (or their account is deleted).
 
 ## ⚠️ Prompt injection: the residual risk
 
