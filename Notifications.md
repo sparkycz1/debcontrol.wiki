@@ -253,10 +253,54 @@ A rule's **At most one notification every (minutes)** box
 
 In the YAML/JSON form and the REST API the field is `throttle_minutes`.
 
+## Quiet hours and the daily summary
+
+Each rule can hold back notifications instead of sending them at once
+(**Quiet hours and daily summary** on the rule form). Times are `HH:MM` in
+the instance's time zone (`TZ`, see [Configuration](Configuration)).
+
+- **Quiet hours** (`quiet_hours_start`–`quiet_hours_end`, may cross
+  midnight, e.g. 22:00–07:00): what arrives inside them is held and goes
+  out as **one message** when they end.
+- **Urgent events still go out** at once (`quiet_hours_urgent`, on by
+  default): a machine unreachable, a failing SMART disk, an unhealthy ZFS
+  pool, a lost cluster quorum, an endpoint down, and health turning
+  critical. Turn it off and quiet hours hold everything.
+- **Daily summary** (`digest_time`): every notification that isn't urgent
+  is collected all day and sent once, at that time, as one message.
+  Urgent ones still go out at once. With a summary time, what quiet hours
+  held also waits for the summary.
+- **Fleet status in the summary** (`digest_fleet_status`, the morning fleet
+  summary): the summary starts with the state of the rule's machines (its
+  scope, or all of them): count and [health score](Monitoring#machine-health),
+  OK/warning/critical, unreachable machines, pending security updates,
+  snoozed problems and the five machines needing attention most, each with
+  its worst problem. With it on, the summary goes out every day, even when
+  nothing was collected.
+
+How it works:
+
+- A held notification is a `NotificationHeldItem` row (rule, event,
+  rendered context) and a delivery-history row with status **held**,
+  saying until when.
+- A Beat task (`app.tasks.jobs.send_due_notification_digests`, every
+  minute) sends what is due through the rule's own channel: email to each
+  recipient in their own language, push services and webhooks in the
+  default language. A webhook gets the event `notification.digest`. Each
+  listed notification is one line (`HH:MM  subject`), at most 100, the rest
+  counted. The items are removed once sent; the summary's own delivery is
+  one history row per target (`sent` or `failed`).
+- Throttling applies first: a throttled notification is not held as well.
+
+In the YAML/JSON form and the REST API the fields are
+`quiet_hours_start`, `quiet_hours_end`, `quiet_hours_urgent`,
+`digest_time` and `digest_fleet_status`. Quote the times in YAML
+(`"07:30"`); an unquoted `7:30` is read as a number and refused.
+
 ## Delivery history and testing
 
 Every attempt is a `NotificationLog` row (rule, event, channel, target,
-`sent`/`failed`/`suppressed`/`throttled`, error, test flag). `/notifications/history`
+`sent`/`failed`/`suppressed`/`throttled`/`held`, error, test flag). `/notifications/history`
 shows the latest 200 (`?rule_id=` for one rule). Kept for
 `notification_log_retention_days` (default 90).
 
