@@ -107,8 +107,9 @@ and inline script, which CSP forbids.
 
 `GET /api/v1/metrics` is the fleet's stored state in Prometheus
 text format (`app.services.prometheus_metrics`): per machine
-reachability, pending and security updates, reboot needed, failed units
-and the newest CPU / memory / fullest-disk / load / temperature reading;
+reachability, pending and security updates, reboot needed, failed units,
+[health](Monitoring#machine-health) (`debcontrol_machine_health`: 0 OK, 1
+info, 2 warning, 3 critical) and the newest CPU / memory / fullest-disk / load / temperature reading;
 per endpoint check its last result, latency and certificate expiry.
 Authenticated like every other API route — a bearer token whose account
 has `machine.view`; a read-only token is what a scraper should carry.
@@ -156,6 +157,10 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/security-updates` | Security updates |
 | `GET` `PUT` `DELETE` | `/api/v1/machines/{machine_id}` | Get machine · Update machine · Delete machine |
 | `POST` `DELETE` | `/api/v1/machines/{machine_id}/acknowledge` | Acknowledge machine · Clear machine acknowledgement |
+| `GET` | `/api/v1/health` | Fleet health: score, counts, unhealthy machines, snoozed problems |
+| `GET` | `/api/v1/machines/{machine_id}/health` | Machine health: status, categories, problems, snoozed problems |
+| `POST` | `/api/v1/machines/{machine_id}/health/snoozes` | Snooze a health problem |
+| `DELETE` | `/api/v1/machines/{machine_id}/health/snoozes/{key}` | Clear a snooze |
 | `PUT` | `/api/v1/machines/{machine_id}/asset` | Set machine asset |
 | `POST` | `/api/v1/machines/{machine_id}/check-updates` | Check machine updates |
 | `POST` | `/api/v1/machines/{machine_id}/containers/{container}/{action}` | Container action |

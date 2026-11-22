@@ -1,9 +1,14 @@
 # 📈 Monitoring
 
-*The numbers and their charts: CPU, memory, disks and network over time, bare-metal sensors, S.M.A.R.T. and GPUs, Docker containers and their images, the machine cards on the Dashboard, and how a page refreshes itself when something changes.*
+*Machine health in ten categories with snoozing, the numbers and their charts: CPU, memory, disks and network over time, bare-metal sensors, S.M.A.R.T. and GPUs, Docker containers and their images, the machine cards on the Dashboard, and how a page refreshes itself when something changes.*
 
 ## In practice
 
+- **Health**: every machine gets one verdict (OK, warning, critical) from
+  what debcontrol already reads, split into ten categories. The machine's
+  Overview shows it with each problem, **Health** in the menu shows the
+  whole fleet; a problem you know about can be snoozed. See
+  [Machine health](#machine-health).
 - **A machine's Monitoring tab** has the charts. Pick a time range at the
   top or drag across a chart to zoom into that stretch; hover for values.
 - **Thresholds** come from notification rules: a rule such as "disk above
@@ -100,6 +105,78 @@ updates, reboot and disk-full flags. The border takes the worst reading's
 color (warn 75 %, danger 90 %; temperature 70/85 °C). The tiles above link
 to the Machines list filtered by the same status. Refreshed every 60 s,
 up to 500 machines. REST: `GET /api/v1/fleet`.
+
+## Machine health
+
+`app.services.machine_health` (0.141.0+) turns the readings debcontrol
+already keeps into one status per machine: **OK**, **info** (worth
+knowing, not a problem: pending ordinary updates, an update check that
+failed, Docker it cannot read), **warning** or **critical**. Nothing new
+is run on the machine.
+
+| Category | Problems (severity) |
+|---|---|
+| Connection | not reachable (critical), SSH fails (critical, with the error), host key changed (critical) |
+| CPU | use averaged over the last three samples, hottest sensor temperature (thresholds) |
+| Memory | use (thresholds) |
+| Storage | a filesystem's use, a disk forecast to fill (days, thresholds); Proxmox storage inactive (warning) or full (thresholds) |
+| Disks | S.M.A.R.T. failing (critical), ZFS pool DEGRADED (warning) or worse (critical) |
+| Services | failed systemd unit (warning), Proxmox cluster without quorum (critical), Mail Gateway queue backlog (warning) |
+| Updates | security updates (warning), reboot required (warning), other updates (info), update check failed (info) |
+| Security | the newest security audit has failed checks or warnings, minus the ones marked OK (warning) |
+| Docker | container unhealthy or restarting (warning), critical image vulnerabilities (warning; only high: info), no access (info) |
+| Backups | Proxmox guests in no backup job, last backup failed (within 2 days), a guest's newest backup older than 7 days, Backup Server problems (warning) |
+
+**When it is evaluated**: after every monitoring sample (taken or
+failed), facts refresh, update check and security audit
+(`machine_health.refresh`, stored in `Machine.health` with
+`Machine.health_status`, indexed). Reachability is applied when the
+status is worked out, so a machine that goes down turns critical with the
+next reachability check. Never raises: a failing evaluation never breaks
+the job that called it.
+
+**Thresholds**: Settings → Checks & retention → Machine health (and
+`PATCH /api/v1/settings`, the `health_*` fields): CPU, memory and
+filesystem/storage use warn at 85 % and are critical at 95 %, temperature
+at 80/90 °C, a disk forecast to fill warns within 7 days and is critical
+within 2. Each warning level must come before its critical one. The
+fixed "disk will be full" notification keeps its own 7 days.
+
+**Snoozing** a problem (machine Overview or the Health page, `machine.manage`;
+audited as `machine.health.snooze` / `.snooze.clear`): for 24 hours, 7
+days, or until it is gone (the API takes any number of hours, up to a
+year, and a note). A snoozed problem stays listed apart and no longer
+counts towards the status. It ends when its time passes, when someone
+clears it, when the problem goes away (the next evaluation no longer finds
+it), and it stops hiding the problem if it gets worse than it was when it
+was snoozed (a warning that turns critical shows again). Being
+unreachable can't be snoozed: that's what [acknowledging](Notifications#acknowledging-a-problem)
+the machine is for.
+
+**Notifications**: `machine.health_degraded` when the status gets worse
+(OK → warning, warning → critical, ...) and `machine.health_recovered` when
+it is back to OK ([Notifications](Notifications#events)). Never from
+"not evaluated yet", so upgrading doesn't page anyone; reachability is
+left out (it has its own events), and snoozing never sends one.
+
+**The fleet**: **Health** in the menu (`/health`, `machine.view`, scoped to
+the account's groups) shows the health score, the count per status,
+every machine with a warning or a critical problem with its problems (and
+snooze buttons), and every snoozed problem. The score is 0-100: an OK
+machine counts fully, a warning half, a critical one not at all. The
+Dashboard has a **Fleet health** section (score, counts linking to the
+filtered machine list, the five worst machines, and the score's daily
+trend once there are two days of it, stored in `FleetSnapshot.health_score`).
+The machine list shows a warning/critical badge and filters with
+`?status=unhealthy|warning|critical`.
+
+**API**: `GET /api/v1/health` (the fleet), `GET
+/api/v1/machines/{id}/health` (one machine: status, categories, problems
+with their text in the token owner's language, snoozed ones), `POST
+/api/v1/machines/{id}/health/snoozes` `{"key", "hours", "note"}` and
+`DELETE /api/v1/machines/{id}/health/snoozes/{key}`; each machine in
+`GET /api/v1/machines` has `health_status`. Prometheus:
+`debcontrol_machine_health` (0 OK, 1 info, 2 warning, 3 critical).
 
 ## Docker containers
 

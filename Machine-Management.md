@@ -43,7 +43,8 @@
   deleted when unused (`app.services.machine_tags`). The search box also
   matches tags; `?tag=a&tag=b&tag_mode=and|or` filters by several.
 - **Filters**: status (offline, updates, security, reboot, configuration
-  changed, host key unconfirmed) and group — the same on
+  changed, host key unconfirmed, health warning or critical - see
+  [Machine health](Monitoring#machine-health)) and group — the same on
   `GET /api/v1/machines?status=&group=` (ordered by name; `limit`/`offset`
   page through a large fleet) and the CSV inventory.
 - **Saved views**: per account, only known parameters are stored

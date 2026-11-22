@@ -70,6 +70,8 @@ also `{machine_name}` and `{machine_ip}`.
 | `machine.backup_failed` | a Proxmox VE backup, or a Backup Server job/task, newly failed | `{details}`: one line per failure |
 | `machine.mail_queue_backlog` | a Mail Gateway queue reached 50 deferred/held | `{count}` |
 | `machine.cluster_quorum_lost` | a Proxmox VE cluster lost quorum | `{cluster}`; `{details}`: offline nodes |
+| `machine.health_degraded` | a machine's [health](Monitoring#machine-health) got worse (OK → warning, warning → critical, ...) | `{status}`, `{previous_status}`, `{problem_count}`, `{problems}`: one line per problem |
+| `machine.health_recovered` | a machine's health is back to OK | `{status}`, `{previous_status}` |
 | `fleet_summary.generated` | the AI's scheduled fleet summary is ready | `{details}`: the report |
 | `endpoint.down` | an endpoint check failed twice in a row | `{endpoint_name}`, `{endpoint_target}` |
 | `endpoint.recovered` | it succeeds again after an announced outage | same |
