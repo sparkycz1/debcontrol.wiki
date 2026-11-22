@@ -1,6 +1,6 @@
 # 📈 Monitoring
 
-*Machine health in eleven categories with snoozing, the live cards on a machine's Overview, the top processes, connectivity measured from the machine, the numbers and their charts: CPU, memory, disks and network over time, bare-metal sensors, S.M.A.R.T. and GPUs, Docker containers and their images, the machine cards on the Dashboard, and how a page refreshes itself when something changes.*
+*Machine health in eleven categories with snoozing, the live cards on a machine's Overview, the top processes, connectivity measured from the machine, the numbers and their charts: CPU, memory, disks and network over time, bare-metal sensors, S.M.A.R.T. and GPUs, every disk's own history and failure risk, Docker containers and their images, the machine cards on the Dashboard, and how a page refreshes itself when something changes.*
 
 ## In practice
 
@@ -188,7 +188,7 @@ is run on the machine.
 | CPU | use averaged over the last three samples, hottest sensor temperature (thresholds) |
 | Memory | use (thresholds) |
 | Storage | a filesystem's use, a disk forecast to fill (days, thresholds); Proxmox storage inactive (warning) or full (thresholds) |
-| Disks | S.M.A.R.T. failing (critical), ZFS pool DEGRADED (warning) or worse (critical) |
+| Disks | S.M.A.R.T. failing (critical), ZFS pool DEGRADED (warning) or worse (critical), a disk's own temperature and SSD wear (thresholds), a disk's [failure risk](#disks) elevated (warning) or high (critical) |
 | Services | failed systemd unit (warning), Proxmox cluster without quorum (critical), Mail Gateway queue backlog (warning) |
 | Updates | security updates (warning), reboot required (warning), other updates (info), update check failed (info) |
 | Security | the newest security audit has failed checks or warnings, minus the ones marked OK (warning) |
@@ -207,7 +207,9 @@ the job that called it.
 `PATCH /api/v1/settings`, the `health_*` fields): CPU, memory and
 filesystem/storage use warn at 85 % and are critical at 95 %, temperature
 at 80/90 °C, a disk forecast to fill warns within 7 days and is critical
-within 2. Each warning level must come before its critical one. The
+within 2. A disk's own temperature warns/is critical at 50/60 °C for an HDD,
+60/70 °C for a SATA SSD and 70/80 °C for NVMe; SSD wear at 80/95 % used.
+Each warning level must come before its critical one. The
 fixed "disk will be full" notification keeps its own 7 days.
 
 **Snoozing** a problem (machine Overview or the Health page, `machine.manage`;
@@ -245,6 +247,60 @@ with their text in the token owner's language, snoozed ones), `POST
 `DELETE /api/v1/machines/{id}/health/snoozes/{key}`; each machine in
 `GET /api/v1/machines` has `health_status`. Prometheus:
 `debcontrol_machine_health` (0 OK, 1 info, 2 warning, 3 critical).
+
+## Disks
+
+**Disks** in the menu (`/disks`, `machine.view`, scoped to the account's
+groups; 0.144.0+) follows every physical disk by its **model and serial
+number**, not by `/dev/sdX` or the machine it sits in, so a disk moved to
+another machine keeps its history. It is fed by the S.M.A.R.T. detail read
+with facts (bare metal, `smartctl -a -j`, plus the kernel's `ioerr_cnt`)
+and by `zpool status`; nothing new runs on the machine.
+
+**What is kept** (`app.services.disk_history`, tables `disks`,
+`disk_samples`, `disk_events`):
+
+- **Readings**, at most hourly (straight away when an error counter
+  moves): temperature, power-on hours, wear (NVMe *percentage used*, the
+  ATA life-left attributes 231/233/177/202/169 as 100 − value), data
+  written, and the error counters: reallocated, pending and uncorrectable
+  sectors, CRC errors, NVMe media errors and error log entries, unsafe
+  shutdowns, SCSI grown defects, kernel I/O errors. Old readings go with
+  the monitoring retention.
+- **Events**, kept as long as the disk: first seen, moved (to another
+  machine or device name), missing, back, S.M.A.R.T. failed / passed again,
+  a counter grew, wear or temperature crossed a threshold, ZFS read /
+  write / checksum errors on a pool member, a member's state changed. An
+  event names the machine it happened on, so a disk's page shows its whole
+  life across machines.
+
+**Failure risk**: *low*, *elevated*, *high* or *failing*, with the reasons:
+S.M.A.R.T. failed or a faulted ZFS member (*failing*), media errors
+(reallocated, pending, uncorrectable, NVMe media errors) growing in the
+last 30 days (*high*), other errors growing (*elevated*), and wear past
+its thresholds, with the days left estimated from the wear trend of the
+last 90 days (once it spans 7 days). It is recomputed with every reading.
+
+**Pages**:
+
+- `/disks` — every disk, riskiest first: machine and device, model, kind,
+  temperature, wear, risk and how many events; `?risk=attention` (or
+  `elevated`, `high`, `failing`) narrows the list.
+- `/disks/{id}` — the risk and why, a wear ring, data written, the
+  temperature over 7, 30, 90 or 365 days with its warning line, the error
+  counters, every event and the S.M.A.R.T. attributes. The Monitoring
+  tab's S.M.A.R.T. table links each disk here.
+- `/disks/{id}/report` — the same on one printable page, for a warranty
+  claim (print it or save it as PDF).
+
+**Health and notifications**: temperature, wear and an elevated/high risk
+are [health problems](#machine-health) of the machine the disk sits in.
+`machine.disk_warning` ([Notifications](Notifications#events)) sends one
+message per facts refresh for the new warning or critical disk events
+(a failing S.M.A.R.T. keeps its own `machine.smart_failed`).
+
+REST: `GET /api/v1/disks` (`?risk=`), `/disks/{id}` (with attributes),
+`/disks/{id}/samples?days=`, `/disks/{id}/events`.
 
 ## Docker containers
 

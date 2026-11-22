@@ -209,6 +209,15 @@ own instance for parameters, bodies and responses.
 | `GET` `PUT` | `/api/v1/machines/{machine_id}/watched-files` | Watched files · Set watched files |
 | `GET` | `/api/v1/machines/{machine_id}/watched-files/{file_id}/diff` | Watched file diff |
 
+### Disks
+
+| Methods | Path | What it does |
+|---|---|---|
+| `GET` | `/api/v1/disks` | List disks (`?risk=low/elevated/high/failing/attention`) |
+| `GET` | `/api/v1/disks/{disk_id}` | Get a disk, with its S.M.A.R.T. attributes |
+| `GET` | `/api/v1/disks/{disk_id}/events` | A disk's events |
+| `GET` | `/api/v1/disks/{disk_id}/samples` | A disk's readings (`?days=`, 1–3650) |
+
 ### Docker
 
 | Methods | Path | What it does |

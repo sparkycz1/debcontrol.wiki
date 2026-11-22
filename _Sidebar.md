@@ -17,7 +17,7 @@
 **Run the fleet**
 - 🖥️ [Machine Management](Machine-Management) - the machine list
 - ⬆️ [Updates](Updates) - preview, batches, rollback, CVEs
-- 📈 [Monitoring](Monitoring) - charts, sensors, Dashboard cards
+- 📈 [Monitoring](Monitoring) - charts, sensors, disks, Dashboard cards
 - 🐳 [Docker](Docker) - containers, stacks, scans, backups
 - 📦 [Inventory](Inventory) - facts, drift, files, hardware
 - 🟧 [Proxmox](Proxmox) - guests, backups, snapshots

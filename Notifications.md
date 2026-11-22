@@ -64,6 +64,7 @@ also `{machine_name}` and `{machine_ip}`.
 | `machine.security_updates` | new security updates are pending | `{package_count}`, `{packages}`, `{cves}` |
 | `machine.reboot_required` | the machine newly needs a reboot | `{details}`: running kernel |
 | `machine.smart_failed` | a disk's S.M.A.R.T. health turned FAILED | `{devices}` |
+| `machine.disk_warning` | a facts refresh found new warning or critical [disk events](Monitoring#disks): error counters growing, wear or temperature over the threshold, ZFS errors, a disk missing | `{devices}`, `{details}`: one line per event, `{status}` |
 | `machine.service_failed` | systemd units entered the failed state | `{units}` |
 | `machine.disk_full_predicted` | a filesystem is forecast full within 7 days | `{mount}`, `{days}` |
 | `machine.zfs_pool_unhealthy` | a ZFS pool left ONLINE | `{pools}` |
