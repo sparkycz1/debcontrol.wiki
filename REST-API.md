@@ -167,6 +167,12 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/discover-host-key` | Discover host key |
 | `POST` | `/api/v1/machines/{machine_id}/fix-readiness-directly` | Fix readiness directly |
 | `GET` | `/api/v1/machines/{machine_id}/hardware` | Get machine hardware |
+| `GET` | `/api/v1/machines/{machine_id}/live` | Live cards: CPU, memory, storage, network, temperature |
+| `GET` | `/api/v1/machines/{machine_id}/network` | Network interfaces, rates and the newest connectivity reading |
+| `GET` | `/api/v1/machines/{machine_id}/processes` | Top processes now (`sort=cpu|memory`, `limit`; command lines only with `action.terminal`) |
+| `GET` | `/api/v1/machines/{machine_id}/processes/{pid}` | One process's detail |
+| `POST` | `/api/v1/machines/{machine_id}/processes/{pid}/signal` | Send TERM or KILL (`action.power`, audited) |
+| `POST` | `/api/v1/machines/{machine_id}/connectivity-test` | Test connectivity from the machine now |
 | `GET` | `/api/v1/machines/{machine_id}/logs` | Machine logs |
 | `GET` | `/api/v1/machines/{machine_id}/logs/browse` | Machine logs browse |
 | `GET` | `/api/v1/machines/{machine_id}/monitoring` | Get machine monitoring |
@@ -396,6 +402,7 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/account` | Get account |
 | `GET` `PUT` | `/api/v1/account/dashboard-layout` | Get dashboard layout · Set dashboard layout |
 | `POST` | `/api/v1/account/locale` | Update own locale |
+| `POST` | `/api/v1/account/network-units` | Network rates in `bytes` or `bits` per second |
 | `GET` `POST` | `/api/v1/account/saved-audit-views` | List saved audit views · Create saved audit view |
 | `DELETE` | `/api/v1/account/saved-audit-views/{view_id}` | Delete saved audit view |
 | `GET` `POST` | `/api/v1/account/saved-log-views` | List saved log views · Create saved log view |

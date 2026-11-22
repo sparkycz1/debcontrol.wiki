@@ -1,14 +1,18 @@
 # 📈 Monitoring
 
-*Machine health in ten categories with snoozing, the numbers and their charts: CPU, memory, disks and network over time, bare-metal sensors, S.M.A.R.T. and GPUs, Docker containers and their images, the machine cards on the Dashboard, and how a page refreshes itself when something changes.*
+*Machine health in eleven categories with snoozing, the live cards on a machine's Overview, the top processes, connectivity measured from the machine, the numbers and their charts: CPU, memory, disks and network over time, bare-metal sensors, S.M.A.R.T. and GPUs, Docker containers and their images, the machine cards on the Dashboard, and how a page refreshes itself when something changes.*
 
 ## In practice
 
 - **Health**: every machine gets one verdict (OK, warning, critical) from
-  what debcontrol already reads, split into ten categories. The machine's
+  what debcontrol already reads, split into eleven categories. The machine's
   Overview shows it with each problem, **Health** in the menu shows the
   whole fleet; a problem you know about can be snoozed. See
   [Machine health](#machine-health).
+- **Live cards** on a machine's Overview: CPU, memory, storage, network
+  and temperature right now, with the last hour as a sparkline. Click CPU
+  or memory for the top processes (and stop one), the network card to
+  test connectivity from the machine. See [Live overview](#live-overview).
 - **A machine's Monitoring tab** has the charts. Pick a time range at the
   top or drag across a chart to zoom into that stretch; hover for values.
 - **Thresholds** come from notification rules: a rule such as "disk above
@@ -69,6 +73,69 @@ last 7 days (`app/services/disk_forecast.py`) gives "full in ~N days",
 shown on the Disk usage card, in the API (`/hardware`) and usable as the
 `monitoring.disk_full_days` notification condition.
 
+### Connectivity from the machine
+
+Each sample also measures the network from the machine itself
+(`app/ssh/connectivity.py`, 0.142.0+): ping to its default gateway and to
+an internet target (average round trip and loss), how long one DNS lookup
+through its own resolver takes, and whether its clock is synchronised
+(systemd) and how far off it is (chrony or systemd-timesyncd). It runs in
+the background while the CPU probe sleeps, so a sample takes no longer.
+It tells apart a problem on the host, on its local network and upstream:
+a gateway that answers while the internet target doesn't is an outage
+beyond the machine.
+
+- No root needed: `ping` works for an ordinary account on current
+  Debian/Ubuntu. A reading the machine can't take (no `ping`, no
+  `timedatectl`) is left empty, never an error.
+- **Settings → Checks & retention → Connectivity from the machine**: on/off
+  (`connectivity_checks_enabled`, on by default), the internet target to
+  ping (`connectivity_internet_target`, `1.1.1.1`) and the name to look up
+  (`connectivity_dns_name`, `debian.org`). Both must be an IP address or a
+  plain host name and reach the shell quoted.
+- The Monitoring tab draws gateway, internet and DNS as the
+  **Connectivity from the machine** chart, with the clock offset and loss
+  under it; iowait is a series on the CPU chart.
+- **Network interfaces** (table under the charts): every interface the
+  sample saw, grouped by kind (physical, wireless, bond, bridge, VLAN,
+  virtual), with state, speed, addresses, its bridge/bond and ports, the
+  current rates, and errors and drops since boot. Taps, veths and
+  firewall bridges of guests are under Virtual.
+- Each account picks whether network rates show in bytes or bits per
+  second (Account → Network rates; `POST /api/v1/account/network-units`).
+  Stored values are always bytes.
+- Notification conditions: `monitoring.gateway_latency_ms`,
+  `.internet_latency_ms`, `.internet_loss_percent`, `.dns_ms`,
+  `.ntp_offset_ms` (either way) and `.cpu_iowait_percent`.
+
+### Live overview
+
+The machine Overview's **Live** panel (`app/services/live_overview.py`,
+`partials/machine_live.html`) draws cards from the newest samples of the
+last hour, no SSH: CPU (user, system, iowait, load, cores), memory (used,
+cache, ZFS ARC), storage (fullest file system, read/write rate), network
+(down/up, interfaces up per kind, gateway, internet, DNS, NTP) and
+temperature (hottest main sensor). Each ring and value is coloured by the
+health thresholds. It redraws when a new sample lands (the silent
+`monitoring` live-update kind) or every two minutes.
+
+- **Top processes**: CPU or memory card → a popover with the processes
+  using most now, read from `/proc` over SSH on a worker (two snapshots a
+  second apart for CPU), refreshed every 5 s while open. A process opens
+  its detail: owner (systemd service, Docker container or LXC guest),
+  user, threads, memory and swap, CPU time, start, context switches.
+- **Command lines** only for accounts with `action.terminal`: they can
+  hold passwords.
+- **TERM / KILL** from the detail needs `action.power`, asks first and is
+  audited (`machine.process.signal`). It is sent only if the PID still
+  belongs to the same process (its start time is checked on the machine),
+  and through `sudo -n kill` when the account may not signal it itself.
+- **Test connectivity** (network card) runs the connectivity probe now,
+  with five pings instead of three.
+- API: `GET /api/v1/machines/{id}/live`, `/network`, `/processes`,
+  `/processes/{pid}`, `POST .../processes/{pid}/signal`,
+  `POST .../connectivity-test`.
+
 ### Hardware (bare metal only)
 
 When `is_physical`, each sample also reads: temperatures and fans
@@ -117,6 +184,7 @@ is run on the machine.
 | Category | Problems (severity) |
 |---|---|
 | Connection | not reachable (critical), SSH fails (critical, with the error), host key changed (critical) |
+| Network | default gateway does not answer (critical), internet unreachable while the gateway answers (warning), packet loss of 20 % or more (warning), internet latency over the last three samples (thresholds, 150/500 ms), DNS failing (warning), clock not synchronised or more than 1 s off (warning), a bond port down (warning) |
 | CPU | use averaged over the last three samples, hottest sensor temperature (thresholds) |
 | Memory | use (thresholds) |
 | Storage | a filesystem's use, a disk forecast to fill (days, thresholds); Proxmox storage inactive (warning) or full (thresholds) |
@@ -233,14 +301,15 @@ are described on [Docker](Docker).
 ## Live updates: a WebSocket doorbell
 
 Background jobs publish `{"kind": "facts" | "packages" | "services" |
-"updates" | "status" | "docker"}` to a per-machine Redis channel after committing
+"updates" | "status" | "docker" | "monitoring"}` to a per-machine Redis channel after committing
 (`app/services/live_updates.py`); `/machines/{id}/live/ws` relays it
 (`machine.view`, same hand-rolled auth as the terminal); `live-updates.js`
 turns it into a `live-<kind>` event the htmx panels listen for, and they
 re-fetch through their normal permission-checked endpoint. No machine
 data is pushed. Panels still poll every 60 s as a fallback. Opt-in
 **browser notifications** fire for these events while the tab is in the
-background (client-side only, no push service).
+background (client-side only, no push service); `monitoring` (a new
+sample, 0.142.0+, redraws the Overview's live cards) never notifies.
 
 **Fleet pages** listen on one fleet-wide channel (`/machines/live/ws`,
 `machine.view`), rung when a machine's update availability changes, when

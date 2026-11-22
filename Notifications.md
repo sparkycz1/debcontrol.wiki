@@ -109,7 +109,8 @@ default 60 s). Fields come from a fixed registry
 | `machine.os_id`, `.os_version`, `.kernel_version`, `.cpu_architecture` | string |
 | `machine.cpu_cores`, `.uptime_seconds`, `.upgradable_count`, `.security_upgradable_count` | number |
 | `machine.reboot_required`, `.is_reachable` | bool |
-| `monitoring.cpu_percent`, `.load1/5/15`, `.ram_percent`, `.failed_services_count` | number |
+| `monitoring.cpu_percent`, `.cpu_iowait_percent`, `.load1/5/15`, `.ram_percent`, `.failed_services_count` | number |
+| `monitoring.gateway_latency_ms`, `.internet_latency_ms`, `.internet_loss_percent`, `.dns_ms`, `.ntp_offset_ms` (either way; [connectivity from the machine](Monitoring#connectivity-from-the-machine)) | number |
 | `monitoring.filesystem_use_percent` (needs a mount point) | number |
 | `monitoring.max_temperature_c`, `.smart_failed_count` (bare metal) | number |
 | `monitoring.disk_full_days` | number |
