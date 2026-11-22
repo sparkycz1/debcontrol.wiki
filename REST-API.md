@@ -169,6 +169,7 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/{machine_id}/hardware` | Get machine hardware |
 | `GET` | `/api/v1/machines/{machine_id}/live` | Live cards: CPU, memory, storage, network, temperature |
 | `GET` | `/api/v1/machines/{machine_id}/network` | Network interfaces, rates and the newest connectivity reading |
+| `GET` | `/api/v1/machines/{machine_id}/network/topology` | The network picture: cards, bonds, bridges, VLANs, guests and Docker with the traffic over each line (`null` without a bridge or bond) |
 | `GET` | `/api/v1/machines/{machine_id}/processes` | Top processes now (`sort=cpu|memory`, `limit`; command lines only with `action.terminal`) |
 | `GET` | `/api/v1/machines/{machine_id}/processes/{pid}` | One process's detail |
 | `POST` | `/api/v1/machines/{machine_id}/processes/{pid}/signal` | Send TERM or KILL (`action.power`, audited) |
@@ -184,8 +185,10 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/{machine_id}/packages/{package}/changelog` | Package changelog |
 | `POST` `DELETE` | `/api/v1/machines/{machine_id}/packages/{package}/hold` | Hold package · Release package |
 | `POST` | `/api/v1/machines/{machine_id}/power` | Machine power |
-| `GET` | `/api/v1/machines/{machine_id}/proxmox` | Machine Proxmox |
+| `GET` | `/api/v1/machines/{machine_id}/proxmox` | Machine Proxmox (with node `resources` and `guest_details`) |
 | `PUT` `DELETE` | `/api/v1/machines/{machine_id}/proxmox/backup-exempt/{vmid}` | Mark backup exempt · Unmark backup exempt |
+| `GET` | `/api/v1/machines/{machine_id}/proxmox/guests/{vmid}` | One guest: its live row and its configuration, disks, network cards, IP addresses and notes |
+| `PUT` | `/api/v1/machines/{machine_id}/proxmox/guests/{vmid}/notes` | Write the guest's notes (`{"notes": "..."}`, empty deletes them; `machine.manage`) |
 | `POST` | `/api/v1/machines/{machine_id}/proxmox/guests/{vmid}/{action}` | Proxmox guest action |
 | `POST` | `/api/v1/machines/{machine_id}/recheck-readiness` | Recheck readiness |
 | `POST` | `/api/v1/machines/{machine_id}/refresh-facts` | Refresh facts |
@@ -432,7 +435,10 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/dashboard/trends` | Dashboard trends |
 | `GET` | `/api/v1/fleet` | Fleet overview |
 | `GET` | `/api/v1/locales` | List locales |
+| `GET` | `/api/v1/map/networks` | Map: machines by IPv4 network with each network's gateway |
+| `GET` | `/api/v1/map/where` | Map: what runs where (`?q=`): Proxmox hosts, guests, the machines they are, Docker stacks and web links |
 | `GET` | `/api/v1/metrics` | Metrics |
+| `GET` | `/api/v1/proxmox/capacity` | Every Proxmox VE node's capacity; with `?cores=&memory_gb=&disk_gb=`, where a new guest fits |
 | `GET` | `/api/v1/search` | Search |
 | `GET` | `/api/v1/security-audits` | Security audits |
 | `GET` `PATCH` | `/api/v1/settings` | Get settings · Update settings |

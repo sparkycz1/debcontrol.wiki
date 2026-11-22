@@ -79,6 +79,12 @@ capability in the app:
   tab's *Shell*) is this same WebSocket with `?container=<name>`, running
   `docker exec -it` into it: same permission, cap and recording, audited
   as `machine.container.shell.open` / `.close`.
+- **A console into a Proxmox guest** (0.145.0+, the guest page's
+  *Console*, see [Proxmox](Proxmox#guest-console)) is the same WebSocket
+  with `?guest=<vmid>`: `pct enter` for a container, `qm terminal` for a
+  VM's serial console, only for a running guest on that node. Same
+  permission, cap and recording, audited as `machine.guest.console.open` /
+  `.close`.
 
 ### Recording terminal sessions
 

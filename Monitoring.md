@@ -101,6 +101,17 @@ beyond the machine.
   virtual), with state, speed, addresses, its bridge/bond and ports, the
   current rates, and errors and drops since boot. Taps, veths and
   firewall bridges of guests are under Virtual.
+- <a id="network-picture"></a>**Network picture** (0.145.0+, under the
+  interface table and on the Proxmox tab): network cards on the left,
+  then bonds, then bridges and VLANs, then what is plugged in — Proxmox
+  guests (each linked to its page) and Docker (one box per Docker bridge
+  with its number of containers, linked to the Docker tab) — each line as
+  thick as the traffic over it right now. A guest behind a Proxmox
+  firewall bridge is drawn on the real bridge. Laid out in Python
+  (`app.services.network_topology`) and drawn as plain SVG: no script,
+  colors from the theme. Shown only when the machine has a bridge or a
+  bond. API `GET /api/v1/machines/{id}/network/topology` (nodes and edges
+  with rates in bytes per second, `null` without a bridge or bond).
 - Each account picks whether network rates show in bytes or bits per
   second (Account → Network rates; `POST /api/v1/account/network-units`).
   Stored values are always bytes.
@@ -186,7 +197,7 @@ is run on the machine.
 | Connection | not reachable (critical), SSH fails (critical, with the error), host key changed (critical) |
 | Network | default gateway does not answer (critical), internet unreachable while the gateway answers (warning), packet loss of 20 % or more (warning), internet latency over the last three samples (thresholds, 150/500 ms), DNS failing (warning), clock not synchronised or more than 1 s off (warning), a bond port down (warning) |
 | CPU | use averaged over the last three samples, hottest sensor temperature (thresholds) |
-| Memory | use (thresholds) |
+| Memory | use (thresholds); Proxmox running guests given more memory than the node has (warning, [over-commit](Proxmox#capacity)) |
 | Storage | a filesystem's use, a disk forecast to fill (days, thresholds); Proxmox storage inactive (warning) or full (thresholds) |
 | Disks | S.M.A.R.T. failing (critical), ZFS pool DEGRADED (warning) or worse (critical), a disk's own temperature and SSD wear (thresholds), a disk's [failure risk](#disks) elevated (warning) or high (critical) |
 | Services | failed systemd unit (warning), Proxmox cluster without quorum (critical), Mail Gateway queue backlog (warning) |
