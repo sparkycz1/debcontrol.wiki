@@ -161,6 +161,9 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/{machine_id}/health` | Machine health: status, categories, problems, snoozed problems |
 | `POST` | `/api/v1/machines/{machine_id}/health/snoozes` | Snooze a health problem |
 | `DELETE` | `/api/v1/machines/{machine_id}/health/snoozes/{key}` | Clear a snooze |
+| `GET` `POST` | `/api/v1/tune-ups` | Recent tune-ups · Start a tune-up (`{"target": "machine"\|"group"\|"all", "machine_id", "group_id", "options"}`) |
+| `GET` | `/api/v1/tune-ups/{batch_id}` | One tune-up, step by step |
+| `POST` | `/api/v1/tune-ups/{batch_id}/cancel` | Stop a tune-up |
 | `PUT` | `/api/v1/machines/{machine_id}/asset` | Set machine asset |
 | `POST` | `/api/v1/machines/{machine_id}/check-updates` | Check machine updates |
 | `POST` | `/api/v1/machines/{machine_id}/containers/{container}/{action}` | Container action |

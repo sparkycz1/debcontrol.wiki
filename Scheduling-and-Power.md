@@ -23,7 +23,7 @@
 
 **Scheduling** runs an existing action — system update, update check,
 facts refresh, monitoring sample, reboot, shutdown, Wake-on-LAN, a
-[security audit](Security-Audit), run command, and the
+[security audit](Security-Audit), run command, a [tune-up](#maintenance-actions), and the
 [Docker](Docker#scheduled-tasks) actions — against a machine, a group or
 all machines on a cron expression.
 
@@ -58,6 +58,12 @@ all machines on a cron expression.
   each action keeps its own record.
 - A restricted account can't target "All machines" and can only schedule
   within its scope.
+
+### Maintenance actions
+
+| Action | Parameters |
+|---|---|
+| **Tune-up (everything)** (`tune_up`) ⚠ | *Reboot afterwards*: never (default) or only if the machine needs it. Starts the same [tune-up](Monitoring#tune-up-komplet) as Health → Tune-up with every step on: refresh, full-upgrade with autoremove/autoclean, container updates, `docker system prune -a` (never volumes), image scans, a security audit and a fresh health check. Machines with a tune-up already under way or without a confirmed host key are skipped (0.146.0+) |
 
 ### Docker actions
 
