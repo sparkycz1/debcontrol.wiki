@@ -86,6 +86,38 @@ capability in the app:
   permission, cap and recording, audited as `machine.guest.console.open` /
   `.close`.
 
+### Several terminals, reconnecting, a key bar (0.147.0+)
+
+**Terminals** (`/terminals`, `action.terminal`; from a machine's Terminal
+tab, *More terminals*, or the Machines list's menu) opens the terminals of
+several machines on one page, as **tabs** or **side by side** in a grid,
+up to 8 (the same machine twice is fine). Each pane is that machine's own
+terminal over the same WebSocket: same permission, cap, recording and
+audit. Adding or closing one never reloads the page, so the others keep
+running; the address keeps the open ones (`?m=<id>&m=<id>&layout=grid`)
+for a reload or a bookmark.
+
+![Two terminals side by side](images/terminals.png)
+
+Every terminal (machine, container shell, guest console) shares
+`partials/terminal.html` and `static/js/terminal.js`
+(`DebcontrolTerminal.create(pane)`):
+
+- **Reconnects by itself** when the connection drops (network gone, a
+  laptop waking up, debcontrol restarted, the machine rebooting): after
+  1, 2, 4 ... up to 30 seconds, at most 8 times, at once when the tab
+  becomes visible again or the network comes back, and not while the tab
+  is hidden. A reconnect is a **new SSH session** (what ran in the old
+  shell is gone, use `tmux` or `screen` to keep it) and the terminal says
+  so. A session that **ended** (`exit`, the time limit: close code 1000)
+  or was **refused** (permission, host key: 1008) does not; its
+  *Reconnect* button starts a new one.
+- **Key bar** for a phone's keyboard: Esc, Tab, arrows (in the
+  application cursor mode when the program asks for it), Home/End,
+  PgUp/PgDn, `|` `~` `/` `-`, Ctrl+C and a sticky **Ctrl** and **Alt**
+  that apply to the next key. Shown on touch screens, on any screen with
+  the *Keys* button.
+
 ### Recording terminal sessions
 
 Off by default; turned on in **Settings → Security → Terminal session
