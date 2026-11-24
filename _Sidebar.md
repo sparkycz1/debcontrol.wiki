@@ -21,6 +21,7 @@
 - 🐳 [Docker](Docker) - containers, stacks, scans, backups
 - 📦 [Inventory](Inventory) - facts, drift, files, hardware
 - 🟧 [Proxmox](Proxmox) - guests, backups, snapshots
+- 💾 [Configuration Backups](Configuration-Backups) - /etc, crontabs, packages
 - 🛡️ [Security Audit](Security-Audit) - Lynis, hardening index
 - 🔐 [Checks and Status Page](Checks-and-Status-Page) - outside checks, SLA
 - 🖥️ [Terminal, Logs and Runbooks](Terminal-Logs-and-Runbooks)

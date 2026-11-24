@@ -73,6 +73,7 @@ also `{machine_name}` and `{machine_ip}`.
 | `machine.cluster_quorum_lost` | a Proxmox VE cluster lost quorum | `{cluster}`; `{details}`: offline nodes |
 | `machine.ups_on_battery` | a UPS the machine's NUT serves went on battery (monitoring sample, [UPS](Monitoring#devices-pcie-usb-ipmi-and-ups)); urgent | `{ups}`; `{details}`: status, charge, runtime, load |
 | `machine.ups_power_restored` | that UPS is back on mains | `{ups}`, `{details}` |
+| `machine.config_backup_failed` | a [configuration backup](Configuration-Backups) of the machine failed (started by hand or scheduled) | `{details}`: the error |
 | `machine.health_degraded` | a machine's [health](Monitoring#machine-health) got worse (OK → warning, warning → critical, ...) | `{status}`, `{previous_status}`, `{problem_count}`, `{problems}`: one line per problem |
 | `machine.health_recovered` | a machine's health is back to OK | `{status}`, `{previous_status}` |
 | `fleet_summary.generated` | the AI's scheduled fleet summary is ready | `{details}`: the report |

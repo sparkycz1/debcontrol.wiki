@@ -178,6 +178,16 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/{machine_id}/processes/{pid}` | One process's detail |
 | `POST` | `/api/v1/machines/{machine_id}/processes/{pid}/signal` | Send TERM or KILL (`action.power`, audited) |
 | `POST` | `/api/v1/machines/{machine_id}/connectivity-test` | Test connectivity from the machine now |
+| `GET` `PUT` | `/api/v1/config-backups/settings` | [Configuration backup](Configuration-Backups) repository and retention (never the password or environment) · change them (`settings.manage`) |
+| `POST` | `/api/v1/config-backups/maintenance` | Run the retention (`forget --prune`) and check now (`settings.manage`) |
+| `GET` | `/api/v1/config-backups` | Every machine with its newest configuration backup |
+| `POST` | `/api/v1/config-backups/run` | Back up `{"machine_ids": [...]}` or `{"all": true}` (`machine.manage`) |
+| `GET` `POST` | `/api/v1/machines/{machine_id}/config-backups` | The machine's configuration backups · back it up now (`machine.manage`) |
+| `GET` | `/api/v1/machines/{machine_id}/config-backups/snapshots` | Its snapshots in the repository |
+| `GET` | `/api/v1/machines/{machine_id}/config-backups/snapshots/{snapshot_id}` | A snapshot's files and the changes since the previous one |
+| `GET` | `/api/v1/machines/{machine_id}/config-backups/snapshots/{snapshot_id}/file?path=` | One file (`action.terminal`) |
+| `GET` | `/api/v1/machines/{machine_id}/config-backups/snapshots/{snapshot_id}/archive` | The whole snapshot as a tar (`action.terminal`) |
+| `POST` | `/api/v1/machines/{machine_id}/config-backups/snapshots/{snapshot_id}/restore` | `{"path"}`: put the file into `~/debcontrol-restore/<snapshot>/` on the machine (`action.terminal`) |
 | `GET` | `/api/v1/machines/{machine_id}/logs` | Machine logs |
 | `GET` | `/api/v1/machines/{machine_id}/logs/browse` | Machine logs browse |
 | `GET` | `/api/v1/machines/{machine_id}/monitoring` | Get machine monitoring |

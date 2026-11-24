@@ -43,7 +43,7 @@ the machine's edit page shows the exact current line):
 
 ```
 # /etc/sudoers.d/debcontrol — check with: visudo -cf /etc/sudoers.d/debcontrol
-debcontrol ALL=(root) NOPASSWD: /usr/bin/apt-get, /usr/sbin/shutdown, /usr/sbin/dmidecode, /usr/sbin/smartctl, /usr/bin/apt-mark, /usr/bin/pvesh, /usr/bin/proxmox-backup-debug, /usr/sbin/proxmox-backup-debug, /usr/bin/proxmox-backup-manager, /usr/sbin/proxmox-backup-manager, /usr/bin/pmgsh, /usr/sbin/postqueue, /usr/sbin/lynis, /usr/bin/lynis, /usr/bin/ipmitool sdr list, /usr/bin/ipmitool sel elist last 20, /usr/sbin/nft -j list ruleset, /usr/sbin/ufw status verbose, /usr/bin/fail2ban-client status, /usr/bin/fail2ban-client status *, /usr/bin/fail2ban-client get * banip --with-time
+debcontrol ALL=(root) NOPASSWD: /usr/bin/apt-get, /usr/sbin/shutdown, /usr/sbin/dmidecode, /usr/sbin/smartctl, /usr/bin/apt-mark, /usr/bin/pvesh, /usr/bin/proxmox-backup-debug, /usr/sbin/proxmox-backup-debug, /usr/bin/proxmox-backup-manager, /usr/sbin/proxmox-backup-manager, /usr/bin/pmgsh, /usr/sbin/postqueue, /usr/sbin/lynis, /usr/bin/lynis, /usr/bin/ipmitool sdr list, /usr/bin/ipmitool sel elist last 20, /usr/sbin/nft -j list ruleset, /usr/sbin/ufw status verbose, /usr/bin/fail2ban-client status, /usr/bin/fail2ban-client status *, /usr/bin/fail2ban-client get * banip --with-time, /usr/bin/tar -c -f - --ignore-failed-read --warning no-file-changed -C / etc var/spool/cron, /bin/tar -c -f - --ignore-failed-read --warning no-file-changed -C / etc var/spool/cron
 # Only if flatpak/snap are installed and should be updated:
 debcontrol ALL=(root) NOPASSWD: /usr/bin/flatpak, /usr/bin/snap
 # Only for Docker monitoring, container actions and logs:
@@ -63,6 +63,7 @@ debcontrol ALL=(root) NOPASSWD: /usr/bin/docker
 | `ipmitool sdr list`, `ipmitool sel elist last 20` | IPMI sensors and the BMC's event log, bare metal (0.148.0+) |
 | `nft -j list ruleset`, `ufw status verbose` | the [firewall](Security-Audit#firewall-and-fail2ban) overview (0.148.0+); without them only which firewall service runs (and ufw's `ENABLED=`) |
 | `fail2ban-client status`, `status <jail>`, `get <jail> banip --with-time` | Fail2Ban jails and current bans (0.148.0+) — read commands only, never `set`, `unban` or `reload` |
+| `tar -c -f - --ignore-failed-read --warning no-file-changed -C / etc var/spool/cron` (`/usr/bin` and `/bin`) | the [configuration backup](Configuration-Backups) (0.149.0+) — that exact command line only; without it the backup skips what only root can read and shows as *Partial* |
 | `docker` | containers — root-equivalent, like `apt-get` (or add the account to the `docker` group instead) |
 
 Everything uses `sudo -n`, so a missing grant fails fast and only that one
@@ -83,6 +84,7 @@ readiness banner's *Fix it*). On older, non-usrmerged systems
 | Hardware (bare metal) | `sensors -j` (`lm-sensors`), `smartctl`, RAPL sysfs, `nvidia-smi` / DRM sysfs, `lspci` | `smartctl`: yes |
 | Devices (with facts) | `lspci -vmmnnkD` (or PCI sysfs), `/sys/kernel/iommu_groups`, USB sysfs; IPMI `ipmitool sdr list` / `sel elist` on bare metal | IPMI: yes |
 | UPS (every sample) | `upsc -l`, `upsc <ups>` (NUT) | no |
+| Configuration backup (when started or scheduled) | `tar` of `/etc` and `/var/spool/cron` to standard output; `dpkg --get-selections`, `apt-mark showmanual`, `rpm -qa`, `pacman -Qqe`, `/etc/apk/world`, `snap list`, `flatpak list`, `crontab -l` | the tar: yes |
 | Firewall (with facts) | `systemctl is-active` (nftables, ufw, firewalld, pve-firewall), `nft -j list ruleset`, `ufw status verbose`, `pvesh get .../firewall/options`, `fail2ban-client` | yes, except the service states |
 | Security audit (on demand) | `lynis audit system` | through `sudo -n lynis` when granted |
 | Docker | `docker ps`, `docker stats`, `docker buildx imagetools inspect`; the [Docker](Docker) tab also `docker compose` and helper containers pulled from Docker Hub (scanners, restic, git) | docker access |

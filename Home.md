@@ -84,6 +84,7 @@ Prefer it light? The theme toggle sits in the header.
 | [🐳 Docker](Docker) | Update containers with rollback, scan images, deploy Compose stacks from Git, back up volumes with restic |
 | [📦 Inventory](Inventory) | See what a machine is, what changed on it, which files are watched, when its warranty ends |
 | [🟧 Proxmox](Proxmox) | Work with guests, their backups and snapshots, Backup Server and Mail Gateway |
+| [💾 Configuration Backups](Configuration-Backups) | Back up every machine's /etc, crontabs and packages, and get a file back |
 | [🛡️ Security Audit](Security-Audit) | Audit a machine (Lynis and checks from vps-audit), see how to fix each finding, mark what's fine as OK |
 | [🔐 Checks and Status Page](Checks-and-Status-Page) | Watch services from outside and publish a status page |
 | [🖥️ Terminal, Logs and Runbooks](Terminal-Logs-and-Runbooks) | Open a shell, read logs, run a saved procedure |
@@ -122,13 +123,13 @@ Prefer it light? The theme toggle sits in the header.
 | 🔐 **Checks** | A public status page for chosen checks and machines; HTTP, TLS, ping, TCP, DNS, SMTP and SSH checks from the server or a machine, push (heartbeat) checks for cron jobs and backups, with history, notifications and a monthly SLA report; the status page can show response times, a daily history and a notice |
 | 🗂️ **Groups** | Groups for bulk updates and power actions, plus "All machines" |
 | 📋 **Runbooks** | Saved command sequences with parameters, run on a machine or a group after a preview; written with the terminal permission, run with a narrower one |
-| ⏱️ **Scheduling** | Cron any action per time zone — updates (reboot only if needed, one machine at a time, only in a maintenance window), power, commands — maintenance windows, and a month calendar of all of it |
+| ⏱️ **Scheduling** | Cron any action per time zone — configuration backups, updates (reboot only if needed, one machine at a time, only in a maintenance window), power, commands — maintenance windows, and a month calendar of all of it |
 | 🔔 **Notifications** | Event or threshold rules by email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost, Slack or Microsoft Teams, with templates, quiet hours (urgent events still go through), a daily summary with the fleet status, YAML import/export, test sends, delivery history and an optional AI reading of the likely cause |
 | 🧠 **AI assistant** | Chat with your fleet via Anthropic, OpenAI, Gemini, OpenRouter or any OpenAI-compatible endpoint — it *proposes*, and each account chooses whether commands are not allowed, wait for Confirm, or run straight away; one card per proposal across several machines with per-machine results; **Fix with AI** on security audit findings; pictures (screenshots) in the chat; read-only lookups of a machine's facts, updates, security audit and logs; **Ask AI** on a machine's page; search, rename, Markdown export and tokens per conversation |
 | 📝 **Audit log** | Hash-chained, exportable, optionally forwarded to a SIEM, optional GeoIP; optional recording and replay of browser terminal sessions |
 | 👤 **Users & Roles** | Custom roles, temporary grants, machine-group scoping, LDAP/OIDC, TOTP/passkeys, impersonation |
 | 🔎 **Search** | One box in the header (press `/`) finds machines by name, address, hostname or tag, plus groups, checks, scheduled tasks, notification rules and users by name — each kind only for an account that may open it, machines and groups within its scope. Also `GET /api/v1/search?q=` |
-| 💾 **Backup & restore** | All configuration exports/imports in one place, plus an encrypted backup and restore of the whole application (also `POST /api/v1/backup`) and scheduled backups kept on the data volume |
+| 💾 **Backup & restore** | All configuration exports/imports in one place, plus an encrypted backup and restore of the whole application (also `POST /api/v1/backup`) and scheduled backups kept on the data volume; **machine configuration backups**: every machine's `/etc` (with `/etc/pve`), crontabs and package lists as restic snapshots in one repository, with retention, the changes between backups and getting one file back ([Configuration Backups](Configuration-Backups)) |
 | 📚 **API docs** (`/api`) | Swagger UI over the read/write REST API that mirrors the web UI |
 | ⚙️ **Settings** | SSH key rotation, check intervals and retention (no restart), sign-in policy, integrations with **Test** buttons, AI providers, and **updating debcontrol itself** from the browser through a watcher on the host ([Installation](Installation#from-the-web-ui)) |
 

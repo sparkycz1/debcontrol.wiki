@@ -238,7 +238,7 @@ is run on the machine.
 | Updates | security updates (warning), reboot required (warning), other updates (info), update check failed (info) |
 | Security | the newest security audit has failed checks or warnings, minus the ones marked OK (warning) |
 | Docker | container unhealthy or restarting (warning), critical image vulnerabilities (warning; only high: info), no access (info) |
-| Backups | Proxmox guests in no backup job, last backup failed (within 2 days), a guest's newest backup older than 7 days, Backup Server problems (warning) |
+| Backups | Proxmox guests in no backup job, last backup failed (within 2 days), a guest's newest backup older than 7 days, Backup Server problems, the last [configuration backup](Configuration-Backups) failed or the last good one is more than 8 days old (warning) |
 
 **When it is evaluated**: after every monitoring sample (taken or
 failed), facts refresh, update check and security audit
