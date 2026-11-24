@@ -151,8 +151,13 @@ keys — always read through `app.services.dashboard_layout.resolve`, which
 drops keys this version does not know and appends sections the stored
 layout does not mention, so an old layout survives upgrades. NULL is the
 default. Hiding is a preference, not a permission: a section the account
-may not see is neither shown nor offered. `GET`/`PUT
-/api/v1/account/dashboard-layout` does the same from the API. Like the
+may not see is neither shown nor offered. The
+[widgets](Monitoring#dashboard-widgets) (`unusual`, `top_machines`,
+`latency`, `links`, listed as `optional` by the API) are off until picked:
+hidden in the default layout and in a stored layout that does not name
+them yet. `GET`/`PUT
+/api/v1/account/dashboard-layout` does the same from the API (a widget
+shows when it is in `order` and not in `hidden`). Like the
 theme and the list's view mode, it is not audited.
 
 ## Per-user API tokens: gated by a separate account-level flag, inheriting the role live

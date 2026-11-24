@@ -161,6 +161,7 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/machines/{machine_id}/health` | Machine health: status, categories, problems, snoozed problems |
 | `POST` | `/api/v1/machines/{machine_id}/health/snoozes` | Snooze a health problem |
 | `DELETE` | `/api/v1/machines/{machine_id}/health/snoozes/{key}` | Clear a snooze |
+| `GET` | `/api/v1/machines/{machine_id}/health/usual` | Usual behavior now (`?week=true`: all 168 hours) |
 | `GET` `POST` | `/api/v1/tune-ups` | Recent tune-ups · Start a tune-up (`{"target": "machine"\|"group"\|"all", "machine_id", "group_id", "options"}`) |
 | `GET` | `/api/v1/tune-ups/{batch_id}` | One tune-up, step by step |
 | `POST` | `/api/v1/tune-ups/{batch_id}/cancel` | Stop a tune-up |
@@ -447,6 +448,7 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/backup/auto/run` | Run auto backup |
 | `GET` | `/api/v1/dashboard/fleet-summary` | Latest fleet summary |
 | `GET` | `/api/v1/dashboard/trends` | Dashboard trends |
+| `GET` | `/api/v1/dashboard/widgets` | Dashboard widgets: unusual behavior, busiest machines, latency, web interfaces |
 | `GET` | `/api/v1/fleet` | Fleet overview |
 | `GET` | `/api/v1/locales` | List locales |
 | `GET` | `/api/v1/map/networks` | Map: machines by IPv4 network with each network's gateway |

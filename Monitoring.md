@@ -217,6 +217,24 @@ color (warn 75 %, danger 90 %; temperature 70/85 °C). The tiles above link
 to the Machines list filtered by the same status. Refreshed every 60 s,
 up to 500 machines. REST: `GET /api/v1/fleet`.
 
+### Dashboard widgets
+
+Each account picks its own extra sections under *Arrange this page*
+([layout](Authentication-RBAC#per-account-dashboard-layout)), marked
+*widget* there and off until picked (0.150.0+). All read only what is
+stored (no SSH) and are scoped to the account's machines:
+
+| Widget | Shows |
+|---|---|
+| **Unusual behavior** | machines doing what they don't usually do at this hour ([usual behavior](#usual-behavior-anomalies)), not snoozed |
+| **Busiest machines** | the five highest CPU (with load) and memory, from the samples of the last 15 minutes |
+| **Internet latency** | the fleet average and the five worst round trips (packet loss first), with the gateway's |
+| **Web interfaces** | the web link of every running container (labels, Traefik/Caddy hosts or published ports, as on the [Docker](Docker) tab), by stack, up to 60 |
+
+REST: `GET /api/v1/dashboard/widgets` returns all four.
+
+![Dashboard widgets](images/dashboard-widgets.png)
+
 ## Machine health
 
 `app.services.machine_health` (0.141.0+) turns the readings debcontrol
@@ -228,9 +246,9 @@ is run on the machine.
 | Category | Problems (severity) |
 |---|---|
 | Connection | not reachable (critical), SSH fails (critical, with the error), host key changed (critical) |
-| Network | default gateway does not answer (critical), internet unreachable while the gateway answers (warning), packet loss of 20 % or more (warning), internet latency over the last three samples (thresholds, 150/500 ms), DNS failing (warning), clock not synchronised or more than 1 s off (warning), a bond port down (warning) |
-| CPU | use averaged over the last three samples, hottest sensor temperature (thresholds) |
-| Memory | use (thresholds); Proxmox running guests given more memory than the node has (warning, [over-commit](Proxmox#capacity)) |
+| Network | default gateway does not answer (critical), internet unreachable while the gateway answers (warning), packet loss of 20 % or more (warning), internet latency over the last three samples (thresholds, 150/500 ms), DNS failing (warning), clock not synchronised or more than 1 s off (warning), a bond port down (warning); unusual traffic, traffic that collapsed, or unusual internet latency for this hour |
+| CPU | use averaged over the last three samples, hottest sensor temperature (thresholds); unusual CPU use or load for this hour ([usual behavior](#usual-behavior-anomalies)) |
+| Memory | use (thresholds); Proxmox running guests given more memory than the node has (warning, [over-commit](Proxmox#capacity)); unusual memory use for this hour |
 | Storage | a filesystem's use, a disk forecast to fill (days, thresholds); Proxmox storage inactive (warning) or full (thresholds) |
 | Disks | S.M.A.R.T. failing (critical), ZFS pool DEGRADED (warning) or worse (critical), a disk's own temperature and SSD wear (thresholds), a disk's [failure risk](#disks) elevated (warning) or high (critical) |
 | Hardware | a UPS on battery (warning; critical when its battery is low), a UPS asking for a new battery (warning), an IPMI sensor the BMC flags past a threshold (warning, or critical for its critical/non-recoverable levels) |
@@ -255,7 +273,9 @@ at 80/90 °C, a disk forecast to fill warns within 7 days and is critical
 within 2. A disk's own temperature warns/is critical at 50/60 °C for an HDD,
 60/70 °C for a SATA SSD and 70/80 °C for NVMe; SSD wear at 80/95 % used.
 Each warning level must come before its critical one. The
-fixed "disk will be full" notification keeps its own 7 days.
+fixed "disk will be full" notification keeps its own 7 days. High CPU or
+memory that is [usual for the machine at this hour](#usual-behavior-anomalies)
+is information instead of a warning.
 
 **Snoozing** a problem (machine Overview or the Health page, `machine.manage`;
 audited as `machine.health.snooze` / `.snooze.clear`): for 24 hours, 7
@@ -292,6 +312,54 @@ with their text in the token owner's language, snoozed ones), `POST
 `DELETE /api/v1/machines/{id}/health/snoozes/{key}`; each machine in
 `GET /api/v1/machines` has `health_status`. Prometheus:
 `debcontrol_machine_health` (0 OK, 1 info, 2 warning, 3 critical).
+
+### Usual behavior (anomalies)
+
+> [!TIP]
+> A fixed threshold treats every machine alike: a backup server at 95 % CPU every night at two is as alarming as a web server stuck at 95 % at noon. Since **0.150.0** each machine is also compared **with itself**, at the same hour of the same weekday.
+
+```mermaid
+flowchart LR
+  S["Monitoring samples<br/>last 4 weeks"] -- "every night 03:15 UTC" --> B[("Usual behavior<br/>168 hours × 5 readings")]
+  B --> H{"Each new sample"}
+  H -- "far above usual" --> U["Unusual: info,<br/>warning when twice as far"]
+  H -- "over the threshold,<br/>but usual at this hour" --> M["Warning shown<br/>as info"]
+```
+
+- **Learned**: every night (`app.tasks.baselines`, one task per machine)
+  from the machine's last four weeks of samples, for each of the 168 hours
+  of the week (UTC), each hour also taking the hour before and after:
+  **CPU**, **memory**, **load (1 min)**, **network traffic** (all
+  interfaces but veth/Docker bridges) and **internet round trip**. Each
+  keeps its median, its spread (median absolute deviation, so a past
+  incident barely moves it) and its 5th-95th percentile range, one row per
+  machine (`machine_baselines`).
+- **Used** once a machine has **two weeks** of history and the hour has at
+  least 8 readings. Until then its thresholds work as always.
+- **Unusual** (health finding, *info*; *warning* when twice as far off):
+  the reading (averaged over the last three samples) is above the hour's
+  95th percentile, more than *sensitivity* × the spread above the median
+  (default 4), and more than a minimum above it: 25 CPU points, 10 memory
+  points, a load of 1, 1 MB/s of traffic, 30 ms. Traffic that falls below
+  a tenth of a busy link's usual (at least 1 MB/s) is reported as
+  collapsed (info). Not repeated when the fixed threshold already reports
+  the same reading.
+- **Usual, though high**: CPU or memory over the warning threshold that
+  is no higher than what the machine reaches at this hour anyway shows as
+  *info* ("usual for this machine at this hour, up to 94 %"), not a
+  warning. A **critical** level always counts.
+- **On the machine**: the health panel (Overview) has *Usual behavior at
+  this hour*: each reading now, its usual range and median, flagged when
+  unusual; a machine still learning says from when it is compared.
+- **Settings** → Checks & retention → Machine health → *Usual behavior*:
+  on/off, the muting of usual high readings on/off, and the sensitivity
+  (2-20). API: `health_anomaly_detection`, `health_anomaly_mute_usual`,
+  `health_anomaly_deviations` in `GET`/`PATCH /api/v1/settings`.
+- **API**: `GET /api/v1/machines/{id}/health/usual` (the ranges now;
+  `?week=true` adds all 168 hours of each reading, for your own charts).
+- **Dashboard**: the *Unusual behavior* [widget](#dashboard-widgets).
+
+![Usual behavior on the health panel](images/usual-behavior.png)
 
 ### Tune-up ("Komplet")
 
