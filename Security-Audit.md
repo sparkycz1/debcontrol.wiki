@@ -64,6 +64,33 @@ memory and CPU checks are left out ([Monitoring](Monitoring) covers them).
 The SUID search is capped at five minutes. A machine without Lynis still
 gets the checks; the audit then succeeds and says that Lynis is missing.
 
+## Firewall and Fail2Ban
+
+![Security → Firewall](https://raw.githubusercontent.com/wiki/sparkycz1/debcontrol/images/firewall.png)
+
+A **read-only** look at what guards each machine, gathered with the facts
+refresh. debcontrol never adds, changes or removes a rule.
+
+- **Machine → Security** opens with a *Firewall and Fail2Ban* panel:
+  whether a packet filter is in force and which (ufw, firewalld, the
+  Proxmox VE firewall, or nftables itself when none of those manages it),
+  the incoming policy, the nftables tables with their chains and rule
+  counts, ufw's defaults and rules, and every Fail2Ban jail with failed
+  and banned counts and its newest current bans.
+- **Security → Firewall** (`/security/firewall`) lists every machine you
+  can see, unprotected ones first: *on*, *none* (readable, nothing
+  filtering incoming traffic) or *unknown* (not collected yet, or the
+  ruleset was not readable), Fail2Ban totals and the newest ban, then the
+  newest bans across the fleet. Ban times are the machine's own local
+  time, as Fail2Ban prints them.
+
+Reading the ruleset and Fail2Ban needs root; the onboarding sudoers grant
+allows exactly `nft -j list ruleset`, `ufw status verbose`,
+`fail2ban-client status [jail]` and `fail2ban-client get <jail> banip
+--with-time` ([Machine Requirements](Machine-Requirements)). Without
+them the page still shows which firewall service runs. REST:
+`GET /api/v1/security/firewall` and `GET /api/v1/machines/{id}/firewall`.
+
 ## How it works
 
 - debcontrol runs `lynis audit system --cronjob` **on the machine**, over

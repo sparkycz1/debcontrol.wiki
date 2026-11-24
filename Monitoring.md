@@ -1,11 +1,11 @@
 # 📈 Monitoring
 
-*Machine health in eleven categories with snoozing, the live cards on a machine's Overview, the top processes, connectivity measured from the machine, the numbers and their charts: CPU, memory, disks and network over time, bare-metal sensors, S.M.A.R.T. and GPUs, every disk's own history and failure risk, Docker containers and their images, the machine cards on the Dashboard, and how a page refreshes itself when something changes.*
+*Machine health in twelve categories with snoozing, the live cards on a machine's Overview, the top processes, connectivity measured from the machine, the numbers and their charts: CPU, memory, disks and network over time, bare-metal sensors, S.M.A.R.T. and GPUs, PCIe and USB devices, IPMI and the UPS, every disk's own history and failure risk, Docker containers and their images, the machine cards on the Dashboard, and how a page refreshes itself when something changes.*
 
 ## In practice
 
 - **Health**: every machine gets one verdict (OK, warning, critical) from
-  what debcontrol already reads, split into eleven categories. The machine's
+  what debcontrol already reads, split into twelve categories. The machine's
   Overview shows it with each problem, **Health** in the menu shows the
   whole fleet; a problem you know about can be snoozed. See
   [Machine health](#machine-health).
@@ -160,6 +160,39 @@ detail (`smartctl -a -j` per disk) is refreshed with facts
 **Memory on a ZFS host**: the ARC is excluded from *Used* (it's reclaimable)
 and stacked separately on the chart; alert thresholds apply to *Used*.
 
+### Devices: PCIe, USB, IPMI and UPS
+
+![The UPS and PCIe cards on the Monitoring tab](https://raw.githubusercontent.com/wiki/sparkycz1/debcontrol/images/devices.png)
+
+The Monitoring tab ends with cards for what is plugged into the machine
+(each only when there is something to show):
+
+- **UPS** — every UPS the machine's NUT (`upsd`) serves, read with
+  `upsc` in **every monitoring sample**: status (on mains, on battery, low
+  battery, overloaded), battery charge, runtime, load and power, input
+  voltage, battery date and the last self-test. Going on battery sends
+  `machine.ups_on_battery` (urgent, it goes out even in quiet hours) and
+  coming back `machine.ups_power_restored` ([Notifications](Notifications));
+  only on the change, never for the first sample after an upgrade. A
+  machine that is only a NUT *client* of another machine's UPS shows
+  nothing; the machine the UPS is plugged into does. No root needed.
+- **IPMI** (bare metal with a BMC and `ipmitool`) — every sensor with its
+  reading and the BMC's own status, and the 20 newest system event log
+  entries. Needs the `ipmitool` sudoers lines ([Machine
+  Requirements](Machine-Requirements)); each read is capped at 20 s / 10 s.
+- **PCIe devices** — slot, type, vendor and device with ids, the driver in
+  use and the **IOMMU group** (what passing a device through to a VM
+  depends on), with a note when there are no IOMMU groups at all (VT-d /
+  AMD-Vi off). `lspci` when pciutils is installed, else sysfs (ids and
+  driver, no names).
+- **USB devices** — from sysfs: ids, the device's own manufacturer and
+  product strings, speed and drivers; the Linux root hubs are left out.
+
+PCIe, USB and IPMI come with the facts refresh (hourly by default), the UPS
+with every sample. They feed the **Hardware** health category. REST:
+`GET /api/v1/machines/{id}/hardware` (`pci_devices`, `usb_devices`, `ipmi`,
+`ups_devices`).
+
 ### Keeping the journal quiet
 
 - **Connection reuse** (`app.ssh.pool`): periodic collectors run over one
@@ -200,6 +233,7 @@ is run on the machine.
 | Memory | use (thresholds); Proxmox running guests given more memory than the node has (warning, [over-commit](Proxmox#capacity)) |
 | Storage | a filesystem's use, a disk forecast to fill (days, thresholds); Proxmox storage inactive (warning) or full (thresholds) |
 | Disks | S.M.A.R.T. failing (critical), ZFS pool DEGRADED (warning) or worse (critical), a disk's own temperature and SSD wear (thresholds), a disk's [failure risk](#disks) elevated (warning) or high (critical) |
+| Hardware | a UPS on battery (warning; critical when its battery is low), a UPS asking for a new battery (warning), an IPMI sensor the BMC flags past a threshold (warning, or critical for its critical/non-recoverable levels) |
 | Services | failed systemd unit (warning), Proxmox cluster without quorum (critical), Mail Gateway queue backlog (warning) |
 | Updates | security updates (warning), reboot required (warning), other updates (info), update check failed (info) |
 | Security | the newest security audit has failed checks or warnings, minus the ones marked OK (warning) |

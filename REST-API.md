@@ -169,7 +169,8 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/containers/{container}/{action}` | Container action |
 | `POST` | `/api/v1/machines/{machine_id}/discover-host-key` | Discover host key |
 | `POST` | `/api/v1/machines/{machine_id}/fix-readiness-directly` | Fix readiness directly |
-| `GET` | `/api/v1/machines/{machine_id}/hardware` | Get machine hardware |
+| `GET` | `/api/v1/machines/{machine_id}/firewall` | The machine's firewall and Fail2Ban: summary plus everything collected |
+| `GET` | `/api/v1/machines/{machine_id}/hardware` | Get machine hardware (also PCIe, USB, IPMI and UPS) |
 | `GET` | `/api/v1/machines/{machine_id}/live` | Live cards: CPU, memory, storage, network, temperature |
 | `GET` | `/api/v1/machines/{machine_id}/network` | Network interfaces, rates and the newest connectivity reading |
 | `GET` | `/api/v1/machines/{machine_id}/network/topology` | The network picture: cards, bonds, bridges, VLANs, guests and Docker with the traffic over each line (`null` without a bridge or bond) |
@@ -444,6 +445,7 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/proxmox/capacity` | Every Proxmox VE node's capacity; with `?cores=&memory_gb=&disk_gb=`, where a new guest fits |
 | `GET` | `/api/v1/search` | Search |
 | `GET` | `/api/v1/security-audits` | Security audits |
+| `GET` | `/api/v1/security/firewall` | Every machine's firewall and Fail2Ban summary and the newest bans |
 | `GET` `PATCH` | `/api/v1/settings` | Get settings · Update settings |
 | `GET` | `/api/v1/settings/update` | Get app update |
 | `POST` | `/api/v1/settings/update/check` | Check app update |
