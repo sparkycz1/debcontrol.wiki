@@ -52,13 +52,25 @@ per-container Docker charts are on the [Docker](Docker#containers) tab.
   (`?start=&end=`, `monitoring_history.TimeWindow`, at least 5 minutes, at
   most 366 days, never ending in the future). A check's page has the same
   control.
-- Long ranges: a chart reads at most 20,000 samples per series. A window
-  holding more (30/90 days, a short sampling interval) keeps every n-th
+- Long ranges: a chart reads at most 2,000 samples per series (20,000
+  before 0.152.0, which made a 7-day view take seconds for the same
+  150-point chart). A window
+  holding more (7/30/90 days, a short sampling interval) keeps every n-th
   sample plus the newest, evenly across the whole window
   (`monitoring_history.load_spread_rows`), so the chart always reaches
   today. Rates are computed between the kept samples, so they stay right.
   `sample_count` in the API is the number of samples in the window;
   `truncated` is always `false` since 0.126.2 (kept for compatibility).
+- Gone items (0.152.0+): a sensor, disk, network interface, mount, GPU or
+  container that no sample of the last 15 minutes reported is not drawn
+  any more (`monitoring_history.CURRENT_WINDOW`), so a swapped graphics
+  card or a deleted container disappears at once. A day after it was last
+  seen its entries are deleted from every stored sample too (Beat task
+  `purge_vanished_monitoring_series`, 03:25, one task per machine;
+  `Machine.monitoring_series_seen` remembers when each item was last seen,
+  built from history by the first run). A stopped container that Docker
+  still lists keeps its history. Systemd services need nothing of this:
+  their list is a snapshot replaced on every refresh.
 - JSON: `GET /api/v1/machines/{id}/monitoring?range_key=1h|24h|7d|30d|90d`,
   or `?start=&end=` (ISO 8601) for a custom range;
   *Refresh now*: `POST /api/v1/machines/{id}/monitoring/refresh`.
@@ -295,16 +307,16 @@ is run on the machine.
 
 | Category | Problems (severity) |
 |---|---|
-| Connection | not reachable (critical), SSH fails (critical, with the error), host key changed (critical) |
+| Connection | not reachable (critical), SSH fails (information the first time, critical when the next sample fails too; with the error), host key changed (critical) |
 | Network | default gateway does not answer (critical), internet unreachable while the gateway answers (warning), packet loss of 20 % or more (warning), internet latency over the last three samples (thresholds, 150/500 ms), DNS failing (warning), clock not synchronised or more than 1 s off (warning), a bond port down (warning); unusual traffic, traffic that collapsed, or unusual internet latency for this hour |
-| CPU | use averaged over the last three samples, hottest sensor temperature (thresholds); unusual CPU use or load for this hour ([usual behavior](#usual-behavior-anomalies)) |
+| CPU | use averaged over the last three samples, temperature of the CPU's own sensors (coretemp, k10temp Tdie/Tctl, zenpower, an ARM SoC's thermal zone; averaged over the last three samples, thresholds) — not an NVMe's or a GPU's; unusual CPU use or load for this hour ([usual behavior](#usual-behavior-anomalies)) |
 | Memory | use (thresholds); Proxmox running guests given more memory than the node has (warning, [over-commit](Proxmox#capacity)); unusual memory use for this hour |
 | Storage | a filesystem's use, a disk forecast to fill (days, thresholds); Proxmox storage inactive (warning) or full (thresholds) |
 | Disks | S.M.A.R.T. failing (critical), ZFS pool DEGRADED (warning) or worse (critical), a disk's own temperature and SSD wear (thresholds), a disk's [failure risk](#disks) elevated (warning) or high (critical) |
-| Hardware | a UPS on battery (warning; critical when its battery is low), a UPS asking for a new battery (warning), an IPMI sensor the BMC flags past a threshold (warning, or critical for its critical/non-recoverable levels) |
-| Services | failed systemd unit (warning), Proxmox cluster without quorum (critical), Mail Gateway queue backlog (warning) |
+| Hardware | a GPU's temperature (amdgpu, i915/xe, nouveau, NVIDIA: warning at 95 °C, critical at 105 °C), a UPS on battery (warning; critical when its battery is low), a UPS asking for a new battery (warning), an IPMI sensor the BMC flags past a threshold (warning, or critical for its critical/non-recoverable levels) |
+| Services | failed systemd unit (warning; in a container the units that fail in every container, such as `sys-kernel-config.mount`, `sys-kernel-debug.mount` or `systemd-modules-load.service`, are left out — `app.services.platform_expectations`; a removed unit still listed as failed, LOAD `not-found`, too), Proxmox cluster without quorum (critical), Mail Gateway queue backlog (warning) |
 | Updates | security updates (warning), reboot required (warning), other updates (info), update check failed (info) |
-| Security | the newest security audit has failed checks or warnings, minus the ones marked OK (warning) |
+| Security | the newest security audit has failed checks (warning) or only Lynis warnings (information), minus the ones marked OK and the ones [normal on that machine](Security-Audit#normal-on-this-machine) |
 | Docker | container unhealthy or restarting (warning), critical image vulnerabilities (warning; only high: info), no access (info) |
 | Backups | Proxmox guests in no backup job, last backup failed (within 2 days), a guest's newest backup older than 7 days, Backup Server problems, the last [configuration backup](Configuration-Backups) failed or the last good one is more than 8 days old (warning) |
 
@@ -318,8 +330,9 @@ the job that called it.
 
 **Thresholds**: Settings → Checks & retention → Machine health (and
 `PATCH /api/v1/settings`, the `health_*` fields): CPU, memory and
-filesystem/storage use warn at 85 % and are critical at 95 %, temperature
-at 80/90 °C, a disk forecast to fill warns within 7 days and is critical
+filesystem/storage use warn at 85 % and are critical at 95 %, CPU
+temperature at 90/97 °C (80/90 °C before 0.152.0; an instance still at
+those old defaults moves to the new ones, a value someone chose stays), a disk forecast to fill warns within 7 days and is critical
 within 2. A disk's own temperature warns/is critical at 50/60 °C for an HDD,
 60/70 °C for a SATA SSD and 70/80 °C for NVMe; SSD wear at 80/95 % used.
 Each warning level must come before its critical one. The
@@ -513,7 +526,9 @@ plain `docker` (account in the `docker` group) or `sudo -n docker`
 (onboarding grants it when Docker is installed; that is root-equivalent,
 like the `apt-get` grant) — and a [Docker](Docker) tab. Without access,
 that tab explains how to grant it. Stats come from `docker ps -a` /
-`docker stats` (CPU, memory and, since 0.123.0, block I/O), network
+`docker stats` (CPU, memory and, since 0.123.0, block I/O; since 0.152.0
+run in the background alongside the CPU probe, so a sample takes about two
+seconds less), network
 bytes from each container's own `/proc/<pid>/net/dev`; each container's
 Compose project and service are read from its labels, and so are the
 few labels that become links (Traefik and Caddy routes, `debcontrol.*`,

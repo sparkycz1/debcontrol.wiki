@@ -18,6 +18,9 @@
 - **It's fine on this machine**: *Mark OK…* (with an optional note why).
   The finding moves to **Marked OK** and no longer counts, on this audit
   and every later one of that machine; *Count again* takes it back.
+- **Normal on this machine** (0.152.0+): some findings are how a kind of
+  machine works, so they are listed apart with the reason and never
+  counted — see [below](#normal-on-this-machine).
 - **Which machines are the weakest?** **Security -> Audit**: every
   machine you can see with its newest audit, lowest index first, findings
   marked OK not counted. *Audit all machines* starts an audit everywhere.
@@ -167,6 +170,23 @@ them the page still shows which firewall service runs. REST:
   text and detail tells them apart). It outlives the audits. Lynis's
   hardening index is Lynis's own and doesn't change.
 
+## Normal on this machine
+
+`app.services.platform_expectations` decides, on every view and from the
+machine's own facts, which findings are expected there. They count like
+findings marked OK (in the tab's numbers, **Security → Audit**, health
+and the API's `active` counts) and the tab lists them in **Normal on this
+machine** with the reason:
+
+| Finding | When it is normal |
+|---|---|
+| Lynis `NETW-3015` (promiscuous interface) | a Proxmox VE node, or any machine with a bridge interface: a bridged port is in promiscuous mode by design |
+| Lynis `FIRE-*` (e.g. *iptables module(s) loaded, but no rules active*), the checks *firewall*, *intrusion prevention* and *Fail2Ban on the SSH port* | every IPv4 address of the machine is private (RFC 1918, CGNAT 100.64/10, link-local; IPv6 is judged only when there is no IPv4): it is not reachable from the internet |
+
+Nothing is stored for this: a machine that gets a public address shows its
+firewall findings again with the next view. Marking a finding OK by hand
+still works the same way and wins over this.
+
 ## Permissions and audit log
 
 | What | Permission |
@@ -189,7 +209,7 @@ scheduled action. Marking a finding OK is `machine.security_audit.mark_ok`
 | Method | Path | |
 |---|---|---|
 | `GET` | `/api/v1/security-audits` | every visible machine: newest successful audit (`audit`, with `active` counts that leave out findings marked OK) and newest of any outcome (`latest`), without findings |
-| `GET` | `/api/v1/machines/{machine_id}/security-audits` | the kept audits, newest first, with `checks` (`id`, `status`, `value`), `warnings` and `suggestions` (`test`, `text`, `detail`, `solution`), `details`, `facts` and `active` counts; every finding has its `key` |
+| `GET` | `/api/v1/machines/{machine_id}/security-audits` | the kept audits, newest first, with `checks` (`id`, `status`, `value`), `warnings` and `suggestions` (`test`, `text`, `detail`, `solution`), `details`, `facts` and `active` counts; every finding has its `key`; `expected` (0.152.0+) maps the keys [normal on this machine](#normal-on-this-machine) to their reason (`bridges`, `private_network`), left out of `active` |
 | `GET` | `/api/v1/machines/{machine_id}/security-audits/ok` | the findings marked OK |
 | `GET` | `/api/v1/machines/{machine_id}/security-audits/{audit_id}/log` | the run's log as text (`action.updates`); 404 for an audit without one (before 0.139.0, or still running) |
 | `POST` | `/api/v1/machines/{machine_id}/security-audits/ok` | mark one OK: `{"key": "...", "label": "...", "note": "..."}`; 201, 200 when it already was, 400 for an unknown key |
