@@ -43,7 +43,7 @@ the machine's edit page shows the exact current line):
 
 ```
 # /etc/sudoers.d/debcontrol — check with: visudo -cf /etc/sudoers.d/debcontrol
-debcontrol ALL=(root) NOPASSWD: /usr/bin/apt-get, /usr/sbin/shutdown, /usr/sbin/dmidecode, /usr/sbin/smartctl, /usr/bin/apt-mark, /usr/bin/pvesh, /usr/bin/proxmox-backup-debug, /usr/sbin/proxmox-backup-debug, /usr/bin/proxmox-backup-manager, /usr/sbin/proxmox-backup-manager, /usr/bin/pmgsh, /usr/sbin/postqueue, /usr/sbin/lynis, /usr/bin/lynis, /usr/bin/ipmitool sdr list, /usr/bin/ipmitool sel elist last 20, /usr/sbin/nft -j list ruleset, /usr/sbin/ufw status verbose, /usr/bin/fail2ban-client status, /usr/bin/fail2ban-client status *, /usr/bin/fail2ban-client get * banip --with-time, /usr/bin/tar -c -f - --ignore-failed-read --warning no-file-changed -C / etc var/spool/cron, /bin/tar -c -f - --ignore-failed-read --warning no-file-changed -C / etc var/spool/cron
+debcontrol ALL=(root) NOPASSWD: /usr/bin/apt-get, /usr/sbin/shutdown, /usr/sbin/dmidecode, /usr/sbin/smartctl, /usr/bin/apt-mark, /usr/bin/pvesh, /usr/bin/proxmox-backup-debug, /usr/sbin/proxmox-backup-debug, /usr/bin/proxmox-backup-manager, /usr/sbin/proxmox-backup-manager, /usr/bin/pmgsh, /usr/sbin/postqueue, /usr/sbin/lynis, /usr/bin/lynis, /usr/bin/ipmitool sdr list, /usr/bin/ipmitool sel elist last 20, /usr/sbin/nft -j list ruleset, /usr/sbin/ufw status verbose, /usr/bin/fail2ban-client status, /usr/bin/fail2ban-client status *, /usr/bin/fail2ban-client get * banip --with-time, /usr/bin/tar -c -f - --ignore-failed-read --warning no-file-changed -C / etc var/spool/cron, /bin/tar -c -f - --ignore-failed-read --warning no-file-changed -C / etc var/spool/cron, /usr/bin/cat /sys/class/powercap/intel-rapl\:0/energy_uj, /usr/bin/cat /sys/class/powercap/intel-rapl\:1/energy_uj, /usr/bin/cat /sys/class/powercap/intel-rapl\:0\:1/energy_uj, /usr/bin/cat /sys/class/powercap/intel-rapl\:0\:2/energy_uj, /bin/cat /sys/class/powercap/intel-rapl\:0/energy_uj, /bin/cat /sys/class/powercap/intel-rapl\:1/energy_uj, /bin/cat /sys/class/powercap/intel-rapl\:0\:1/energy_uj, /bin/cat /sys/class/powercap/intel-rapl\:0\:2/energy_uj
 # Only if flatpak/snap are installed and should be updated:
 debcontrol ALL=(root) NOPASSWD: /usr/bin/flatpak, /usr/bin/snap
 # Only for Docker monitoring, container actions and logs:
@@ -64,6 +64,7 @@ debcontrol ALL=(root) NOPASSWD: /usr/bin/docker
 | `nft -j list ruleset`, `ufw status verbose` | the [firewall](Security-Audit#firewall-and-fail2ban) overview (0.148.0+); without them only which firewall service runs (and ufw's `ENABLED=`) |
 | `fail2ban-client status`, `status <jail>`, `get <jail> banip --with-time` | Fail2Ban jails and current bans (0.148.0+) — read commands only, never `set`, `unban` or `reload` |
 | `tar -c -f - --ignore-failed-read --warning no-file-changed -C / etc var/spool/cron` (`/usr/bin` and `/bin`) | the [configuration backup](Configuration-Backups) (0.149.0+) — that exact command line only; without it the backup skips what only root can read and shows as *Partial* |
+| `cat` of `/sys/class/powercap/intel-rapl:0/energy_uj`, `intel-rapl:1`, `intel-rapl:0:1`, `intel-rapl:0:2` (`/usr/bin` and `/bin`) | CPU power and an Intel iGPU's power, bare metal (0.151.0+) — those exact files only (the `:` is escaped as `\:` in sudoers); since Linux 5.10 the RAPL counters are root-only |
 | `docker` | containers — root-equivalent, like `apt-get` (or add the account to the `docker` group instead) |
 
 Everything uses `sudo -n`, so a missing grant fails fast and only that one
@@ -81,7 +82,7 @@ readiness banner's *Fix it*). On older, non-usrmerged systems
 | Services | `systemctl list-units`, `systemctl show` | no |
 | Update check | `apt-get update` + `apt list --upgradable`, `apt-get changelog` (CVEs) | `apt-get update`: yes |
 | Monitoring | `/proc`, `df`, network/disk counters | no |
-| Hardware (bare metal) | `sensors -j` (`lm-sensors`), `smartctl`, RAPL sysfs, `nvidia-smi` / DRM sysfs, `lspci` | `smartctl`: yes |
+| Hardware (bare metal) | `sensors -j` (`lm-sensors`, optional — else hwmon sysfs), `smartctl`, RAPL sysfs, `nvidia-smi` / DRM sysfs and hwmon, Intel GPU debugfs, `lspci` | `smartctl`, RAPL: yes; Intel Arc VRAM: root only |
 | Devices (with facts) | `lspci -vmmnnkD` (or PCI sysfs), `/sys/kernel/iommu_groups`, USB sysfs; IPMI `ipmitool sdr list` / `sel elist` on bare metal | IPMI: yes |
 | UPS (every sample) | `upsc -l`, `upsc <ups>` (NUT) | no |
 | Configuration backup (when started or scheduled) | `tar` of `/etc` and `/var/spool/cron` to standard output; `dpkg --get-selections`, `apt-mark showmanual`, `rpm -qa`, `pacman -Qqe`, `/etc/apk/world`, `snap list`, `flatpak list`, `crontab -l` | the tar: yes |

@@ -34,7 +34,12 @@ hardware probes).
 ### Configuration drift
 
 Each facts refresh diffs hostname, OS, kernel, CPU cores, RAM, disks,
-mounts, IPs, listening ports and accounts (`app/services/config_drift.py`).
+mounts, IPs, listening ports and accounts (`app/services/config_drift.py`)
+— and, since 0.151.0, the hardware: the CPU model, RAM speed, drives by
+model and serial number (a disk swapped for one of the same size counts)
+and graphics cards by PCI address (any display-class PCI device). Drives
+and cards that could not be read this time (no smartctl, no lspci) are not
+reported as removed.
 Each difference becomes a `MachineChange` on the **History** tab and one
 `machine.config_changed` notification lists them. A previously unknown
 value isn't a change, so upgrades don't flood anyone. Not audited (it's a

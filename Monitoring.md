@@ -149,12 +149,62 @@ health thresholds. It redraws when a new sample lands (the silent
 
 ### Hardware (bare metal only)
 
-When `is_physical`, each sample also reads: temperatures and fans
-(`sensors -j`), S.M.A.R.T. health (`smartctl -H`, needs a sudoers grant),
-CPU power (Intel/AMD RAPL counters) and GPUs (NVIDIA via `nvidia-smi`,
-AMD/Intel via sysfs — utilization, VRAM, power). Devices appearing or
-disappearing are simply reflected in the next sample. Full S.M.A.R.T.
-detail (`smartctl -a -j` per disk) is refreshed with facts
+![Estimated total power and an Intel Arc card on the Monitoring tab](https://raw.githubusercontent.com/wiki/sparkycz1/debcontrol/images/total-power-and-gpu.png)
+
+When `is_physical`, each sample also reads:
+
+- **Temperatures and fans** — `sensors -j` when lm-sensors is installed,
+  otherwise straight from `/sys/class/hwmon` (0.151.0+), so nothing needs
+  installing: CPU (Intel `coretemp`, AMD `k10temp` / `zenpower` — every
+  Intel and AMD CPU since 2017), drives (NVMe), GPUs (`amdgpu`, `i915`,
+  `xe`) and board chips, under the same names either way. An NVIDIA card's
+  temperature comes from `nvidia-smi` and is listed as `GPU <name>`.
+- **S.M.A.R.T. health** — `smartctl -H`, needs a sudoers grant.
+- **CPU power** — the RAPL package counters (Intel, and AMD Zen through
+  the same `intel-rapl` powercap zones). Since Linux 5.10 they are
+  readable by root only, so an unprivileged account needs the exact-path
+  `cat` grants ([Machine Requirements](Machine-Requirements#-root-access-the-sudoers-line));
+  without them the CPU power chart stays empty.
+- **GPUs**, each keyed by vendor/device id *and* PCI address
+  (`8086:56a5@0000:03:00.0`):
+
+  | | Usage | VRAM | Power | Temperature |
+  |---|---|---|---|---|
+  | NVIDIA (`nvidia-smi`) | ✓ | ✓ | ✓ | ✓ |
+  | AMD (`amdgpu`) | `gpu_busy_percent` | `mem_info_vram_*` | hwmon `power1_average` / `power1_input` | hwmon (edge, junction, mem) |
+  | Intel Arc / discrete (`i915`, `xe`) | time outside RC6 / idle | debugfs buddy summary, **root only** (`xe` also reports the size without root) | hwmon `energy1_input` counter | `xe` hwmon; `i915` (Arc A-series) exposes none |
+  | Intel iGPU (`i915` / `xe`, PCI 00:02.0) | time outside RC6 | — (shared RAM) | RAPL `uncore` | — |
+
+  Intel reports power and load only as counters, so they are read once
+  before the sample's other work and once after it (about two seconds
+  apart) and turned into watts and percent within that one sample. A
+  card's own fan reading (e.g. `i915 fan1`) is the kernel's average since
+  the previous read — a card with a zero-RPM mode shows low, uneven values
+  while it mostly stands still.
+
+**Swapping a card**: a card that left the machine is not in the newest
+sample, so its charts end where it was taken out and say *No longer in
+this machine*; the new card starts its own charts (it never continues the
+old card's series, even in the same slot or under the same `cardN`). The
+swap itself is also a [hardware change](Inventory#configuration-drift).
+Older history (before 0.151.0) was keyed by `cardN`, so right after the
+upgrade a card shows once more under its new id.
+
+**Estimated total power** (0.151.0+, `app/services/power_estimate.py`) —
+what the machine draws from the wall: CPU (RAPL) and GPUs as measured,
+plus typical figures for the rest — RAM 0.375 W per GiB, an NVMe drive
+3 W, a SATA SSD 1.5 W, a spinning disk 6 W, each spinning fan 1.5 W (a
+card's own fans are part of its reading), each network port with a link
+1 W, the board 15 W, a discrete card that reports no power 15 W — divided
+by 88 % power-supply efficiency. Without RAPL the CPU is guessed from its
+load (5 W + 4 W per core at 100 %) and the card says so. An Intel iGPU is
+not added twice (RAPL's package already includes it). When the BMC
+reports the real input power (IPMI, "Pwr Consumption" / "Power Meter" /
+the PSUs' inputs), it is shown next to the estimate. A stacked chart
+(CPU, GPU, the rest, power-supply loss) with the newest values split per
+component. REST: `power_estimate` in `GET /api/v1/machines/{id}/monitoring`.
+
+Full S.M.A.R.T. detail (`smartctl -a -j` per disk) is refreshed with facts
 (`Machine.smart_devices`). REST: `GET /api/v1/machines/{id}/hardware`.
 
 **Memory on a ZFS host**: the ARC is excluded from *Used* (it's reclaimable)
