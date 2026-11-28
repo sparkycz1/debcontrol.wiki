@@ -14,7 +14,9 @@
   Lynis tests), Lynis's own solution, the `lynis show details <TEST>`
   command and a link to the Lynis control. Where Lynis reports a
   setting's current and recommended value (sysctl, sshd), a table shows
-  both.
+  both — only the row of the setting the finding names (0.153.0+; before,
+  every SSH-7408 finding repeated the whole table). A finding Lynis
+  reports twice word for word is shown and counted once.
 - **It's fine on this machine**: *Mark OK…* (with an optional note why).
   The finding moves to **Marked OK** and no longer counts, on this audit
   and every later one of that machine; *Count again* takes it back.

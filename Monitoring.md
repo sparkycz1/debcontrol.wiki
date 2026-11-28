@@ -424,6 +424,39 @@ flowchart LR
 
 ![Usual behavior on the health panel](images/usual-behavior.png)
 
+### Problems: what broke, why, since when
+
+**Health → Problems** (`/health/problems`, 0.153.0+, `machine.view`,
+scoped to the account's groups) lists what debcontrol could not do in the
+background: which machine, what it was doing (facts refresh, package
+list, service list, readiness check, update check, monitoring sample, or
+a background task that crashed), why (took too long, could not connect,
+sign-in refused, host key problem, error — with the full message), when
+it first and last happened and how many times in a row. The next success
+closes it by itself; closed ones stay listed for 7 days and are deleted
+after 30 (with the nightly retention purge). A crashed task that is not
+about one machine ("Whole app") needs `settings.view`. A machine's health
+panel (Overview) links to its own open problems.
+
+A command that runs out of time names the section of its output it had
+reached (`app.ssh.exceptions.CommandTimeoutError`), so a hanging
+`smartctl` or `docker` shows as "it was at SMART" / "it was at DOCKER".
+A command's own time limit is the SSH connect timeout plus 30-60 s (the
+connect timeout alone, 10 s by default, was too short for the package,
+service and readiness lists on a busy machine).
+
+How it works (`app.services.background_problems`): the periodic
+collectors in `app/tasks/jobs.py` are wrapped in `@track("<source>")`,
+which opens or bumps one row per (machine, source) in
+`background_problems` on a failure and closes it on a success (one cheap
+`UPDATE` through a partial index on the open rows). A Celery task that
+raises is recorded through the worker's `task_failure` signal as
+`task:<name>`. Recording never raises.
+
+REST: `GET /api/v1/background-problems` (`?machine_id=`), each with
+`source`, `kind`, `message`, `count`, `first_at`, `last_at`,
+`resolved_at`, `open`.
+
 ### Tune-up ("Komplet")
 
 **Health → Tune-up** (`/health/tune-up`, 0.146.0+) runs every maintenance
@@ -442,6 +475,13 @@ machine the account can see. A machine's health panel (Overview) has a
 | 7 | [Security audit](Security-Audit): Lynis, installed or updated first, and the vps-audit checks | yes |
 | 8 | Refresh everything again, take a monitoring sample, evaluate health | no |
 | 9 | Reboot, only on machines that need it | off by default; needs `action.power` |
+
+**When a step fails, it says why** (0.153.0+): steps 1 and 8 run each
+part (facts, packages, services, readiness, update check, monitoring
+sample) even when one fails and name the one that did ("Monitoring
+sample: the command on the machine did not finish in time (it was at
+SMART)"); step 4 lists each container whose update failed, with the
+reason and a link to its Docker job.
 
 Docker steps are skipped on a machine without Docker. Starting or
 stopping needs `action.updates` (audited as `machine.tune_up.start` /
