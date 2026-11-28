@@ -818,7 +818,10 @@ stopped service (debcontrol's own `migrate` and `import-from-*` are
 such). The restart policy comes from `docker inspect`, read with the
 machine's inventory (its Docker pages, the hourly image check, *Refresh*
 on a fleet page) and kept as `one_shot` in the stored inventory, since
-the monitoring sample (`docker ps`) has none. A one-shot job that failed
+`docker ps` has none. Since 0.153.1 every monitoring sample also reads
+the restart policy of the stopped containers (one `docker inspect` of
+just those), so a job that finished after the last inventory read is
+*finished* within a minute too. A one-shot job that failed
 (any other exit code) counts as down, like any stopped service.
 
 | Action | Permission | What it runs |

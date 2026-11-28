@@ -69,7 +69,9 @@ per-container Docker charts are on the [Docker](Docker#containers) tab.
   `purge_vanished_monitoring_series`, 03:25, one task per machine;
   `Machine.monitoring_series_seen` remembers when each item was last seen,
   built from history by the first run). A stopped container that Docker
-  still lists keeps its history. Systemd services need nothing of this:
+  still lists keeps its history. "A day" counts from the machine's newest
+  sample, not from now (0.153.1+): a machine that is off, or whose
+  sampling keeps failing, loses nothing of its history meanwhile. Systemd services need nothing of this:
   their list is a snapshot replaced on every refresh.
 - JSON: `GET /api/v1/machines/{id}/monitoring?range_key=1h|24h|7d|30d|90d`,
   or `?start=&end=` (ISO 8601) for a custom range;
@@ -100,6 +102,11 @@ beyond the machine.
 - No root needed: `ping` works for an ordinary account on current
   Debian/Ubuntu. A reading the machine can't take (no `ping`, no
   `timedatectl`) is left empty, never an error.
+- Never holds up the sample (0.153.1+): the whole probe is capped at
+  14 s (`timeout`), each step that may wait on something else (DNS,
+  `timedatectl` over D-Bus, `chronyc`) at 4 s, and only the probe's own
+  job is waited for. A capped probe gives a shorter reading, not a failed
+  sample.
 - **Settings → Checks & retention → Connectivity from the machine**: on/off
   (`connectivity_checks_enabled`, on by default), the internet target to
   ping (`connectivity_internet_target`, `1.1.1.1`) and the name to look up
@@ -221,6 +228,9 @@ Full S.M.A.R.T. detail (`smartctl -a -j` per disk) is refreshed with facts
 
 **Memory on a ZFS host**: the ARC is excluded from *Used* (it's reclaimable)
 and stacked separately on the chart; alert thresholds apply to *Used*.
+In a container (an LXC on a ZFS Proxmox host) the ARC statistics are the
+host's, so they are not read there (0.153.1+); an ARC larger than all the
+memory in use is ignored as not this system's either.
 
 ### Devices: PCIe, USB, IPMI and UPS
 
@@ -444,6 +454,14 @@ reached (`app.ssh.exceptions.CommandTimeoutError`), so a hanging
 A command's own time limit is the SSH connect timeout plus 30-60 s (the
 connect timeout alone, 10 s by default, was too short for the package,
 service and readiness lists on a busy machine).
+
+A monitoring sample that runs out of time *after* its main part (in the
+connectivity probe or the hardware sensors) is still stored with what
+came back (0.153.1+), and shows here as *Monitoring sample (slow)*
+until a sample finishes in time. A command that is only too slow never
+makes a machine look unreachable: its health shows *Reachable, but the
+monitoring command did not finish in time* as a warning, not *SSH
+connection failed* as critical.
 
 How it works (`app.services.background_problems`): the periodic
 collectors in `app/tasks/jobs.py` are wrapped in `@track("<source>")`,
