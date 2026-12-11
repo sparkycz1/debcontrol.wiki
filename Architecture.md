@@ -30,7 +30,7 @@
 | Background work | [Celery](https://docs.celeryq.dev/) + Beat | see [below](#background-tasks-celery-and-celery-beat) |
 | SSH | [AsyncSSH](https://asyncssh.readthedocs.io/) | strict host-key pinning |
 | Auth | argon2-cffi, ldap3, Authlib, pyotp + qrcode, py_webauthn | |
-| Outbound HTTP | [httpx2](https://github.com/pydantic/httpx2) | notifications, endpoint checks, GeoIP, OIDC (via Authlib); TLS verified against the system trust store. Plain httpx remains only for the OpenRouter SDK |
+| Outbound HTTP | [httpx2](https://github.com/pydantic/httpx2) | notifications, endpoint checks, GeoIP, OIDC (via Authlib), and every AI SDK; TLS verified against the system trust store. Plain httpx is no longer used |
 | Cron | croniter 7 | |
 | Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.9 | automatic HTTPS, Compose profile `caddy` |
 | Packaging | [uv](https://docs.astral.sh/uv/) | `uv.lock` committed |

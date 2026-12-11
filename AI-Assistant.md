@@ -62,7 +62,7 @@ From 0.140.0:
 
 ## 🔌 Providers
 
-Five kinds, each using its official SDK (`app/ai/providers.py`; 15 s to
+Five kinds, each through an official SDK (`app/ai/providers.py`; 15 s to
 list models, 90 s per chat call):
 
 | Kind | Endpoint | Notes |
@@ -70,7 +70,7 @@ list models, 90 s per chat call):
 | `anthropic` | `api.anthropic.com` | models list paginated |
 | `openai` | `api.openai.com/v1` | |
 | `gemini` | `generativelanguage.googleapis.com` | |
-| `openrouter` | `openrouter.ai/api/v1` | its own SDK |
+| `openrouter` | `openrouter.ai/api/v1` | OpenAI-compatible, via the `openai` SDK; model list needs no key |
 | `openai_compatible` | your base URL (required) | litellm, vLLM, a gateway |
 
 **Settings → AI**, per provider: tick **Enabled**, paste the **API key**
