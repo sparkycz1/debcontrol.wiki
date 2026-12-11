@@ -8,8 +8,8 @@
 > creates the first admin. Five minutes, start to finish.
 
 debcontrol runs as a Docker Compose stack: the web app, a Celery
-**worker**, a Celery **beat** scheduler and Redis 8.12.0 always; the
-database (bundled PostgreSQL 18.7, bundled TimescaleDB 2.32.1 or your own
+**worker**, a Celery **beat** scheduler and Redis 8.12.2 always; the
+database (bundled PostgreSQL 18.7, bundled TimescaleDB 2.32.3 or your own
 PostgreSQL) and an optional Caddy reverse proxy are chosen with
 [Compose profiles](#-what-runs-compose-profiles). There is no supported
 way to run it outside Docker.
@@ -100,7 +100,7 @@ itself, so no `--profile` or `-f` flags are ever needed):
 | Profile | Service | What it is |
 |---|---|---|
 | `postgres` | `db` | the bundled PostgreSQL 18.7 (`pg_data` volume) |
-| `timescaledb` | `timescaledb` | the bundled TimescaleDB 2.32.1 on PostgreSQL 18 (`ts_data` volume) — never together with `postgres` |
+| `timescaledb` | `timescaledb` | the bundled TimescaleDB 2.32.3 on PostgreSQL 18 (`ts_data` volume) — never together with `postgres` |
 | `caddy` | `caddy` | the bundled Caddy reverse proxy with automatic HTTPS ([Reverse Proxy - Caddy](Reverse-Proxy-Caddy)) |
 
 | `COMPOSE_PROFILES=` | Result |
@@ -319,7 +319,7 @@ Safe to re-run. By hand: `git pull && docker compose up -d --build`, then
 > needed.
 
 Images are pinned to exact versions (`postgres:18.7`,
-`timescale/timescaledb:2.32.1-pg18`, `redis:8.12.0`, `caddy:2.11.9`), so
+`timescale/timescaledb:2.32.3-pg18`, `redis:8.12.2`, `caddy:2.11.9`), so
 an update never bumps them silently.
 
 `./scripts/stop.sh` / `./scripts/start.sh` stop and start the stack
