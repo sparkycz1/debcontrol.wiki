@@ -135,6 +135,14 @@ batch, so apt never runs inside the worker's SSH session ([`app/ssh/detached_upd
   the next run of a rolling batch (via `finish_update_run` of the last
   finished one, which never reboots a machine twice) are queued again.
   Queuing a run that was not lost is harmless.
+- **The database blinking doesn't end the run** (0.153.3+). While a run
+  is followed, its live output is written every few seconds; when the
+  database can't be reached for a moment (Docker restarting on
+  debcontrol's own host, a DNS hiccup: "Temporary failure in name
+  resolution"), that write is rolled back and skipped, and the run is
+  reloaded once the database answers again (retried for about two
+  minutes) - no `PendingRollbackError` on the next write. If it stays
+  away, the task ends and the run is resumed as above.
 - Audited as `machine_update_runs.resume`. Rollback runs still run
   attached; one left `running` 15 minutes past `update_timeout_seconds`
   is closed by `fail_stale_update_runs` (`machine_update_runs.reap`).

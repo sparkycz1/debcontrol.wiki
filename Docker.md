@@ -407,9 +407,17 @@ renamed back and started (for a Compose service: the previous image is
 tagged again and the service brought up on it). The job then fails with
 "the previous one was put back".
 
-Not updatable, and the job says why: a container created from a fixed
-image id or digest (there is no newer image of its tag), and one whose
-image was built on the machine (nothing to pull).
+Not updatable, and the job ends **skipped** (not failed, 0.153.3+) with
+the reason on its page: a container **pinned** to an image id or digest
+(`image: redis:6.2-alpine@sha256:…` in its compose file keeps exactly
+that image - change the pin to update it), and one whose image was
+**built on the machine** (nothing to pull - rebuild it). "Built on the
+machine" means that neither the running image nor the image its tag
+points at now has a registry digest: once the tag was pulled (by hand,
+by Compose, by an earlier update stopped after its pull), the running
+image is left untagged, and Docker's containerd image store then lists
+no repo digests for it, although it came from a registry - the tag's
+own image settles it.
 
 **Roll back** recreates the container on the image it ran before its
 last successful update or rollback - the same recreate step, after

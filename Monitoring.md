@@ -499,7 +499,9 @@ part (facts, packages, services, readiness, update check, monitoring
 sample) even when one fails and name the one that did ("Monitoring
 sample: the command on the machine did not finish in time (it was at
 SMART)"); step 4 lists each container whose update failed, with the
-reason and a link to its Docker job.
+reason and a link to its Docker job. Containers that can't be updated
+by pulling - pinned to a digest or built on the machine - are not
+failures: step 4 names them apart, with the reason (0.153.3+).
 
 Docker steps are skipped on a machine without Docker. Starting or
 stopping needs `action.updates` (audited as `machine.tune_up.start` /
