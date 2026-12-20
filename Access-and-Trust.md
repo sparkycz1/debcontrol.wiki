@@ -12,6 +12,10 @@
   machine, or let *Run initial setup* on the machine's Settings tab do it.
 - **Rotating the key**: Settings -> generate a new key, push it to all
   machines, then activate. The old key keeps working until you activate.
+- **SSH certificates (optional)**: Settings -> *Create certificate
+  authority*, then on a machine's Settings tab *Switch to certificates*.
+  debcontrol then signs in with a certificate that is valid for 10 minutes
+  ([below](#optional-ssh-certificates)).
 - **A machine that registered itself** waits under *Pending machines* on
   the Machines page and is not trusted until someone adds it and confirms
   its host key.
@@ -63,6 +67,66 @@ replacement key* creates a pending key; *Push pending key to all machines*
 appends it to every pinned SSH-key machine's `authorized_keys` using the
 current key; *Activate* swaps it in; *Discard pending key* throws it away.
 Web-only on purpose.
+
+### Optional: SSH certificates
+
+Since 0.158.0 debcontrol can also be an **SSH certificate authority (CA)**
+for its own sign-ins. It is off until you turn it on, one machine at a
+time, and only for machines that use debcontrol's SSH key.
+
+- **Settings -> General -> SSH certificate authority -> Create** makes a
+  second ed25519 key pair, the CA. Its private half is encrypted at rest
+  like every other secret and decrypted only in the worker's memory. The
+  page shows its public key, its fingerprint, how many machines use it,
+  and the script for setting a machine up by hand. It can only be removed
+  while no machine uses it.
+- **Machine -> Settings -> SSH certificate -> Switch to certificates**
+  connects with today's key and runs a script through `sudo` (root, or an
+  account allowed every command). The script:
+  - writes the CA's public key to `/etc/ssh/debcontrol_user_ca.pub`;
+  - adds `TrustedUserCAKeys` to sshd. It uses the drop-in
+    `/etc/ssh/sshd_config.d/50-debcontrol-user-ca.conf` when
+    `sshd_config` includes that folder. Otherwise it adds a line at the
+    top of `sshd_config` and keeps a copy in `sshd_config.debcontrol-bak`;
+  - checks the result with `sshd -t`, undoes its change if that fails,
+    and reloads sshd only when the check passes.
+
+  debcontrol then signs in once with **only** a certificate. Only when that
+  works does the machine switch over, so a machine never ends up on
+  something it does not accept.
+- **Set it up by hand** shows the same script. Use it for an account that
+  only has the sudo rules of *Run initial setup*. Run it as root on the
+  machine, then press *Check and switch*, which changes nothing on the
+  machine.
+- **A machine that already trusts another CA** (its `sshd -T` names a
+  different `TrustedUserCAKeys` file) is left alone. debcontrol names that
+  file so you can add its key there by hand.
+
+On every connection debcontrol signs a new certificate for its identity
+key. Each certificate:
+
+- is valid from 5 minutes before to 5 minutes after the moment it is made,
+  so a machine's clock may be a little off;
+- names exactly the machine's account (the principal);
+- carries a key ID naming debcontrol and the machine, which shows up in
+  the machine's sshd log;
+- allows a PTY for the terminal, but no port, agent or X11 forwarding and
+  no `~/.ssh/rc`.
+
+debcontrol's plain key is offered after the certificate for as long as it
+is still in `authorized_keys`. Once you remove it there, the machine
+accepts only certificates.
+
+*Back to the plain key* switches the machine back at once. The machine
+keeps trusting the CA until you remove the `TrustedUserCAKeys` line.
+
+Host keys stay pinned exactly as before. This feature changes how
+debcontrol signs in, not how it recognises the machine. The REST API
+mirrors all of it: `POST`/`DELETE /api/v1/settings/ssh-ca`,
+`POST`/`DELETE /api/v1/machines/{id}/ssh-certificate`, and
+`ssh_certificate` on every machine. The audit actions are
+`settings.ssh_ca.create`/`remove` and
+`machine.ssh_certificate.enable`/`disable`.
 
 ### Self-registration is not the same as trust
 

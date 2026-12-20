@@ -33,6 +33,10 @@ debcontrol's own host see [Host Requirements](Host-Requirements).
 - **SSH key** (recommended): add the public key from **Settings** to
   `~/.ssh/authorized_keys` (`chmod 600`). debcontrol uses
   [one shared SSH identity](Access-and-Trust#one-shared-ssh-identity-not-one-key-per-machine).
+- **SSH certificate** (optional, instead of the key in
+  `authorized_keys`): the machine trusts debcontrol's
+  [certificate authority](Access-and-Trust#optional-ssh-certificates)
+  through `TrustedUserCAKeys`. Needs OpenSSH 5.4 or newer.
 - **Password**: a fallback; needs `PasswordAuthentication yes` in sshd.
 
 ## 🔐 Root access: the sudoers line
