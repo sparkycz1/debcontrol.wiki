@@ -135,7 +135,10 @@ only for the two streaming features, the terminal and live log follow.
   rows scroll and hide `.col-optional` table columns.
 - Self-polling fragments swap `innerHTML` into a stable wrapper; the live
   WebSocket "doorbell" ([Monitoring → Live updates](Monitoring#live-updates-a-websocket-doorbell))
-  triggers them early; fleet pages swap their `data-live-fleet` blocks.
+  triggers them early; fleet pages swap their `data-live-fleet` blocks,
+  and job panels marked `data-live-doorbell` (update batches, runbook
+  runs, tune-ups, audits, the AI chat) wait for it instead of polling
+  every few seconds (0.155.0+).
 - Every page is checked for horizontal overflow at 390, 768 and 1280 px
   (0.135.0); a scroll box that holds a table is `position: relative`, so
   an absolutely placed visually-hidden label can't widen the page.

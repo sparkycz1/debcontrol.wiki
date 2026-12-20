@@ -217,14 +217,42 @@ restriction, is readable at `GET /api/v1/dashboard/fleet-summary`, and
 can be emailed by a notification rule on `fleet_summary.generated`. Kept
 180 days by default.
 
+## Streaming and Stop
+
+*0.155.0+.* The reply appears as the model writes it. The turn still runs
+as a Celery task (`app/tasks/ai_jobs.py`, possibly several model calls in
+a row); each call streams (Anthropic `messages.stream`, OpenAI and
+OpenAI-compatible `stream=True` with `stream_options.include_usage`,
+Gemini `generate_content_stream`) and returns the same turn a whole answer
+gives, tool calls and token usage included. An OpenAI-compatible server
+that refuses to stream gets the same call unstreamed.
+
+- **How it reaches the page.** The worker keeps the text so far in Redis
+  (`debcontrol:ai:draft:<conversation>`, 10 min TTL, at most 64 000
+  characters) and rings the conversation's channel with `ai-draft`, at
+  most every 0.4 s, then `ai-done` once the reply (or an error) is stored
+  (`app/services/ai_live.py`). The page listens on
+  `/ai/conversations/{id}/live/ws` (the owner only, `ai.access`, the same
+  hand-rolled session check as the other live sockets) and re-fetches
+  `GET /ai/conversations/{id}/draft` (the owner only) — the push never
+  carries the text. While it streams, the draft is plain text; the
+  finished reply is rendered as Markdown. The chat panel itself re-fetches
+  on `ai-done`, with a 15 s fallback (it used to poll every 2 s).
+- **Stop.** The waiting bubble has a **Stop** button
+  (`POST /ai/conversations/{id}/stop`, CSRF, the owner only, only while a
+  reply is awaited). The worker checks for it every 0.5 s while it waits
+  for the provider and between tool rounds, cancels the call (closing the
+  HTTP stream) and stores what was written so far, ending in *Stopped.* (in
+  the owner's language). A stopped reply is not replayed to the model, and
+  any action the stopped turn proposed is dropped, so nothing runs. A Stop
+  pressed before a worker picked the turn up counts too.
+
 ## 🚫 Deliberately out of scope
 
 - **No REST API for the chat** — browser session and CSRF only (the fleet
   summary's text above is the one read-only exception).
 - **Conversations are private to their creator** — others get a 404, even
   admins. What was *run* is still in the audit log.
-- **No streaming** — a turn runs as a Celery task (possibly several model
-  calls); the page polls every ~2 s and shows the whole reply.
 - **No retention** — a conversation (and its pictures) lives until its
   owner deletes it (or their account is deleted).
 

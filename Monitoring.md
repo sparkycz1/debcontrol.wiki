@@ -643,7 +643,7 @@ are described on [Docker](Docker).
 ## Live updates: a WebSocket doorbell
 
 Background jobs publish `{"kind": "facts" | "packages" | "services" |
-"updates" | "status" | "docker" | "monitoring"}` to a per-machine Redis channel after committing
+"updates" | "status" | "docker" | "monitoring" | "update-run" | "audit"}` to a per-machine Redis channel after committing
 (`app/services/live_updates.py`); `/machines/{id}/live/ws` relays it
 (`machine.view`, same hand-rolled auth as the terminal); `live-updates.js`
 turns it into a `live-<kind>` event the htmx panels listen for, and they
@@ -673,3 +673,25 @@ Ticked checkboxes and the bulk bar are kept, a block isn't swapped while
 you type in it or have its row menu open, and bursts are coalesced (at
 most every 5 s) — a bulk "Check for updates" fills in as each machine
 finishes.
+
+**Job pages (0.155.0+)** that used to poll every 3–10 s now wait for the
+doorbell too. `live-fleet.js` (loaded on every page, a no-op without a
+marker) also fires each fleet message as a `live-<kind>` event, and a
+panel marked `data-live-doorbell` re-fetches itself on its kind, with a
+slow interval only as the fallback:
+
+| Page | Kind | Fallback |
+|---|---|---|
+| Group update batch | `update-run` (a run started or ended) | 20 s |
+| Update run (one machine) | `update-run` | 3 s while running (the output grows) |
+| Runbook runs | `runbook` (a run started, a step finished, it ended) | 20 s |
+| Health → Tune-up | `tune-up` (a step or the whole tune-up moved on) | 30 s |
+| Machine → Security, Security → Audit | `audit` (an audit started or ended) | 30 s / 60 s |
+
+`update-run` and `audit` ring the machine's channel as well (machine pages
+offer a browser notification for them); `runbook` and `tune-up` ring the
+fleet channel only. The message names no machine and no run, so a viewer
+learns nothing from it beyond "go look". A `data-live-doorbell` value
+names another socket of the same site instead of the fleet's: the AI chat
+uses its conversation's own socket ([AI Assistant → Streaming and
+Stop](AI-Assistant#streaming-and-stop)).
