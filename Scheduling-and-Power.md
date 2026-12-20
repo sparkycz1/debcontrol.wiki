@@ -53,8 +53,11 @@ all machines on a cron expression.
 - **Time zone per task** (IANA name, default the instance `TZ`). The form previews the next 5 runs
   (`GET /api/v1/scheduling/cron-preview?expression=…&timezone=…`).
 - **Unattended updates**: *reboot afterwards only if needed* (waits up to
-  15 min for SSH to return) and *one machine at a time* (stops at the
-  first failure).
+  15 min for SSH to return), *one machine at a time* (stops at the first
+  failure) or *one machine first, then the rest at once* (canary,
+  0.157.0+), and the *health gate* (0.157.0+: stops the rollout when a
+  machine has newly failed services, stopped containers or failing checks
+  after its update — see [Updates](Updates#system-updates)).
 - **Maintenance windows**: a task can be limited to machines inside an
   active window, and a window can pause scheduled tasks.
 - Reboot/shutdown are schedulable and not re-confirmed when they fire

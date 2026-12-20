@@ -59,6 +59,11 @@ curl -s -X POST "$API/machines/<id>/updates" -H "$AUTH" \
   -H "Content-Type: application/json" \
   -d '{"strategy": "full_upgrade", "snapshot_before": true}'
 
+# Update a group: one canary machine first, the rest once it is as healthy as before
+curl -s -X POST "$API/machine-groups/<group id>/updates" -H "$AUTH" \
+  -H "Content-Type: application/json" \
+  -d '{"strategy": "full_upgrade", "rollout": "canary", "health_gate": true}'
+
 # Run a runbook on a group and read the result
 curl -s -X POST "$API/runbooks/<id>/run" -H "$AUTH" \
   -H "Content-Type: application/json" \

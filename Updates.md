@@ -50,8 +50,8 @@ or *All machines*; `action.updates`).
   and `/batches/{id}`. A scoped account sees and counts only its own
   machines. Once a batch is over, **Run again where it failed**
   (`update_batches.retry_failed`, `action.updates`) starts a new batch on
-  the failed machines with the same strategy and reboot choice — rolling
-  again if the first one was. Audited as `update_batch.retry`; API `POST
+  the failed machines with the same strategy, reboot choice, health gate
+  and order (one at a time or canary) as the first one. Audited as `update_batch.retry`; API `POST
   /api/v1/machine-groups/batches/{id}/retry` (409 while it is still
   running or when nothing failed).
 - **A Proxmox snapshot first** (`app.services.update_snapshots`,
@@ -76,6 +76,40 @@ or *All machines*; `action.updates`).
     the host's facts refresh (`check_debcontrol_snapshots`): gone there,
     forgotten here; a guest whose list cannot be read keeps its entries.
     The Proxmox tab lists the ones older than 7 days.
+- **Health gate** (0.157.0+, `app.services.update_health_gate`,
+  `app.ssh.health_gate`; `MachineUpdateRun.health_gate`). An option on
+  every update — one machine, a group, *All machines*, the bulk bar (on by
+  default in the web forms), the scheduled *System update*
+  (`health_gate: on`) and `health_gate` in the API (default off). Right
+  before the upgrade the task takes a picture of the machine
+  (`health_before`): the systemd units in the failed state, the running
+  Docker containers, and the machine's endpoint checks probed there and
+  then — the checks that run from it (`source_machine_id`) and those whose
+  target's host is its address, name or host name (push checks left out,
+  at most 20). Once the update is over (and a reboot it needed is back),
+  `finish_update_run` takes the same picture again (`health_after`) and
+  compares: a unit that failed since, a container that ran and no longer
+  does, a check that was up and is down make the run **less healthy**
+  (`health_outcome = worse`); what was already broken before is not held
+  against it, and what couldn't be read either time is `unknown`, never
+  worse. A worse picture is retaken up to 4 times, 30 s apart (services
+  and containers can take a moment after a reboot). The run's page and
+  the batch page show the outcome and what got worse; the run log gets a
+  line; a worse run is audited as `machine.update.health_gate` and stops
+  the rest of a rolling or canary batch (the waiting runs are marked
+  failed with the reason). API: `health_gate` (`requested`, `outcome`,
+  `diff`) and `rollout_position` on every update run. Migration
+  `e7f9a1b3c5d8`.
+- **Order of a batch** (`rollout`): `all_at_once` (default), `canary`
+  (0.157.0+) or `one_by_one`. In the group, *All machines* and bulk forms,
+  the scheduled *System update* and the API. Both staged orders use
+  `MachineUpdateRun.rollout_position` as waves: one run per position is
+  one machine at a time; a canary batch puts one machine at 0 and the rest
+  together at 1 (the machine debcontrol runs on and its hypervisor after
+  that, each alone). The runs of the next wave start only once every run
+  of the current one succeeded, came back after a reboot and passed the
+  health gate (if asked); the last run of a wave to finish starts the next
+  one. Anything else stops the rollout.
 - **The machine debcontrol runs on goes last** (`app.services.self_host`).
   Updating it can restart Docker and with it the worker running every
   other update of the batch; updating the hypervisor under it takes the
@@ -85,7 +119,7 @@ or *All machines*; `action.updates`).
   own with its facts (`Machine.boot_id`). The match is the host; if it is
   a guest of a managed Proxmox host (see
   [guests and machines](Proxmox#in-practice)), that one is
-  its hypervisor. A rolling batch orders them last (host, then
+  its hypervisor. A rolling or canary batch orders them last (host, then
   hypervisor). A parallel batch holds their runs back
   (`MachineUpdateRun.hold_order`) and `release_held_runs` starts them one
   after the other once nothing else in the batch is waiting or running —
