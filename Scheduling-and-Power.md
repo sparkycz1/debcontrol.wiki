@@ -32,10 +32,14 @@ all machines on a cron expression.
   click behave identically.
 - A Beat tick every minute runs due tasks with one indexed query on
   `next_run_at`, advanced before the action runs.
-- Expressions are parsed by croniter 7 (since 0.137.1): a field that
-  starts at its maximum followed by `/` (`59/15 * * * *`) now fires only
-  at that value; use `*/15` for "every 15 minutes". A task whose stored
-  expression can never fire again is disabled and logged. See
+- Expressions are parsed by croniter 8 (since 0.153.4): a field that
+  starts at its maximum followed by `/` (`59/15 * * * *`) fires only at
+  that value; use `*/15` for "every 15 minutes". A day-of-month `*/N`
+  together with a restricted day-of-week means either one, like any other
+  pair of day fields. An expression that can never fire (`0 0 31 2 *`) is
+  refused when saved. A task whose stored expression is no longer valid
+  or can never fire again is disabled and logged; enabling it again opens
+  its edit form with the reason (API: 422). See
   [Architecture](Architecture#dependency-version-notes).
 - **Calendar** (`/scheduling/calendar?month=YYYY-MM`,
   `app.services.month_calendar`): one month, day by day in the instance's

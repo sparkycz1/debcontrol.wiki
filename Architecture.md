@@ -31,7 +31,7 @@
 | SSH | [AsyncSSH](https://asyncssh.readthedocs.io/) | strict host-key pinning |
 | Auth | argon2-cffi, ldap3, Authlib, pyotp + qrcode, py_webauthn | |
 | Outbound HTTP | [httpx2](https://github.com/pydantic/httpx2) | notifications, endpoint checks, GeoIP, OIDC (via Authlib), and every AI SDK; TLS verified against the system trust store. Plain httpx is no longer used |
-| Cron | croniter 7 | |
+| Cron | croniter 8 | |
 | Proxy (optional) | [Caddy](https://caddyproxy.com/) 2.11.9 | automatic HTTPS, Compose profile `caddy` |
 | Packaging | [uv](https://docs.astral.sh/uv/) | `uv.lock` committed |
 | Deployment | Docker multi-stage build + Compose | |
@@ -78,6 +78,19 @@ only for the two streaming features, the terminal and live log follow.
   `0` and non-ASCII digits or spaces are now rejected. A stored expression
   that no longer has any future run disables its task (logged) instead of
   stopping the scheduler.
+- **croniter 8** (0.153.4) fixed more cron bugs. Expressions that now fire
+  at different times: a day-of-month `*/N` with a restricted day-of-week
+  (or the other way round) is ORed like any other pair (`0 0 */5 * 1`
+  fires every 5th day *and* every Monday); a stepped range that wraps
+  keeps its step (`0 23-3/2 * * *` is 23:00, 01:00, 03:00); `31-L` is just
+  the 31st; `W`/`#` with a restricted other day field needs both.
+  Expressions that are now rejected: a weekday mixed with an nth/last entry
+  for the same weekday (`5,5#3`) and a month or day-of-month range with a
+  `0` bound (`6-0`). A stored task with such an expression is disabled by
+  the scheduler (logged); turning it back on opens its edit form with the
+  reason (the API's `POST /api/v1/scheduling/{id}/enable` answers 422)
+  instead of failing. Saving an expression that can never fire
+  (`0 0 31 2 *`) is refused up front.
 - **AI SDKs are imported lazily** (`app/core/lazy_import.py`): the four
   SDKs cost ~110 MB per process and every worker child reaches
   `app/ai/providers.py`, so each is loaded on first use only.
