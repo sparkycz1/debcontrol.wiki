@@ -106,8 +106,12 @@ only for the two streaming features, the terminal and live log follow.
 ### Front end: server-rendered + htmx
 
 - Jinja2 pages, htmx for partial updates and polling; no build step, no
-  CDN, one stylesheet. Colors come from `--color-*` variables so the light
-  theme (`:root[data-theme="light"]`) only overrides those.
+  CDN, one stylesheet. Colors come from `--color-*` variables, each a
+  `light-dark(<light>, <dark>)` pair (0.156.0+): the theme only sets
+  `color-scheme` — `dark` (default), `light`, or `light dark` for
+  `data-theme="system"`, which follows the operating system. The theme is
+  kept per account (`User.theme`, `app/services/ui_theme.py`; the `theme`
+  cookie covers the login page and accounts that never chose).
 - The strict CSP forbids inline scripts and styles, so every script is a
   file under `static/js/`, htmx's injected indicator style is disabled,
   and widths use classes instead of `style=`.
@@ -127,12 +131,36 @@ only for the two streaming features, the terminal and live log follow.
 - Static URLs carry a content hash (`static_url()`, `?v=…`) and are cached
   as immutable; unversioned ones revalidate. `tests/test_static_assets_exist.py`
   checks every reference.
-- Navigation: day-to-day pages in the header, administration in one
-  `<details>` menu; links appear only with their permission. Machine and
-  group pages share a tab row (`partials/_tabnav.html`); a tab you lack
-  permission for isn't shown. Settings is one route with `?tab=`.
-- Phone widths (≤ 640 px) fold the header into a CSS-only menu, make tab
-  rows scroll and hide `.col-optional` table columns.
+- Navigation (0.156.0+): a sidebar menu in sections — Overview, Fleet,
+  Operations, Administration — with a slim top bar (search, theme, account).
+  Links appear only with their permission; a section with none is left
+  out. Machine and group pages share a tab row (`partials/_tabnav.html`);
+  a tab you lack permission for isn't shown. Settings is one route with
+  `?tab=`. A machine's Overview is two columns on a wide screen: what is
+  going on (live, health, facts, packages) and what the machine is
+  (details, connection, host key, hardware).
+- Below 1000 px the sidebar slides in from the left (a CSS-only checkbox
+  menu); phone widths (≤ 640 px) move the account and sign-out into it,
+  make tab rows scroll and hide `.col-optional` table columns.
+- "Are you sure?" is a native `<dialog>` (`static/js/confirm.js`, 0.156.0+),
+  never `window.confirm`: `data-confirm` on a form or a submit button,
+  `hx-confirm` on an htmx element. Cancel has the focus, Escape or a click
+  outside says no, the confirm button names the action and is red for a
+  `.button-danger`.
+- Feedback (`static/js/ux.js`): a thin loading bar while a request the
+  person started runs (not a panel's background refresh), and the button
+  that sent it stays disabled until it ends — htmx requests until the
+  answer, classic POST forms until the next page (or 15 s, for a
+  download).
+- Page to page: a short cross-document view transition
+  (`@view-transition`, off with reduced motion; the sidebar and top bar
+  stay put), and links are prefetched when the pointer rests on them —
+  the `Speculation-Rules` header on signed-in pages points at
+  `/speculation-rules.json` (prefetch only, never prerender; not sign-out,
+  the API, downloads, exports or the terminal; `data-no-prefetch` opts a
+  link out). Browsers without either simply load the page.
+- Errors are announced to screen readers (`role="alert"`), confirmations
+  politely (`role="status"`).
 - Self-polling fragments swap `innerHTML` into a stable wrapper; the live
   WebSocket "doorbell" ([Monitoring → Live updates](Monitoring#live-updates-a-websocket-doorbell))
   triggers them early; fleet pages swap their `data-live-fleet` blocks,

@@ -326,8 +326,12 @@ See [Per-user UI language](Authentication-RBAC#per-user-ui-language-i18n).
 - Code, comments, commits and docs are in English.
 - Follow existing patterns (`machine_groups.py` for CRUD routes,
   `machine_group.py` for models).
-- New CSS uses the `--color-*` variables — the light theme overrides only
-  those.
+- New CSS uses the `--color-*` variables (each a `light-dark()` pair) —
+  never a hard-coded colour, or it won't follow the theme.
+- Ask before a destructive action with `data-confirm="Question?"` on the
+  form (or on one submit button); `data-confirm-button="Delete"` names the
+  confirm button when the button's own words don't fit. Never
+  `window.confirm` (`tests/test_ui_shell.py`).
 - **OS logos** come from one cached sprite,
   `app/web/static/img/os-badges.svg`, built from
   `app/web/static/img/os/*.svg` by

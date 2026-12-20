@@ -45,7 +45,7 @@ every machine over plain SSH, so there is nothing to install on them.
 | ![Monitoring tab](images/monitoring.png) **Monitoring**: CPU, memory, disks, network, sensors | ![Docker tab](images/docker.png) **Docker**: containers, updates with rollback, scans, stacks, backups |
 | ![Endpoint checks](images/checks.png) **Checks**: HTTP, TLS, ping, TCP, DNS, SMTP, SSH and push | ![Calendar](images/calendar.png) **Calendar**: scheduled tasks, maintenance windows, update batches |
 
-Prefer it light? The theme toggle sits in the header.
+Prefer it light, or following your system? The theme toggle sits in the top bar, and *My account → Theme* keeps the choice for every browser.
 
 ![Dashboard in the light theme](images/dashboard-light.png)
 

@@ -160,6 +160,13 @@ them yet. `GET`/`PUT
 shows when it is in `order` and not in `hidden`). Like the
 theme and the list's view mode, it is not audited.
 
+**Theme** (0.156.0+): `dark`, `light` or `system` (follow the operating
+system), kept on the account (`User.theme`) so it follows you to another
+browser — set by the top bar's toggle (dark → light → system), *My
+account → Theme*, or `POST /api/v1/account/theme` (`{"theme": "system"}`);
+`GET /api/v1/account` returns it (`null` = never chosen: the browser's
+`theme` cookie, else dark). Not audited.
+
 ## Per-user API tokens: gated by a separate account-level flag, inheriting the role live
 
 API tokens (`dcpat_…`, only the SHA-256 stored) authenticate the REST API
