@@ -1,6 +1,6 @@
 # 🛠️ Development
 
-*Ruff, mypy, pytest, one Alembic head — the gate CI runs too — plus
+*Ruff, mypy, ty, pytest, one Alembic head — the gate CI runs too — plus
 recipes for the most common changes.*
 
 ## 📦 Setup
@@ -18,12 +18,13 @@ iterate with `docker compose up -d --build`.
 ```bash
 uv run ruff check .
 uv run mypy app alembic tests     # strict for app/ and alembic/
+uv run ty check                   # Astral's ty over app/ and alembic/, in seconds
 uv run pytest                     # add -n auto to run on every CPU core (pytest-xdist)
 uv run alembic heads              # exactly one head
 ```
 
 > [!IMPORTANT]
-> Run all four before every commit. CI runs exactly the same, and `main`
+> Run all five before every commit. CI runs exactly the same, and `main`
 > only accepts a PR whose checks pass on an up-to-date branch.
 
 ### What CI checks

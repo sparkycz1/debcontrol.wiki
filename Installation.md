@@ -84,6 +84,7 @@ while a secret still looks like a placeholder.
 | `CUSTOM_LOGO` / `CUSTOM_FAVICON` | Custom branding (below). |
 | `BACKUP_DIR` / `BACKUP_RETENTION_DAYS` | `scripts/backup.sh` target and retention (14 days). |
 | `LOG_LEVEL`, `SSH_DATA_DIR` | Logging level; data directory inside the container. |
+| `DEBCONTROL_READ_ONLY` / `DEBCONTROL_PIDS_LIMIT` | The app containers' read-only root filesystem (`true`) and process limit (`1024`) — see [Architecture](Architecture#container-hardening). Turn read-only off only if something of your own writes into a container. |
 | `DOMAIN` / `ACME_EMAIL` | Bundled Caddy only. |
 
 Check intervals, timeouts, retention, sign-in policy, LDAP/OIDC, SMTP and
@@ -456,6 +457,13 @@ Behind a reverse proxy, raise its upload limit first (nginx:
   values.
 - Locked out of the admin account:
   `docker compose exec web python scripts/reset_account.py --username admin --disable-totp`.
+
+### "Read-only file system" in a container's log
+
+Since 0.154.0 the app containers' own files are read-only. If something
+you added (a mounted script, a plugin) writes into a container, set
+`DEBCONTROL_READ_ONLY=false` in `.env`, run `docker compose up -d`, and
+please report what it was.
 
 ### "No database" or "Two databases" from `migrate`
 

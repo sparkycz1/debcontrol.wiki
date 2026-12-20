@@ -471,6 +471,13 @@ which opens or bumps one row per (machine, source) in
 raises is recorded through the worker's `task_failure` signal as
 `task:<name>`. Recording never raises.
 
+A page a browser blocked something on (a CSP violation, 0.154.0+) shows
+here too, as *Browser security policy (CSP)* with the directive and
+*Blocked in the browser*: of no machine, so with `settings.view`. Such a
+row closes by itself after 7 days without a new report; see
+[Architecture](Architecture#-security-essentials) for what is kept of a
+report.
+
 REST: `GET /api/v1/background-problems` (`?machine_id=`), each with
 `source`, `kind`, `message`, `count`, `first_at`, `last_at`,
 `resolved_at`, `open`.

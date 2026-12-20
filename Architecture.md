@@ -111,6 +111,19 @@ only for the two streaming features, the terminal and live log follow.
 - The strict CSP forbids inline scripts and styles, so every script is a
   file under `static/js/`, htmx's injected indicator style is disabled,
   and widths use classes instead of `style=`.
+- htmx is locked down behind the CSP as well (`<meta name="htmx-config">`
+  in `base.html`, 0.154.0+): `allowEval: false` (no `hx-on`, `js:` or
+  `[…]` trigger filters are evaluated), `allowScriptTags: false` (a
+  `<script>` in a swapped fragment never runs) and `historyCacheSize: 0`
+  (no page snapshots in `localStorage`). Templates use none of those
+  features; `tests/test_htmx_hardening.py` keeps it that way and also
+  fails when debcontrol's own JavaScript hands an HTML string to the DOM
+  (`innerHTML`, `insertAdjacentHTML`, `eval`, …) — the one listed
+  exception is `live-fleet.js` parsing the same-origin fleet page it
+  fetched. Trusted Types are not switched on yet: htmx 2 parses every
+  swap through `DOMParser`, so it waits for htmx 4.
+- Jinja doesn't check template files for changes on each render
+  (`auto_reload` off): templates only change with a new image.
 - Static URLs carry a content hash (`static_url()`, `?v=…`) and are cached
   as immutable; unversioned ones revalidate. `tests/test_static_assets_exist.py`
   checks every reference.
@@ -329,6 +342,24 @@ Feature-specific security lives on its page: logins and permissions in
   `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, and HSTS
   when `APP_ENV=production`.
+- **CSP violations are reported** (0.154.0+): the policy names
+  `report-uri /csp-report` and `report-to csp` (with a
+  `Reporting-Endpoints` header), and
+  [`app/web/routes/csp_report.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/web/routes/csp_report.py)
+  puts each report on [Health → Problems](Monitoring#problems-what-broke-why-since-when)
+  as *Browser security policy (CSP)* with the directive, the blocked
+  resource (no query string) and the page's path (a `/status/`, `/push/`
+  or `/hooks/docker/` token cut off). The endpoint is public (the login
+  page reports too, and the Reporting API sends no cookies), so it takes
+  at most 16 KB of JSON, 20 reports per client IP a minute, and only
+  reports about a page of its own host; it always answers 204. One row
+  per directive, bumped by repeats, closed after 7 quiet days.
+- **`Server-Timing`** (0.154.0+) on every response to a signed-in
+  account: `app;dur=…` (the whole request) and `db;dur=…;desc="N queries"`
+  ([`app/core/server_timing.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/core/server_timing.py),
+  SQLAlchemy cursor events summed per request). Browser developer tools
+  show it under Network → Timing: a slow page shows whether the database
+  or the rendering is the slow part. Never sent without a session.
 - **Redirect targets** (`?next=`, the theme toggle) go through
   `app.web.redirects.safe_local_path`, which accepts only a same-site path
   (no `//host`, backslash or control characters).
@@ -345,7 +376,15 @@ Feature-specific security lives on its page: logins and permissions in
 Non-root runtime user, multi-stage build (no build tools in the image),
 Postgres and Redis not published, and every app container (web, worker,
 beat, migrate) runs with **all Linux capabilities dropped** and
-`no-new-privileges`. The app port is published on all interfaces by
+`no-new-privileges`, and (0.154.0+) with a **read-only root
+filesystem** (`read_only`) and a process limit (`pids_limit`, 1024): the
+code, templates and virtualenv can't be changed from inside a running
+container. What the app writes goes to the data volume (`/app/data`:
+SSH keys, backups, the restic cache, beat's schedule state in
+`celerybeat-schedule`, big temporary files through
+`TMPDIR=/app/data/tmp`, created by `app.core.tempdir` at start) or to a
+64 MB in-memory `/tmp`. `DEBCONTROL_READ_ONLY=false` /
+`DEBCONTROL_PIDS_LIMIT` in `.env` change both. The app port is published on all interfaces by
 default and speaks plain HTTP — put a TLS proxy in front and set
 `APP_BIND_ADDRESS=127.0.0.1` or firewall it.
 
