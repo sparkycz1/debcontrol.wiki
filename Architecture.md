@@ -166,7 +166,11 @@ only for the two streaming features, the terminal and live log follow.
   triggers them early; fleet pages swap their `data-live-fleet` blocks,
   and job panels marked `data-live-doorbell` (update batches, runbook
   runs, tune-ups, audits, the AI chat) wait for it instead of polling
-  every few seconds (0.155.0+).
+  every few seconds (0.155.0+). A background refresh (a poll or a
+  doorbell) whose answer is the same as the last one swapped into that
+  panel from the same URL is not swapped again (`static/js/ux.js`,
+  0.158.1+): no highlight flash and no re-render under the pointer when
+  nothing changed.
 - Every page is checked for horizontal overflow at 390, 768 and 1280 px
   (0.135.0); a scroll box that holds a table is `position: relative`, so
   an absolutely placed visually-hidden label can't widen the page.
@@ -316,8 +320,14 @@ PostgreSQL):
   nightly purge first drops whole chunks older than the longest
   retention any machine has (skipped while some machine keeps its
   history forever), the same for the daily aggregates, then deletes
-  what a shorter per-machine retention still covers row by row, as on
-  PostgreSQL. No TimescaleDB retention job is used.
+  what a shorter per-machine retention still covers. On TimescaleDB
+  that delete goes by time (and machine), one day of history per
+  transaction, oldest first, with
+  `timescaledb.max_tuples_decompressed_per_dml_transaction` lifted for
+  that transaction only (0.158.1+): a delete by row id had to decompress
+  whole compressed chunks and stopped at TimescaleDB's limit ("tuple
+  decompression limit exceeded"). On PostgreSQL it deletes in batches by
+  id. No TimescaleDB retention job is used.
 
 A whole-application restore refreshes the aggregates afterwards;
 `scripts/restore.sh` uses `timescaledb_pre_restore()` /

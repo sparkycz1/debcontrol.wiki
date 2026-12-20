@@ -578,11 +578,13 @@ They are replaced with each scan Trivy answered; images scanned before
 
 **Security → Container vulnerabilities** (`/security/containers`,
 `machine.view`, scoped to the machines the account can see) lists every
-critical and high vulnerability in the stored scans: how many machines
-and images have it, whether a fixed version exists, most severe and
-widespread first (searchable by id or package, at most 500 rows). Each
-vulnerability's page shows every machine, image, package, installed and
-fixed version - "which of my machines run an image with CVE-...?" in one
+critical and high vulnerability in the stored scans: **where it is**
+(the first four images that have it, each with the containers that run
+it and the machine, 0.158.1+), how many machines and images have it,
+whether a fixed version exists, most severe and widespread first
+(searchable by id, package or image, at most 500 rows). Each
+vulnerability's page shows every machine, image, the containers running
+that image, package, installed and fixed version - "which of my machines run an image with CVE-...?" in one
 place. The critical and high findings are kept one per row
 (`docker_image_findings`, indexed by vulnerability id) for this; the
 upgrade to 0.125.0 fills it from the scans already stored.

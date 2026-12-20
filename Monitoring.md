@@ -324,7 +324,10 @@ is run on the machine.
 | Storage | a filesystem's use, a disk forecast to fill (days, thresholds); Proxmox storage inactive (warning) or full (thresholds) |
 | Disks | S.M.A.R.T. failing (critical), ZFS pool DEGRADED (warning) or worse (critical), a disk's own temperature and SSD wear (thresholds), a disk's [failure risk](#disks) elevated (warning) or high (critical) |
 | Hardware | a GPU's temperature (amdgpu, i915/xe, nouveau, NVIDIA: warning at 95 °C, critical at 105 °C), a UPS on battery (warning; critical when its battery is low), a UPS asking for a new battery (warning), an IPMI sensor the BMC flags past a threshold (warning, or critical for its critical/non-recoverable levels) |
-| Services | failed systemd unit (warning; in a container the units that fail in every container, such as `sys-kernel-config.mount`, `sys-kernel-debug.mount` or `systemd-modules-load.service`, are left out — `app.services.platform_expectations`; a removed unit still listed as failed, LOAD `not-found`, too), Proxmox cluster without quorum (critical), Mail Gateway queue backlog (warning) |
+| Services | failed systemd unit (warning; in a container the units that fail in every container, such as `sys-kernel-config.mount`, `sys-kernel-debug.mount` or `systemd-modules-load.service`, are left out — `app.services.platform_expectations`; a removed unit still listed as failed is left out too: one whose unit
+file or init script is gone, whether systemd already reports it LOAD
+`not-found` or still remembers it as loaded until a daemon-reload,
+0.158.1+; the machine's service list leaves such units out as well), Proxmox cluster without quorum (critical), Mail Gateway queue backlog (warning) |
 | Updates | security updates (warning), reboot required (warning), other updates (info), update check failed (info) |
 | Security | the newest security audit has failed checks (warning) or only Lynis warnings (information), minus the ones marked OK and the ones [normal on that machine](Security-Audit#normal-on-this-machine) |
 | Docker | container unhealthy or restarting (warning), critical image vulnerabilities (warning; only high: info), no access (info) |
