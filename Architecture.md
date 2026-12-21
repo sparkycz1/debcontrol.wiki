@@ -252,8 +252,10 @@ entries refer to them).
 
 > [!WARNING]
 > `celery.exceptions.TimeoutError` is **not** the builtin `TimeoutError`.
-> Routes that wait for a result must catch the Celery one and wrap
-> `AsyncResult.get()` in `asyncio.to_thread(...)` — it blocks.
+> Routes that wait for a result use `await task_answer(result, timeout=...)`
+> (`app.tasks.wait`) and catch the Celery one. It waits in a thread pool of
+> its own and gives the request's database connection back first, so a
+> handful of slow machines can't leave other pages without a connection.
 
 #### Fork safety: the DB engine is rebuilt in every worker child
 
@@ -428,11 +430,13 @@ Feature-specific security lives on its page: logins and permissions in
 > manual button. Read [AI Assistant](AI-Assistant) before enabling it.
 
 - **CSRF** — a double-submit `csrftoken` cookie (`SameSite=Strict`) on
-  every mutating web route, including login; a rejection is audited
-  (`auth.csrf_rejected`). The REST API uses bearer tokens instead.
+  every mutating web route, including login, plus a refusal of any request
+  the browser itself marks as coming from another site
+  (`Sec-Fetch-Site`); a rejection is audited (`auth.csrf_rejected`). The REST API uses bearer tokens instead.
 - **WebSockets** (terminal, log follow, live updates) authenticate by hand
-  before `accept()` — session cookie, permission, machine scope — and
-  refuse an `Origin` that differs from `Host` (`app.auth.websocket_origin`).
+  before `accept()` — session cookie, required second factor, permission,
+  machine scope (`app.auth.websocket`) — check again every 20 seconds while
+  open, and refuse an `Origin` that differs from `Host` (`app.auth.websocket_origin`).
   The reverse proxy must pass `Host` through (every recipe here does).
 - **Headers**, always set by the app: strict CSP (`'self'` only, Trusted
   Types enforced on every page but `/api` — see [Front end](#front-end-server-rendered--htmx)),

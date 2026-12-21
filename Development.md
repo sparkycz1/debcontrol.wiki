@@ -285,11 +285,18 @@ without an undo).
    with `app.ssh.pool.machine_connection(...)` and wraps commands that may
    use `sudo` in `app.ssh.shell.with_root_shim(...)`.
 3. Enqueue with `my_task.delay(...)` — one task per machine for a fan-out.
-   A route that must wait uses `await asyncio.to_thread(result.get,
-   timeout=...)` and catches `celery.exceptions.TimeoutError`.
+   A route that must wait uses `await task_answer(result, timeout=...)`
+   (`app.tasks.wait`) and catches `celery.exceptions.TimeoutError`. Before
+   any other long wait inside a request (an SSH handshake, a provider's
+   API) call `await release_request_connection()` (`app.db.session`).
 4. Periodic? Add a `beat_schedule` entry in `app/tasks/celery_app.py`;
    tasks never re-enqueue themselves.
 5. A new task module must be added to `celery_app`'s `include=[...]`.
+6. Loading many machines (a list page, a sweep)? Add
+   `.options(*without_details(...))` from `app.db.machine_columns`: a
+   machine's JSON inventories are tens of kilobytes each. Name the few
+   columns you do read (`without_details(Machine.pve_guests)`); reading any
+   other one raises at once.
 
 ## 📝 Recording an action in the audit log
 

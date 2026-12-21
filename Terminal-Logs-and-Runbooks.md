@@ -64,7 +64,9 @@ capability in the app:
   duration); keystrokes never are, output only when recording is on (see
   [Recording terminal sessions](#recording-terminal-sessions));
 - a WebSocket authenticated by hand (session cookie, permission, scope,
-  same-origin check) before `accept()`; hard 2-hour cap;
+  required second factor, same-origin check) before `accept()`, checked
+  again every 20 seconds, so revoking the session closes the terminal;
+  hard 2-hour cap;
 - AsyncSSH PTY with raw bytes; binary frames for terminal data, JSON text
   frames for `resize` / `error`;
 - **xterm.js 6, vendored** (`@xterm/xterm` 6.0.0, `addon-fit` 0.11.0,

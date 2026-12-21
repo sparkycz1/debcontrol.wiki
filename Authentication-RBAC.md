@@ -27,13 +27,19 @@ decide *how* an existing account proves who it is (`auth_provider`):
 `/login/password` offers a passkey or password. The passkey button always
 shows, whether or not the account exists (no enumeration). Every failure
 reads "Invalid username or password"; only a locked account gets its own
-message.
+message. A name nobody has costs the same password-hash work as a real one,
+so the response time says nothing either.
 
 ### Sessions are server-side rows
 
 `UserSession` is a DB row per login; the cookie holds a random token whose
 SHA-256 is stored. Sessions can be revoked instantly (disabling a user,
-password reset, "log out everywhere"). They slide by the idle timeout
+"log out everywhere"). Changing your own password signs out your other
+sessions; a password set by an administrator, or switching a local account
+to LDAP/OIDC, signs out all of that account's. An open terminal
+or log stream ends within about 20 seconds of its session being
+revoked or its permission taken away. "Last seen" (and an API token's
+"last used") is written at most once a minute. Sessions slide by the idle timeout
 (default 12 h) up to an absolute cap (default 30 days). Short-lived signed
 tickets (pending 2FA, WebAuthn challenge, the OIDC flow cookie) never grant
 a session on their own.
@@ -51,6 +57,10 @@ headers. The form refuses a list that would lock out the address saving
 it. The numbers are also in `PATCH /api/v1/settings`; the allowlist is
 not. The same tab lists local/LDAP accounts without any second factor.
 
+Failed attempts are counted over **both** steps: a correct password alone
+does not clear the count, only a finished sign-in does, so knowing the
+password gives nobody fresh guesses at the code.
+
 Per-IP rate limiting adds **30 attempts per 5 minutes** on `POST /login`
 and `POST /login/totp` (Redis). The window always expires: every attempt
 re-applies its expiry if it is missing, so a lost write can't lock an
@@ -61,15 +71,22 @@ address out for good.
 - **TOTP** (local/LDAP): self-service enrollment with a QR code (inline
   SVG), confirmed with a real code, plus eight one-time recovery codes
   (argon2-hashed; regenerating needs a TOTP code, not a recovery code).
+  Every code works **once**: the last time step used is kept in
+  `users.totp_last_used_step`, so a code read over your shoulder can't be
+  replayed, neither to sign in nor to turn two-factor off.
 - **Passkeys (WebAuthn)**: registered on **My account**; usable as the
   *primary* login (step two, no password) or as the *second factor*
-  after a password. The RP id/origin comes from the request, so behind a
+  after a password. As the primary login the device must verify the user
+  (PIN, fingerprint, face); as a second factor its presence is enough.
+  The RP id/origin comes from the request, so behind a
   proxy `X-Forwarded-Proto` must be trusted (`TRUSTED_PROXY_IPS`).
   A signature counter that goes backwards is refused (clone detection).
 - **Role-enforced 2FA** (`Role.require_totp`): checked on every request;
   an affected account can only reach TOTP/passkey enrollment, its account
   page and logout until it has one. An API token of such an account gets
-  a 403. OIDC accounts are exempt.
+  a 403, and the terminal, log and live WebSockets refuse it. TOTP or a
+  passkey satisfies all of them (one rule, `app.auth.second_factor`). OIDC
+  accounts are exempt.
 - `must_change_password` only redirects after the next login.
 
 ### OIDC
@@ -82,7 +99,7 @@ apply immediately.
 ### Bootstrapping and recovery
 
 `scripts/create_admin.py` creates the first administrator (a CLI script,
-not a first-run web page). `scripts/reset_account.py` unlocks an account
+not a first-run web page). `scripts/reset_account.py` unlocks an account (a new password also signs it out everywhere)
 or resets its password/2FA from the console.
 
 ## Roles and permissions

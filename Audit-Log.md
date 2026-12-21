@@ -58,7 +58,16 @@ are serialized with `SELECT … FOR UPDATE` on that row. **Verify** on
 Settings → Security (or `POST /api/v1/audit/verify`) walks the chain and
 is itself audited. It detects corruption and casual tampering, not a
 database superuser who recomputes the chain. Entries from before the
-chain existed are skipped.
+chain existed are skipped. Each retention purge records
+the number of the first entry it kept (`first_kept_sequence` in its own
+entry); a log that starts anywhere else was shortened by somebody else and
+is reported. The log
+is read in batches, and so are the CSV/JSON exports, so a log of hundreds
+of thousands of entries neither fills memory nor holds up other pages.
+
+A summary, actor or target longer than its column is shortened (`…`) and
+characters PostgreSQL can't store are replaced: an overlong user name can't
+keep a failed sign-in out of the log.
 
 ### Audit log retention
 

@@ -79,7 +79,7 @@ while a secret still looks like a placeholder.
 | `DEFAULT_LANGUAGE` | UI language for accounts that haven't chosen one (`en`, `cs`, …). |
 | `APP_PORT` / `APP_BIND_ADDRESS` | Published port (8080) and interface (`0.0.0.0`; `127.0.0.1` = local only). |
 | `TRUSTED_PROXY_IPS` | Proxies whose `X-Forwarded-Proto` is trusted (needed for passkeys and OIDC behind TLS). Default `*`. |
-| `TRUST_FORWARDED_FOR` | Also trust `X-Forwarded-For` so the audit log and rate limiter see the real client. Default `true`; turn off (or narrow `TRUSTED_PROXY_IPS`) if the app port is reachable without the proxy. |
+| `TRUST_FORWARDED_FOR` | Also trust `X-Forwarded-For` so the audit log and rate limiter see the real client. Default `true`; turn off (or narrow `TRUSTED_PROXY_IPS`) if the app port is reachable without the proxy. With named proxies the address is read from the right end of the header, skipping those proxies, so a client can't prepend an invented one — list **every** proxy in the chain (a CDN too), or the CDN's address is taken for the client; with `*` the leftmost address is taken, so name your proxy if it appends to the header instead of replacing it. |
 | `LOG_FILE_ALLOWED_PATHS` | Directories the Logs tab may read files from (default `/var/log,/var/lib/docker/containers`). |
 | `CUSTOM_LOGO` / `CUSTOM_FAVICON` | Custom branding (below). |
 | `BACKUP_DIR` / `BACKUP_RETENTION_DAYS` | `scripts/backup.sh` target and retention (14 days). |
