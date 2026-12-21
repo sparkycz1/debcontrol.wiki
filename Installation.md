@@ -86,10 +86,40 @@ while a secret still looks like a placeholder.
 | `LOG_LEVEL`, `SSH_DATA_DIR` | Logging level; data directory inside the container. |
 | `DEBCONTROL_READ_ONLY` / `DEBCONTROL_PIDS_LIMIT` | The app containers' read-only root filesystem (`true`) and process limit (`1024`) — see [Architecture](Architecture#container-hardening). Turn read-only off only if something of your own writes into a container. |
 | `DOMAIN` / `ACME_EMAIL` | Bundled Caddy only. |
+| `UVICORN_HTTP` / `UVICORN_HTTP2` | `zttp` / `true` turn on experimental HTTP/2 between your proxy and the app — see [HTTP/2](#http2-experimental). Unset (default): HTTP/1.1 only. |
 
 Check intervals, timeouts, retention, sign-in policy, LDAP/OIDC, SMTP and
 the rest are set in the app under **Settings** and apply without a
 restart.
+
+### HTTP/2 (experimental)
+
+Off by default (0.162.0+). With these two lines in `.env` and
+`docker compose up -d`, uvicorn serves port 8080 with its own `zttp`
+protocol, which speaks HTTP/1.1 **and** HTTP/2 on the same port, picked
+per connection:
+
+```bash
+UVICORN_HTTP=zttp
+UVICORN_HTTP2=true
+```
+
+- **Experimental**: `zttp` is a young project (0.0.x, marked alpha, pinned
+  to one exact version in `pyproject.toml`) and uvicorn itself calls its
+  HTTP/2 support experimental. It is the one deliberate exception to
+  "stable releases only" here. If anything misbehaves, remove the two
+  lines and `docker compose up -d` again.
+- **Who uses it**: the app has no TLS of its own, so it offers HTTP/2 only
+  as cleartext "prior knowledge" (h2c). Browsers never speak that; your
+  browser keeps getting HTTP/2 or HTTP/3 from the reverse proxy as before.
+  What changes is the hop between a proxy that can do h2c and the app —
+  for Traefik see [Reverse proxy: Traefik](Reverse-Proxy-Traefik#http2-to-debcontrol-experimental).
+  The bundled Caddy keeps using HTTP/1.1.
+- **WebSockets** (terminal, live updates, log follow, AI chat) stay on
+  HTTP/1.1 upgrades, which still work on the same port; HTTP/2 has no
+  WebSockets in uvicorn (RFC 8441 is not supported).
+- Check: `curl -s -o /dev/null -w '%{http_version}\n' --http2-prior-knowledge http://127.0.0.1:8080/healthz`
+  prints `2`; the container log shows `"GET … HTTP/2"`.
 
 ## 🧩 What runs: Compose profiles
 

@@ -24,7 +24,7 @@
 | Layer | Choice | Notes |
 |---|---|---|
 | Language | Python 3.15.3 | |
-| Web | FastAPI + Jinja2 + [htmx](https://htmx.org) 2 | server-rendered, no SPA, everything vendored |
+| Web | FastAPI + Jinja2 + [htmx](https://htmx.org) 4 | server-rendered, no SPA, everything vendored |
 | Database | PostgreSQL 18.7, or TimescaleDB 2.32.3 on it, or your own PostgreSQL | asyncpg + SQLAlchemy 2.1 async, Alembic; picked with Compose profiles ([Installation](Installation#-what-runs-compose-profiles)) |
 | Broker / cache | Redis 8.12.2 | Celery broker **and** result backend, login rate limiter, Dashboard cache |
 | Background work | [Celery](https://docs.celeryq.dev/) + Beat | see [below](#background-tasks-celery-and-celery-beat) |
@@ -100,7 +100,8 @@ only for the two streaming features, the terminal and live log follow.
 - Stateful images (`postgres:18.7`, `timescale/timescaledb:2.32.3-pg18`, `redis:8.12.2`, `caddy:2.11.9`) and
   the Python base image are pinned to exact versions and bumped
   deliberately — see [Installation](Installation#updating).
-- Vendored front-end libraries: htmx 2.0.11, xterm.js 6.0.0 (+ fit 0.11.0,
+- Vendored front-end libraries: htmx 4.0.2 (0.162.0+; npm still tags it
+  `next`, but 4.0.2 is a stable release), xterm.js 6.0.0 (+ fit 0.11.0,
   webgl 0.19.0), Swagger UI 5.36.0.
 
 ### Front end: server-rendered + htmx
@@ -128,29 +129,49 @@ only for the two streaming features, the terminal and live log follow.
   container `cards`. `tests/test_css_structure.py` keeps every rule in a
   layer and every `@container` query named.
 - The strict CSP forbids inline scripts and styles, so every script is a
-  file under `static/js/`, htmx's injected indicator style is disabled,
-  and widths use classes instead of `style=`.
-- htmx is locked down behind the CSP as well (`<meta name="htmx-config">`
-  in `base.html`, 0.154.0+): `allowEval: false` (no `hx-on`, `js:` or
-  `[…]` trigger filters are evaluated), `allowScriptTags: false` (a
-  `<script>` in a swapped fragment never runs) and `historyCacheSize: 0`
-  (no page snapshots in `localStorage`). Templates use none of those
+  file under `static/js/`, htmx's own indicator stylesheet is off
+  (`.htmx-indicator` is styled in `style.css`), and widths use classes
+  instead of `style=`.
+- **htmx 4** (0.162.0+) runs with the settings in `<meta name="htmx-config">`
+  (`base.html`) that keep htmx 2's behaviour where this app relies on it:
+  no history snapshots or back/forward interception (`history: false`),
+  no client-side request time limit (`defaultTimeout: 0`; some actions
+  wait on SSH for longer than htmx 4's 60 s), and an error answer
+  (4xx/5xx) is not swapped into the panel (`noSwap`). Attribute
+  inheritance is explicit in htmx 4; no template relies on it.
+- htmx is locked down behind the CSP as well. Only one extension may
+  register (`extensions`): `static/js/htmx-hardening.js`, which replaces
+  the Function constructor htmx 4 compiles `hx-on:*`, `js:` values and
+  `[…]` trigger filters with, so no expression from an attribute is ever
+  evaluated (htmx 2's `allowEval: false`). A `<script>` in a swapped
+  fragment, which htmx 4 would re-create, is refused by Trusted Types
+  (below; htmx 2's `allowScriptTags: false`). Templates use none of those
   features; `tests/test_htmx_hardening.py` keeps it that way and also
   fails when debcontrol's own JavaScript hands an HTML string to the DOM
   (`innerHTML`, `insertAdjacentHTML`, `eval`, …) — the listed
   exceptions are `live-fleet.js` and `command-palette.js` parsing a
   same-origin page they fetched (moving nodes or copying text, never
-  strings, into the page).
-- **Trusted Types, report-only** (0.159.0+): HTML pages carry
-  `Content-Security-Policy-Report-Only: require-trusted-types-for 'script';
-  trusted-types default` (not the API docs page, whose Swagger UI would
-  only report its own sinks). `static/js/trusted-types.js`, loaded first,
-  creates the `default` policy: it lets `DOMParser.parseFromString`
-  through (how htmx 2 reads every swap, and how live-fleet.js and the
-  command palette read their pages) and returns nothing for any other
-  HTML sink, so the browser reports it to `/csp-report` and it shows on
-  Health → Problems as `require-trusted-types-for` with the sink's name
-  (never the HTML). Nothing is blocked; enforcing waits for htmx 4.
+  strings, into the page). The browser tests (`e2e/`) check that an
+  `hx-on` handler does not run and a script in a fragment does not either.
+- JavaScript that reacts to htmx uses htmx 4's events: `htmx:before:request`,
+  `htmx:finally:request`, `htmx:before:swap` (fired on the element that
+  asked, the elements to replace are `event.detail.tasks[].target`),
+  `htmx:after:swap`, and `htmx:after:settle` (fired on each new target).
+  Request details live in `event.detail.ctx`. The shared files
+  `confirm.js` and `monitoring-chart.js` handle both htmx 2 and 4 event
+  names, so honeypot-shelf can keep them word for word.
+- **Trusted Types, enforced** (0.162.0+; report-only in 0.159.0–0.161.0):
+  every page's `Content-Security-Policy` starts with
+  `require-trusted-types-for 'script'; trusted-types default` (not the API
+  docs page, whose Swagger UI renders through `innerHTML`; it keeps the
+  rest of the policy). `static/js/trusted-types.js`, loaded first,
+  creates the one allowed policy, `default`: it vouches only for
+  `Document.parseHTMLUnsafe` and `DOMParser.parseFromString` (an inert
+  parse: how htmx 4 reads every swap, and how live-fleet.js and the
+  command palette read their pages). Every other HTML sink, every script
+  text or URL and every `eval` gets nothing back, so the browser blocks it
+  and reports it to `/csp-report`, where it shows on Health → Problems as
+  `require-trusted-types-for` with the sink's name (never the HTML).
 - Jinja doesn't check template files for changes on each render
   (`auto_reload` off): templates only change with a new image.
 - Static URLs carry a content hash (`static_url()`, `?v=…`) and are cached
@@ -178,8 +199,10 @@ only for the two streaming features, the terminal and live log follow.
 - Feedback (`static/js/ux.js`): a thin loading bar while a request the
   person started runs (not a panel's background refresh), and the button
   that sent it stays disabled until it ends — htmx requests until the
-  answer, classic POST forms until the next page (or 15 s, for a
-  download).
+  answer (or an error), classic POST forms until the next page (or 15 s,
+  for a download). A panel that refreshed itself flashes briefly
+  (`.is-refreshed`, for panels whose `hx-swap` carries `settle:`); an
+  explicit `hx-indicator` ("Running…") shows only while its request runs.
 - Page to page: a short cross-document view transition
   (`@view-transition`, off with reduced motion; the sidebar and top bar
   stay put), and links are prefetched when the pointer rests on them —
@@ -411,7 +434,8 @@ Feature-specific security lives on its page: logins and permissions in
   before `accept()` — session cookie, permission, machine scope — and
   refuse an `Origin` that differs from `Host` (`app.auth.websocket_origin`).
   The reverse proxy must pass `Host` through (every recipe here does).
-- **Headers**, always set by the app: strict CSP (`'self'` only),
+- **Headers**, always set by the app: strict CSP (`'self'` only, Trusted
+  Types enforced on every page but `/api` — see [Front end](#front-end-server-rendered--htmx)),
   `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, and HSTS
   when `APP_ENV=production`.

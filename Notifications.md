@@ -261,7 +261,7 @@ In the YAML/JSON form and the REST API the field is `throttle_minutes`.
 
 Each rule can hold back notifications instead of sending them at once
 (**Quiet hours and daily summary** on the rule form). Times are `HH:MM` in
-the instance's time zone (`TZ`, see [Configuration](Configuration)).
+the instance's time zone (`TZ`, see [Installation](Installation)).
 
 - **Quiet hours** (`quiet_hours_start`–`quiet_hours_end`, may cross
   midnight, e.g. 22:00–07:00): what arrives inside them is held and goes

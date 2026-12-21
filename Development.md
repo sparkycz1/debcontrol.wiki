@@ -146,8 +146,12 @@ sets dummy config, gives each test an in-memory SQLite session and stubs
 `e2e/` opens the app in Chromium (Playwright) and fails on anything the
 browser console calls an error — a CSP violation, an uncaught script
 error, a static file that does not load — which the Python suite cannot
-see. It also tries a few interactions that need the page's scripts
-(the `/` search shortcut, a chart tooltip, drag-to-zoom).
+see. Each page gets a moment after loading (network idle) so panels that
+load themselves count too. It also tries a few interactions that need the
+page's scripts (the `/` search shortcut, a chart tooltip, drag-to-zoom)
+and checks htmx 4's rules here: the app's confirm dialog for
+`hx-confirm`, no swap of a 4xx answer, out-of-band swaps, no `hx-on`
+evaluation and no `<script>` from a fragment (Trusted Types).
 
 - Runs in CI as the `browser` job; it is not part of a plain `pytest`.
 - Locally: `uv sync --group e2e`, `uv run playwright install chromium`,
@@ -159,6 +163,11 @@ see. It also tries a few interactions that need the page's scripts
 - A new page: add its path to `PAGES` in `e2e/test_pages.py`, and seed
   whatever it needs in `e2e/serve.py`. Pages that open an SSH session
   (Logs, Terminal) are left out.
+- `UVICORN_HTTP=zttp UVICORN_HTTP2=true uv run pytest e2e` runs the same
+  test on uvicorn's experimental HTTP/2 protocol
+  ([Installation → HTTP/2](Installation#http2-experimental)).
+- Injecting markup in a test: build it with `DOMParser` (as
+  `_inject()` does), never `innerHTML` — Trusted Types refuse it here too.
 
 ### Files shared with honeypot-shelf
 

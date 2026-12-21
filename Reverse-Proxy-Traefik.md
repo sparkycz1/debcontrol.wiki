@@ -90,6 +90,26 @@ Traefik running inside Docker? `127.0.0.1` there means the Traefik
 *container*, not the host — use `network_mode: host`, or the Docker-bridge
 gateway address (`ip addr show docker0`, commonly `172.17.0.1`) instead.
 
+### HTTP/2 to debcontrol (experimental)
+
+With [HTTP/2 turned on in debcontrol](Installation#http2-experimental)
+(0.162.0+), Traefik can talk HTTP/2 to it as well: change the server URL
+from `http://` to `h2c://`:
+
+```yaml
+  services:
+    debcontrol:
+      loadBalancer:
+        servers:
+          - url: "h2c://127.0.0.1:8080"
+```
+
+(With Docker labels: `traefik.http.services.debcontrol.loadbalancer.server.scheme=h2c`.)
+Tested with Traefik 3.8: pages go over HTTP/2, and WebSockets (terminal,
+live updates) still connect, as HTTP/1.1 upgrades. Without HTTP/2 on in
+debcontrol an `h2c://` URL fails, so switch both together, and back to
+`http://` if you turn it off again.
+
 ## 🏷️ Alternative: Docker label-based discovery
 
 Prefer Traefik's Docker provider over the file provider? `web` and
