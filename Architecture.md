@@ -113,7 +113,7 @@ only for the two streaming features, the terminal and live log follow.
   kept per account (`User.theme`, `app/services/ui_theme.py`; the `theme`
   cookie covers the login page and accounts that never chose).
 - `style.css` (0.160.0+) is plain modern CSS, still without a build
-  step. Two cascade layers, declared on its first line: `base` (the colour
+  step. Two cascade layers, declared at its top: `base` (the colour
   tokens and element defaults: body, headings, paragraphs) and `components`
   (everything else, in order), so a component rule never has to
   out-specify an element default. Only the `@view-transition` switch sits

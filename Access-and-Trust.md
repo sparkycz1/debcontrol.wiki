@@ -128,6 +128,50 @@ mirrors all of it: `POST`/`DELETE /api/v1/settings/ssh-ca`,
 `settings.ssh_ca.create`/`remove` and
 `machine.ssh_certificate.enable`/`disable`.
 
+### Optional: host certificates
+
+Since 0.161.0 the same CA can also sign a machine's **host key**, so that
+your other SSH clients (your own computer, scripts, Ansible) recognise
+every such machine without asking "Are you sure you want to continue
+connecting?". It works for any machine with a confirmed host key, whatever
+the machine signs in with.
+
+- **Machine -> Settings -> Host certificate -> Install host certificate**
+  lists `/etc/ssh/ssh_host_*_key.pub` (no `sudo` needed), takes the key
+  whose fingerprint is the one you confirmed, and signs it. The
+  certificate is valid for 90 days for the host name debcontrol
+  discovered on the machine, its first label, the address and the
+  machine's name in debcontrol (when that is a valid host name). Then a
+  script through `sudo` writes it next to the key
+  (`/etc/ssh/ssh_host_ed25519_key-cert.pub`) and adds `HostCertificate`:
+  the drop-in `/etc/ssh/sshd_config.d/50-debcontrol-host-cert.conf` when
+  `sshd_config` includes that folder, otherwise a marked line at the top
+  of `sshd_config`. It checks with `sshd -t`, puts everything back if that
+  fails, and reloads sshd.
+- **Renewal** is automatic: a daily job (04:40) renews every certificate
+  that runs out within 30 days, one task per machine. *Renew now* does it
+  at once.
+- **Remove host certificate** takes the setting off, checks with
+  `sshd -t`, and only then deletes the certificate file.
+- **Settings -> General -> SSH certificate authority** shows the line for
+  your `~/.ssh/known_hosts`, `@cert-authority * <CA key>`. You can narrow
+  `*` to a pattern such as `*.lan`.
+
+**debcontrol itself still checks the pinned fingerprint** and never
+accepts a different key just because it carries a certificate (decided on
+purpose: a stolen CA key must not let anyone pose as your machines to
+debcontrol). It offers sshd only plain host key algorithms, so a machine
+with a host certificate, from debcontrol or set up by an administrator,
+still shows its bare key and the pin is compared as before. A reinstalled
+machine still needs its new fingerprint confirmed, after which you
+install a new host certificate.
+
+The CA can't be removed while a machine has a host certificate from it. The
+REST API: `POST`/`DELETE /api/v1/machines/{id}/host-certificate`,
+`host_certificate_path` and `host_certificate_expires_at` on every machine,
+and `ssh_ca_known_hosts_line` in `GET /api/v1/settings`. The audit actions
+are `machine.host_certificate.install`/`remove`.
+
 ### Self-registration is not the same as trust
 
 `POST /api/inform` (bearer `INFORM_TOKEN`, for a first-boot/cloud-init

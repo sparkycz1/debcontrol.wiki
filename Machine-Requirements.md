@@ -37,6 +37,9 @@ debcontrol's own host see [Host Requirements](Host-Requirements).
   `authorized_keys`): the machine trusts debcontrol's
   [certificate authority](Access-and-Trust#optional-ssh-certificates)
   through `TrustedUserCAKeys`. Needs OpenSSH 5.4 or newer.
+- **Host certificate** (optional, for your other SSH clients): sshd
+  presents a certificate for its host key from the same CA
+  ([host certificates](Access-and-Trust#optional-host-certificates)).
 - **Password**: a fallback; needs `PasswordAuthentication yes` in sshd.
 
 ## 🔐 Root access: the sudoers line

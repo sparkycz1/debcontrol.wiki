@@ -216,6 +216,7 @@ own instance for parameters, bodies and responses.
 | `POST` | `/api/v1/machines/{machine_id}/refresh-services` | Refresh services |
 | `POST` | `/api/v1/machines/{machine_id}/run-onboarding` | Run onboarding |
 | `POST` `DELETE` | `/api/v1/machines/{machine_id}/ssh-certificate` | Switch to SSH certificates (`{"setup": false}` when set up by hand) · Back to the plain key |
+| `POST` `DELETE` | `/api/v1/machines/{machine_id}/host-certificate` | Install or renew a host certificate (502 with the reason on failure) · Remove it |
 | `GET` `POST` | `/api/v1/machines/{machine_id}/security-audits` | Machine security audits · Run machine security audit |
 | `GET` `POST` `DELETE` | `/api/v1/machines/{machine_id}/security-audits/ok` | Machine security findings ok · Mark security finding ok · Unmark security finding ok |
 | `GET` | `/api/v1/machines/{machine_id}/security-audits/{audit_id}/log` | Machine security audit log |
@@ -465,7 +466,7 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/security-audits` | Security audits |
 | `GET` | `/api/v1/security/firewall` | Every machine's firewall and Fail2Ban summary and the newest bans |
 | `GET` `PATCH` | `/api/v1/settings` | Get settings · Update settings |
-| `POST` `DELETE` | `/api/v1/settings/ssh-ca` | Create the SSH certificate authority · Remove it (409 while a machine uses it) |
+| `POST` `DELETE` | `/api/v1/settings/ssh-ca` | Create the SSH certificate authority · Remove it (409 while a machine uses it or has a host certificate from it) |
 | `GET` | `/api/v1/settings/update` | Get app update |
 | `POST` | `/api/v1/settings/update/check` | Check app update |
 | `POST` | `/api/v1/settings/update/upgrade` | Upgrade app |
