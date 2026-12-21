@@ -112,6 +112,21 @@ only for the two streaming features, the terminal and live log follow.
   `data-theme="system"`, which follows the operating system. The theme is
   kept per account (`User.theme`, `app/services/ui_theme.py`; the `theme`
   cookie covers the login page and accounts that never chose).
+- `style.css` (0.160.0+) is plain modern CSS, still without a build
+  step. Two cascade layers, declared on its first line: `base` (the colour
+  tokens and element defaults: body, headings, paragraphs) and `components`
+  (everything else, in order), so a component rule never has to
+  out-specify an element default. Only the `@view-transition` switch sits
+  outside them; vendored CSS (xterm.js, Swagger UI) stays unlayered and so
+  wins over both. Rules of one component are nested under its class
+  (`.tab-nav { & a { … } }`, same specificity as before). The content
+  column (`main.container`) is a size container named `main`, and the
+  layout of panels, grids and tables inside it follows
+  `@container main (…)` queries, by the room the content really has
+  rather than the window's width (the sidebar takes 15rem of a desktop
+  window). Tables that turn into cards query their own wrapper, the
+  container `cards`. `tests/test_css_structure.py` keeps every rule in a
+  layer and every `@container` query named.
 - The strict CSP forbids inline scripts and styles, so every script is a
   file under `static/js/`, htmx's injected indicator style is disabled,
   and widths use classes instead of `style=`.
@@ -150,8 +165,11 @@ only for the two streaming features, the terminal and live log follow.
   going on (live, health, facts, packages) and what the machine is
   (details, connection, host key, hardware).
 - Below 1000 px the sidebar slides in from the left (a CSS-only checkbox
-  menu); phone widths (≤ 640 px) move the account and sign-out into it,
-  make tab rows scroll and hide `.col-optional` table columns.
+  menu); phone widths (≤ 640 px) move the account and sign-out into it.
+  Inside the page, a content column under 37rem (a 640 px phone) makes tab
+  rows scroll, hides `.col-optional` table columns and turns the machine
+  table into cards; monitoring charts sit two side by side from 46rem and
+  a machine's Overview gets its second column from 62rem.
 - "Are you sure?" is a native `<dialog>` (`static/js/confirm.js`, 0.156.0+),
   never `window.confirm`: `data-confirm` on a form or a submit button,
   `hx-confirm` on an htmx element. Cancel has the focus, Escape or a click

@@ -328,6 +328,14 @@ See [Per-user UI language](Authentication-RBAC#per-user-ui-language-i18n).
   `machine_group.py` for models).
 - New CSS uses the `--color-*` variables (each a `light-dark()` pair) —
   never a hard-coded colour, or it won't follow the theme.
+- New CSS goes inside `@layer components { … }` in `style.css` (never after
+  it: an unlayered rule beats every layered one), nested under its
+  component's class with `&` (`.my-panel { & h2 { … } &:hover { … } }`).
+  A layout that depends on the room a component has uses
+  `@container main (width < …)`, not `@media`: the content column is the
+  `main` container, so the breakpoint also holds when the sidebar is open.
+  Keep `@media` for the page shell (sidebar, top bar), the device
+  (`prefers-reduced-motion`, `print`) and the window's height.
 - Ask before a destructive action with `data-confirm="Question?"` on the
   form (or on one submit button); `data-confirm-button="Delete"` names the
   confirm button when the button's own words don't fit. Never
