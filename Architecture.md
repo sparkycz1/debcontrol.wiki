@@ -122,10 +122,20 @@ only for the two streaming features, the terminal and live log follow.
   (no page snapshots in `localStorage`). Templates use none of those
   features; `tests/test_htmx_hardening.py` keeps it that way and also
   fails when debcontrol's own JavaScript hands an HTML string to the DOM
-  (`innerHTML`, `insertAdjacentHTML`, `eval`, …) — the one listed
-  exception is `live-fleet.js` parsing the same-origin fleet page it
-  fetched. Trusted Types are not switched on yet: htmx 2 parses every
-  swap through `DOMParser`, so it waits for htmx 4.
+  (`innerHTML`, `insertAdjacentHTML`, `eval`, …) — the listed
+  exceptions are `live-fleet.js` and `command-palette.js` parsing a
+  same-origin page they fetched (moving nodes or copying text, never
+  strings, into the page).
+- **Trusted Types, report-only** (0.159.0+): HTML pages carry
+  `Content-Security-Policy-Report-Only: require-trusted-types-for 'script';
+  trusted-types default` (not the API docs page, whose Swagger UI would
+  only report its own sinks). `static/js/trusted-types.js`, loaded first,
+  creates the `default` policy: it lets `DOMParser.parseFromString`
+  through (how htmx 2 reads every swap, and how live-fleet.js and the
+  command palette read their pages) and returns nothing for any other
+  HTML sink, so the browser reports it to `/csp-report` and it shows on
+  Health → Problems as `require-trusted-types-for` with the sink's name
+  (never the HTML). Nothing is blocked; enforcing waits for htmx 4.
 - Jinja doesn't check template files for changes on each render
   (`auto_reload` off): templates only change with a new image.
 - Static URLs carry a content hash (`static_url()`, `?v=…`) and are cached
@@ -170,7 +180,11 @@ only for the two streaming features, the terminal and live log follow.
   doorbell) whose answer is the same as the last one swapped into that
   panel from the same URL is not swapped again (`static/js/ux.js`,
   0.158.1+): no highlight flash and no re-render under the pointer when
-  nothing changed.
+  nothing changed. One that is swapped keeps what the person changed in
+  the panel: open or closed `<details>`, how far a table or log inside
+  it is scrolled, and the focused field with its cursor
+  (`static/js/keep-state.js`, also used by `live-fleet.js`; found again
+  by id, a `data-keep` name, a `<details>`' summary text or position).
 - Every page is checked for horizontal overflow at 390, 768 and 1280 px
   (0.135.0); a scroll box that holds a table is `position: relative`, so
   an absolutely placed visually-hidden label can't widen the page.
