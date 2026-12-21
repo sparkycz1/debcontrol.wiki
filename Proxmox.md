@@ -71,7 +71,10 @@ Server 3.2.7 (Debian …)". Everything rides on existing round trips
   One `sudo -n sh -c` loop over `/etc/pve/qemu-server/*.conf` and
   `/etc/pve/lxc/*.conf` (only the current configuration, not snapshot
   sections, at most 16 KB each and 300 guests) plus the addresses: `lxc-info
-  -iH` for a running container, and for a VM `qm guest cmd <vmid>
+  -iH` for a running container (when that answers nothing, Proxmox's own
+  `pvesh get /nodes/localhost/lxc/<vmid>/interfaces`, 5 s timeout, 0.162.1+;
+  a container that still reports none — stopped, or no answer — shows the
+  static `ip=` / `ip6=` of its network cards), and for a VM `qm guest cmd <vmid>
   network-get-interfaces` (5 s timeout) only when its guest agent socket
   exists. Stored per VMID: notes, cores (cores × sockets), memory, OS type,
   start at boot, agent / unprivileged, disks (VM) or root disk and mount
