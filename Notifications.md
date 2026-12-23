@@ -309,7 +309,7 @@ How it works:
 - A held notification is a `NotificationHeldItem` row (rule, event,
   rendered context) and a delivery-history row with status **held**,
   saying until when.
-- A Beat task (`app.tasks.jobs.send_due_notification_digests`, every
+- A Beat task (`app.tasks.notification_jobs.send_due_notification_digests`, every
   minute) sends what is due through the rule's own channel: email to each
   recipient in their own language, push services and webhooks in the
   default language. A webhook gets the event `notification.digest`. Each

@@ -157,7 +157,7 @@ them the page still shows which firewall service runs. REST:
   is still root's) — re-run onboarding; until then the log is kept by
   debcontrol only.
 - **Background job**: one Celery task per machine
-  (`app.tasks.jobs.run_security_audit`), Lynis gets up to 20 minutes. An
+  (`app.tasks.security_audit_jobs.run_security_audit`), Lynis gets up to 20 minutes. An
   audit still waiting or running blocks a second one on the same machine.
 - **Interrupted runs**: an audit that is still "running" 40 minutes after
   it started (the worker restarted, or the machine debcontrol runs on was

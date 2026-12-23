@@ -519,7 +519,7 @@ monitoring command did not finish in time* as a warning, not *SSH
 connection failed* as critical.
 
 How it works (`app.services.background_problems`): the periodic
-collectors in `app/tasks/jobs.py` are wrapped in `@track("<source>")`,
+collectors in `app/tasks/*_jobs.py` are wrapped in `@track("<source>")`,
 which opens or bumps one row per (machine, source) in
 `background_problems` on a failure and closes it on a success (one cheap
 `UPDATE` through a partial index on the open rows). A Celery task that

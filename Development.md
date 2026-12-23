@@ -219,7 +219,7 @@ index compact; every other table keeps `uuid.uuid4`, and a secret is never
 an id — tokens are separate hashed columns). Give the time column a BRIN
 index (`Index(..., postgresql_using="brin")`) next to the usual
 `(owner_id, time)` B-tree, and purge old rows with
-`app.tasks.jobs._delete_in_batches` rather than one `DELETE`.
+`app.tasks.retention_jobs._delete_in_batches` rather than one `DELETE`.
 
 ## 🧩 Adding a page / router
 
@@ -234,6 +234,9 @@ index (`Index(..., postgresql_using="brin")`) next to the usual
    `machines_logs` and the `machines_docker*` modules (each with its own
    router from `machines_common.machines_router()`), in an order that puts
    fixed paths (`/new`, `/bulk/...`) before `/{id}/...`.
+   The REST API is split the same way since 0.168.1: `api_v1.py` includes
+   `api_v1_machines`, `api_v1_updates`, `api_v1_groups` and so on, and what
+   they share is in `api_v1_common.py`.
 3. Templates extend `base.html`; strings go through `t()` (below). A nav
    link is gated with `current_user.has_permission(...)`.
 4. Every mutating route has `Depends(verify_csrf)`; forms use
@@ -269,13 +272,15 @@ without an undo).
 
 ## ⏱️ Adding a background task
 
-1. `async def _my_task(...)` in `app/tasks/jobs.py`, opening sessions as
+1. `async def _my_task(...)` in the module of its area under `app/tasks/`
+   (`update_run_jobs.py`, `monitoring_jobs.py`, `inventory_jobs.py`, …;
+   what they share is in `common.py`), opening sessions as
    `db_session.AsyncSessionLocal()` **through the module** — see
    [fork safety](Architecture#fork-safety-the-db-engine-is-rebuilt-in-every-worker-child).
 2. A one-line wrapper with an explicit name:
 
    ```python
-   @celery_app.task(name="app.tasks.jobs.my_task")
+   @celery_app.task(name="app.tasks.inventory_jobs.my_task")
    def my_task(arg: str) -> dict[str, Any]:
        return asyncio.run(_my_task(arg))
    ```
@@ -291,7 +296,11 @@ without an undo).
    API) call `await release_request_connection()` (`app.db.session`).
 4. Periodic? Add a `beat_schedule` entry in `app/tasks/celery_app.py`;
    tasks never re-enqueue themselves.
-5. A new task module must be added to `celery_app`'s `include=[...]`.
+5. A new task module must be added to `celery_app`'s `include=[...]`; a
+   test fails without it. Never rename an existing task: until 0.168.1 most
+   of them were in one file, `app/tasks/jobs.py`, and they are still called
+   `app.tasks.jobs.<name>`, so that messages waiting in the queue during an
+   upgrade are not lost.
 6. Loading many machines (a list page, a sweep)? Add
    `.options(*without_details(...))` from `app.db.machine_columns`: a
    machine's JSON inventories are tens of kilobytes each. Name the few
