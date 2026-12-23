@@ -44,6 +44,8 @@ per-container Docker charts are on the [Docker](Docker#containers) tab.
   `static/js/monitoring-chart.js` adds tooltips, legend toggles and table
   filter/sort. A condition-based notification's threshold is drawn as a
   dashed line.
+- Reachability (yes or no) is drawn as steps: the line jumps at the check
+  that found the change instead of sloping towards it.
 - Virtual network interfaces and secondary sensors start hidden (one click
   away in the legend).
 - The period selector offers five presets ending now, plus **Custom
