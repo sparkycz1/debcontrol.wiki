@@ -222,6 +222,15 @@ only for the two streaming features, the terminal and live log follow.
   `action.terminal`, scheduled tasks `scheduling.view`; machines follow the
   account's groups. The header icon asks again every 15 s only while
   something is active. A new kind of run is one more `_Source` there.
+- <a id="access"></a>**Access and jobs** (0.167.0+): one SSH command per
+  machine reads logins, accounts, keys, sudoers, timers and cron
+  (`app/ssh/access.py`, parsers in `logins.py`, `accounts.py`,
+  `timers.py`); `app/services/machine_access.py` stores it and says what is
+  new. The sudo grants are full command lines without a wildcard, so the
+  journal window is fixed and what is already known is dropped on the
+  machine. Removing a key runs as the account that owns the file, never as
+  root in a home directory somebody else controls
+  ([Access and Scheduled Jobs](Access-and-Scheduled-Jobs)).
 - Errors are announced to screen readers (`role="alert"`), confirmations
   politely (`role="status"`).
 - Self-polling fragments swap `innerHTML` into a stable wrapper; the live

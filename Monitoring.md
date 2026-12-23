@@ -619,6 +619,23 @@ message per facts refresh for the new warning or critical disk events
 REST: `GET /api/v1/disks` (`?risk=`), `/disks/{id}` (with attributes),
 `/disks/{id}/samples?days=`, `/disks/{id}/events`.
 
+### Self-tests
+
+A disk can check itself (0.167.0+): *short* takes about two minutes, *long*
+reads the whole disk and can take many hours. The disk stays usable.
+
+- **By hand** on the disk's page (`action.updates`), or `POST
+  /api/v1/disks/{id}/self-test`.
+- **Regularly**: off until **Settings → Checks & retention** says every how
+  many days. At most one disk of a machine is tested at a time, so a pool is
+  never busy as a whole; a long test counts for the short one too.
+- The result is read from the disk's own log with the facts and becomes an
+  event. *Failed* is critical, sent as `machine.disk_warning`, and raises
+  the failure risk to *high*.
+- A disk that refuses is asked again after 30 days. Before starting,
+  debcontrol checks that the device name still is the disk with that serial
+  number.
+
 ## Docker containers
 
 Any machine with a `docker` CLI gets a Docker section in each sample —

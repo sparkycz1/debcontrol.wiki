@@ -23,6 +23,7 @@
 - 🟧 [Proxmox](Proxmox) - guests, backups, snapshots
 - 💾 [Configuration Backups](Configuration-Backups) - /etc, crontabs, packages
 - 🛡️ [Security Audit](Security-Audit) - Lynis, hardening index
+- 🔑 [Access and Scheduled Jobs](Access-and-Scheduled-Jobs) - SSH logins, keys, sudo, timers, cron
 - 🔐 [Checks and Status Page](Checks-and-Status-Page) - outside checks, SLA
 - 🖥️ [Terminal, Logs and Runbooks](Terminal-Logs-and-Runbooks)
 - ⏱️ [Scheduling and Power](Scheduling-and-Power) - cron, windows, Wake-on-LAN

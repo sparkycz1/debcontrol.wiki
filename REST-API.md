@@ -248,6 +248,7 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/disks/{disk_id}` | Get a disk, with its S.M.A.R.T. attributes |
 | `GET` | `/api/v1/disks/{disk_id}/events` | A disk's events |
 | `GET` | `/api/v1/disks/{disk_id}/samples` | A disk's readings (`?days=`, 1–3650) |
+| `POST` | `/api/v1/disks/{disk_id}/self-test` | Start a S.M.A.R.T. self-test (`{"kind": "short"\|"long"}`); the result comes as `tests` of the disk and as an event |
 
 ### Docker
 
@@ -470,6 +471,13 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/metrics` | Metrics |
 | `GET` | `/api/v1/proxmox/capacity` | Every Proxmox VE node's capacity; with `?cores=&memory_gb=&disk_gb=`, where a new guest fits |
 | `GET` | `/api/v1/search` | Search |
+| `GET` | `/api/v1/scheduled-jobs` | systemd timers and cron jobs (`?state=problem/failed/missed/running/ok/unknown/off`, `?machine_id=`, `?q=`); a cron job's `command` only with `action.terminal` |
+| `GET` | `/api/v1/security/accounts` | Accounts of each machine: sudo, password state, SSH keys (`?machine_id=`) |
+| `GET` | `/api/v1/security/failed-logins` | Failed SSH logins per machine (`?days=`, `?machine_id=`) |
+| `GET` | `/api/v1/security/logins` | SSH logins, newest first (`?days=`, `?machine_id=`, `?q=`, `?new=`, `?limit=`) |
+| `GET` | `/api/v1/security/ssh-keys` | Every SSH key and the accounts it opens (`?machine_id=`) |
+| `GET` | `/api/v1/security/ssh-keys/removals` | How key removals went (`?fingerprint=`) |
+| `POST` | `/api/v1/security/ssh-keys/remove` | Take a key off machines (`{"fingerprint", "machine_ids"}`; without `machine_ids` everywhere); `action.terminal` |
 | `GET` | `/api/v1/security-audits` | Security audits |
 | `GET` | `/api/v1/security/firewall` | Every machine's firewall and Fail2Ban summary and the newest bans |
 | `GET` `PATCH` | `/api/v1/settings` | Get settings · Update settings |

@@ -74,6 +74,8 @@ also `{machine_name}` and `{machine_ip}`.
 | `machine.ups_on_battery` | a UPS the machine's NUT serves went on battery (monitoring sample, [UPS](Monitoring#devices-pcie-usb-ipmi-and-ups)); urgent | `{ups}`; `{details}`: status, charge, runtime, load |
 | `machine.ups_power_restored` | that UPS is back on mains | `{ups}`, `{details}` |
 | `machine.config_backup_failed` | a [configuration backup](Configuration-Backups) of the machine failed (started by hand or scheduled) | `{details}`: the error |
+| `machine.login_new_address` | an SSH login from an address [nobody used on that machine before](Access-and-Scheduled-Jobs#ssh-logins) (0.167.0+) | `{addresses}`; `{details}`: time, account, address and method per login |
+| `machine.scheduled_job_problem` | a systemd timer or cron job [failed or did not run](Access-and-Scheduled-Jobs#scheduled-jobs) (0.167.0+) | `{jobs}`; `{details}`: schedule, account and reason per job |
 | `machine.health_degraded` | a machine's [health](Monitoring#machine-health) got worse (OK → warning, warning → critical, ...) | `{status}`, `{previous_status}`, `{problem_count}`, `{problems}`: one line per problem |
 | `machine.health_recovered` | a machine's health is back to OK | `{status}`, `{previous_status}` |
 | `fleet_summary.generated` | the AI's scheduled fleet summary is ready | `{details}`: the report |
