@@ -126,8 +126,14 @@ only for the two streaming features, the terminal and live log follow.
   `@container main (…)` queries, by the room the content really has
   rather than the window's width (the sidebar takes 15rem of a desktop
   window). Tables that turn into cards query their own wrapper, the
-  container `cards`. `tests/test_css_structure.py` keeps every rule in a
-  layer and every `@container` query named.
+  container `cards`; `static/js/table-cards.js` gives each cell its
+  column's name for that (1.0.0+: every table with four or more columns,
+  see [Development](Development#-conventions)). `tests/test_css_structure.py`
+  keeps every rule in a layer, every `@container` query named and the
+  white text on buttons readable (4.5:1) in both themes.
+- A script only one kind of page needs (AI chat, rule form, mail settings)
+  is loaded by that page's `extra_scripts` block, not by `base.html`
+  (1.0.0+, `tests/test_page_scripts.py`).
 - The strict CSP forbids inline scripts and styles, so every script is a
   file under `static/js/`, htmx's own indicator stylesheet is off
   (`.htmx-indicator` is styled in `style.css`), and widths use classes

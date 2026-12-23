@@ -380,6 +380,21 @@ See [Per-user UI language](Authentication-RBAC#per-user-ui-language-i18n).
   `main` container, so the breakpoint also holds when the sidebar is open.
   Keep `@media` for the page shell (sidebar, top bar), the device
   (`prefers-reduced-motion`, `print`) and the window's height.
+- A page has to work from a 320 px phone over half of a 16:9 screen (8:9)
+  to a 4K monitor, in both languages and both themes. A table goes into
+  `<div class="table-scroll">`; with four or more columns make it
+  `<div class="table-scroll table-cards-wrap"><table class="data-table table-cards">`,
+  and it turns into cards when there is no room (up to five columns: only
+  on a phone). A column of buttons has a heading for screen readers,
+  `<th><span class="visually-hidden">…</span></th>`, which a card leaves
+  out; more than two actions in a row belong in its "⋯" menu
+  (`.row-menu`).
+- White text goes on `--color-accent-fill` / `--color-danger-fill`, never on
+  `--color-accent` / `--color-danger`: those are for text and lines, and
+  too light for it in the dark theme.
+- A value in a translation printed with `| safe` is escaped on its own:
+  `t(request, "…", name=(machine.name | e)) | safe`
+  (`tests/test_template_escaping.py`).
 - Ask before a destructive action with `data-confirm="Question?"` on the
   form (or on one submit button); `data-confirm-button="Delete"` names the
   confirm button when the button's own words don't fit. Never

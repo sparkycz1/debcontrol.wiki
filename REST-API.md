@@ -106,10 +106,10 @@ so it isn't public. Click **Authorize** and paste one of your tokens.
 
 ![Swagger UI at /api](images/swagger.png)
 
-Swagger UI is vendored (`swagger-ui-bundle.js` **and**
-`swagger-ui-standalone-preset.js`, both required) and booted from
+Swagger UI is vendored (`swagger-ui-bundle.js`) and booted from
 `static/js/swagger-init.js`, because FastAPI's default page uses a CDN
-and inline script, which CSP forbids.
+and inline script, which CSP forbids. It follows the app's light or dark
+theme.
 
 ## Metrics for Prometheus
 

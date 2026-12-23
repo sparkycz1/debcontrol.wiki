@@ -41,9 +41,11 @@ every machine over plain SSH, so there is nothing to install on them.
 
 | | |
 |---|---|
-| ![Dashboard](images/dashboard.png) **Dashboard**: fleet tiles, trends, every machine as a card | ![Machine list](images/machines.png) **Machines**: status, pending updates, reboot flags, host-key state |
+| ![Dashboard](images/dashboard.png) **Dashboard**: what needs attention, fleet tiles, trends, every machine as a card | ![Machine list](images/machines.png) **Machines**: status, pending updates, reboot flags, host-key state |
 | ![Monitoring tab](images/monitoring.png) **Monitoring**: CPU, memory, disks, network, sensors | ![Docker tab](images/docker.png) **Docker**: containers, updates with rollback, scans, stacks, backups |
-| ![Endpoint checks](images/checks.png) **Checks**: HTTP, TLS, ping, TCP, DNS, SMTP, SSH and push | ![Calendar](images/calendar.png) **Calendar**: scheduled tasks, maintenance windows, update batches |
+| ![Endpoint checks](images/checks.png) **Checks**: HTTP, TLS, ping, TCP, DNS, SMTP, SSH, domains and push | ![Calendar](images/calendar.png) **Calendar**: scheduled tasks, maintenance windows, update batches |
+
+It works the same on a phone, on half of a screen and on a 4K monitor: tables turn into cards where there is no room.
 
 Prefer it light, or following your system? The theme toggle sits in the top bar, and *My account → Theme* keeps the choice for every browser.
 

@@ -107,6 +107,14 @@ Authlib keeps `state`/`nonce` in its own short cookie (`oidc_flow`,
 client is built from current settings on each login, so config edits
 apply immediately.
 
+The provider's discovery document names its `issuer`. From 1.0.0 a login
+is refused when that is not the **Issuer URL** in the settings (a slash at
+the end makes no difference), for example `http` instead of `https`.
+**Settings → Integrations → OIDC → Test** says which issuer the provider
+reports. When it is right that the two differ (Azure AD B2C, a provider
+reached at an internal address), fill it in under **Issuer the provider
+reports**. The audit log says when a login failed for this reason.
+
 ### Bootstrapping and recovery
 
 `scripts/create_admin.py` creates the first administrator (a CLI script,
