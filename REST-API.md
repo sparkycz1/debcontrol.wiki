@@ -29,6 +29,9 @@ curl -s https://debcontrol.example.com/api/v1/machines \
   permission as the page it mirrors, sees only the machines and groups the
   account may see, runs the same code, and writes the same audit entry -
   attributed to the token's owner.
+- **A password set by an administrator blocks the API** (0.165.0+): until
+  the account changes it in the web UI, its tokens get a 403
+  ([why](Authentication-RBAC#a-password-somebody-else-chose)).
 - **JSON in, JSON out.** Errors are `{"detail": "..."}` with the usual
   status codes: 401 without a valid token, 403 without the permission, 404
   for something that does not exist *or* is outside your scope, 409 when
@@ -165,6 +168,7 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/health` | Fleet health: score, counts, unhealthy machines, snoozed problems |
 | `GET` | `/api/v1/machines/{machine_id}/health` | Machine health: status, categories, problems, snoozed problems |
 | `GET` | `/api/v1/attention` | Everything that needs attention, worst first |
+| `GET` | `/api/v1/tasks` | What is running and waiting, what failed, or everything of the last 7 days (`view=active\|failed\|all`, `kind`, `limit`) |
 | `POST` | `/api/v1/health/snoozes` | Snooze one problem on every machine that has it |
 | `POST` | `/api/v1/machines/{machine_id}/health/snoozes` | Snooze a health problem |
 | `DELETE` | `/api/v1/machines/{machine_id}/health/snoozes/{key}` | Clear a snooze |

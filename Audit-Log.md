@@ -33,6 +33,13 @@ source IP and time.
   action's own commit, so a logging failure can never undo the action.
 - Targets are stored as `target_type`/`target_id` plus a `target_label`
   snapshot — not a foreign key, since things get renamed and deleted.
+- **Repeated refusals from one address are merged** (0.165.0+,
+  `app.audit_repeats`). Failures before sign-in need no account, so anyone
+  could fill the log with them. Per address (an IPv6 /64 counts as one) and
+  action, the first 30 in 5 minutes are listed one by one, then only the
+  50th, 100th, 200th, 500th and so on, each with the count so far
+  (`details.repeated`). 30 is also the sign-in limit, so every password
+  really tried is listed. Without Redis everything is written.
 - **Unattended periodic sweeps aren't logged** (reachability, facts,
   update checks, config drift) — only what people and schedules did.
 - `summary` is stored in **English** (exports, syslog and the API carry it

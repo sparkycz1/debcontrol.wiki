@@ -472,6 +472,15 @@ after 30 (with the nightly retention purge). A crashed task that is not
 about one machine ("Whole app") needs `settings.view`. A machine's health
 panel (Overview) links to its own open problems.
 
+**The proxy setting** (0.165.0+, `settings.view`): with
+`TRUST_FORWARDED_FOR=true` and `TRUSTED_PROXY_IPS=*` while the port is
+published to the network, anyone who reaches it directly can pretend to come
+from any address, which gets around the sign-in limit and the allowed
+networks. The page says so and proposes the address the requests really come
+from. Set `TRUSTED_PROXY_IPS` to your proxy (every one in the chain) or
+`APP_BIND_ADDRESS=127.0.0.1` when the proxy runs on the same host, then
+`docker compose up -d`.
+
 A command that runs out of time names the section of its output it had
 reached (`app.ssh.exceptions.CommandTimeoutError`), so a hanging
 `smartctl` or `docker` shows as "it was at SMART" / "it was at DOCKER".

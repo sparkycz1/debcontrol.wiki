@@ -81,13 +81,24 @@ address out for good.
   The RP id/origin comes from the request, so behind a
   proxy `X-Forwarded-Proto` must be trusted (`TRUSTED_PROXY_IPS`).
   A signature counter that goes backwards is refused (clone detection).
+  Each challenge is used up by its first answer, right or wrong (kept in
+  Redis for its few minutes), so a copied response can't be sent again.
 - **Role-enforced 2FA** (`Role.require_totp`): checked on every request;
   an affected account can only reach TOTP/passkey enrollment, its account
   page and logout until it has one. An API token of such an account gets
   a 403, and the terminal, log and live WebSockets refuse it. TOTP or a
   passkey satisfies all of them (one rule, `app.auth.second_factor`). OIDC
   accounts are exempt.
-- `must_change_password` only redirects after the next login.
+
+### A password somebody else chose
+
+When an account manager creates a local account or resets its password, the
+account must replace that password before anything else (0.165.0+). Until
+then every page leads to the form on **My account** (only that and **Log
+out** work), the WebSockets refuse it, and **its API tokens get a 403**. The
+new password must differ from the old one. With role-enforced 2FA the
+password comes first. LDAP and OIDC accounts never owe this, and neither
+does whoever is signed in *as* the account.
 
 ### OIDC
 
@@ -123,6 +134,21 @@ browser, compose files, Git sources, backup settings and restores.
 
 **Guardrails**: you can't deactivate, delete or change the role of your
 own account, and no change may leave nobody with `user.manage`.
+
+**An account manager hands out only what they have** (0.165.0+,
+`app.services.role_grants`). With `user.manage`, but without some other
+permission, you can't create, assign, edit, import or delete a role that has
+it, grant it temporarily, nor edit, reset, sign out, deactivate, delete or
+sign in as an account that holds it. Such roles and accounts stay visible,
+without the buttons; the API answers 403 and the attempt is audited as
+`user.permission_limit`.
+
+- Your **role** counts, not your temporary permissions.
+- A permission no active account has yet (one an upgrade brought) can be
+  handed out by a manager whose role covers everything anyone holds.
+- Which machine groups an account sees is not part of this check.
+- Nobody left who may do it? `scripts/create_admin.py` tops the
+  Administrator role up to every permission.
 
 ### Temporary permissions
 

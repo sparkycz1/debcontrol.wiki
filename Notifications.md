@@ -54,7 +54,7 @@ also `{machine_name}` and `{machine_ip}`.
 
 | Event | Fires when | Extra placeholders / `{details}` |
 |---|---|---|
-| `machine.unreachable` | a known-reachable machine stops answering | — |
+| `machine.unreachable` | a known-reachable machine stops answering | `{guests}` (also `{details}`): the VMs and containers that went down with a Proxmox VE host, otherwise empty |
 | `machine.reachable_again` | it answers again | — |
 | `machine.update_run.failed` | an update run fails | `{details}`: the run's error |
 | `machine.update_run.succeeded` | an update run succeeds | `{details}`: its output |
@@ -95,6 +95,25 @@ also `{machine_name}` and `{machine_ip}`.
 Health events (`app.services.health_events`) fire once on the transition
 and never when the previous state is unknown, so upgrading debcontrol
 doesn't page anyone about old problems.
+
+### A Proxmox VE host and its guests
+
+When a host goes down, its VMs and containers go with it: one message, not
+twenty (0.165.0+, `app.services.host_outage`).
+
+- When a machine stops answering, its host (or its guests) is checked in the
+  same sweep, so cause and consequence are known at once.
+- The host's notification lists the guests that went down within 15 minutes
+  of it. Their own are recorded in the history as **suppressed**, with
+  "runs on "pve1", which reported it". The same goes for "reachable again".
+- **Per rule**: a rule that watches only the guest, and not its host, still
+  fires.
+- A guest that doesn't answer 10 minutes after its host is back is announced
+  on its own.
+- A guest that goes down while its host answers is announced as always.
+
+Guests are matched to machines like on the [Proxmox](Proxmox) tab. Problem
+lists and availability history keep showing every machine.
 
 **Adding an event**: add a member to the enum (no migration — stored as
 JSON), call `app.services.notifications.notify(db, event, machine=…,

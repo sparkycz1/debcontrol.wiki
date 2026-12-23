@@ -215,6 +215,13 @@ only for the two streaming features, the terminal and live log follow.
   ten seconds per set of visible groups. What needs attention
   (`app/services/attention.py`) is computed from the stored health on each
   load, never stored.
+- <a id="tasks"></a>**Tasks** (`/tasks`, `app/services/task_center.py`,
+  0.165.0+, `machine.view`) reads the run tables of every kind (updates,
+  Docker jobs, tune-ups, configuration backups, audits, runbooks, scheduled
+  tasks) and stores nothing itself. Runbooks need `runbook.run` or
+  `action.terminal`, scheduled tasks `scheduling.view`; machines follow the
+  account's groups. The header icon asks again every 15 s only while
+  something is active. A new kind of run is one more `_Source` there.
 - Errors are announced to screen readers (`role="alert"`), confirmations
   politely (`role="status"`).
 - Self-polling fragments swap `innerHTML` into a stable wrapper; the live
