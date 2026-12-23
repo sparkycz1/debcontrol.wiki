@@ -71,6 +71,26 @@ respects the account's scope and is audited as `machines.bulk.group.assign`.
 Bulk tag add/remove is API-only (`POST /api/v1/machines/bulk/tags/{add,remove}`).
 Client-submitted ids outside the account's scope are silently dropped.
 
+## Finding machines in the network
+
+**Machines → More → Find in the network** (`/machines/discover`, 0.168.0+,
+`machine.manage`) tries the SSH port on every address of one network and
+lists where a server answers. Those debcontrol doesn't manage yet have an
+**Add** button that opens the new machine form filled in.
+
+- Only private IPv4 networks (and 100.64.0.0/10, used by overlay networks),
+  at most a /22 (1,024 addresses) at a time. The networks your machines are
+  in are offered.
+- It reads the server's greeting and the DNS name. It signs in nowhere and
+  stores nothing. The debcontrol server itself must reach the network.
+- A machine with several addresses is recognized by the addresses in its
+  facts. One that you manage but the account may not see is marked as
+  managed, without its name.
+- Audited as `network.scan`. REST: `POST /api/v1/network-scan`.
+
+> [!NOTE]
+> An intrusion detection system may report the scan, since that is what it is.
+
 ## Comparing two machines
 
 Tick exactly two machines in the list and press **Compare**

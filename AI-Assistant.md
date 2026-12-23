@@ -100,6 +100,8 @@ needs the same permission as the matching button, for the same user:
 | `get_pending_updates` | `machine.view` | Updates tab |
 | `get_security_audit` | `machine.view` | Security tab |
 | `get_service_logs` | `action.terminal` | Logs tab (journal) |
+| `get_problems` (0.168.0+) | `machine.view` | Needs attention on the Dashboard |
+| `search_logs` (0.168.0+) | `action.terminal` | Logs (all machines) |
 | `run_update` | `action.updates` | Run update |
 | `check_updates` | `action.updates` | Check for updates |
 | `reboot` / `shutdown` | `action.power` | Power buttons |
@@ -246,6 +248,45 @@ that refuses to stream gets the same call unstreamed.
   the owner's language). A stopped reply is not replayed to the model, and
   any action the stopped turn proposed is dropped, so nothing runs. A Stop
   pressed before a worker picked the turn up counts too.
+
+## 🔗 External AI (MCP)
+
+From 0.168.0 an AI program of your own, such as Claude Code or Claude
+Desktop, can ask debcontrol about your machines through
+[MCP](https://modelcontextprotocol.io). **Off until an administrator turns
+it on**: Settings → AI → External AI.
+
+It can **only read**. It gets the read-only tools of the table above and
+never one that changes something, whatever the account's command mode. Each
+call is limited to what the token's account may see, by permission and by
+machine group. Accounts with `action.terminal` can read the journals too;
+such reads are in the audit log as *External AI* (`via: mcp`) with the
+address they came from.
+
+1. Turn it on, and turn on **API access** for the account.
+2. On **My account** create an API token, best a **read-only** one limited
+   to the groups it needs.
+3. Add the server to the client. For Claude Code:
+
+```bash
+claude mcp add --transport http debcontrol https://debcontrol.example.com/api/mcp \
+  --header "Authorization: Bearer dcpat_..."
+```
+
+Other clients need the address `https://<your debcontrol>/api/mcp`
+(*Streamable HTTP*) and the same header. Connectors added on the claude.ai
+website sign in with OAuth, which debcontrol doesn't offer.
+
+> [!WARNING]
+> What the AI reads also goes to the company that runs it: machine names,
+> addresses, packages and, with the terminal permission, log lines. Log
+> lines are written by others and may try to give the AI instructions; keep
+> that in mind if the same AI can also act elsewhere.
+
+Protocol: `POST /api/mcp`, JSON-RPC, versions `2026-07-28` (stateless) and
+the older `2025-11-25`, `2025-06-18` and `2025-03-26`; no sessions, no
+stream (`app/web/routes/mcp.py`). A request with a foreign `Origin` is
+refused.
 
 ## 🚫 Deliberately out of scope
 

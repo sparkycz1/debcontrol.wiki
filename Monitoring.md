@@ -225,6 +225,26 @@ the PSUs' inputs), it is shown next to the estimate. A stacked chart
 (CPU, GPU, the rest, power-supply loss) with the newest values split per
 component. REST: `power_estimate` in `GET /api/v1/machines/{id}/monitoring`.
 
+#### What the electricity costs
+
+**Health → Power** (`/health/power`, 0.168.0+) shows for every physical
+machine its average draw, the kWh of a month and what they cost, with the
+sums. The month is worked out from at most the last 30 days, so the numbers
+settle after a few days. The same month is under the machine's total power
+chart.
+
+- Set the **price per kWh** and the **currency** in **Settings → Checks &
+  retention → Electricity**: everything you pay for a kWh, distribution and
+  tax included. Without a price only the energy is shown.
+- Virtual machines and containers have no row of their own; their host
+  draws that power.
+- Counted is the time between two monitoring samples, times the estimate
+  above. Where a BMC measures the input power and was read in the last 2
+  hours, its value is used instead (*measured*). A gap (the machine was off,
+  or could not be reached) is not counted.
+- One row per machine and day (`machine_power_days`), kept for 400 days.
+- REST: `GET /api/v1/power`.
+
 Full S.M.A.R.T. detail (`smartctl -a -j` per disk) is refreshed with facts
 (`Machine.smart_devices`). REST: `GET /api/v1/machines/{id}/hardware`.
 
@@ -388,7 +408,7 @@ The machine list shows a warning/critical badge and filters with
 One list of everything open (0.164.0+), on top of the Dashboard (the eight
 worst rows; an account can move or hide the section) and on the Health
 page: the machines' warnings and critical problems, checks that are down,
-certificates about to expire, and, for an account with `settings.view`,
+certificates and domains about to expire, and, for an account with `settings.view`,
 what failed in debcontrol itself (its backup, its background jobs). The
 same problem on several machines is one row that unfolds to the machines.
 Each row has at most one action, offered only with its permission: install

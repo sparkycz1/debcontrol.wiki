@@ -231,6 +231,16 @@ only for the two streaming features, the terminal and live log follow.
   machine. Removing a key runs as the account that owns the file, never as
   root in a home directory somebody else controls
   ([Access and Scheduled Jobs](Access-and-Scheduled-Jobs)).
+- <a id="log-search"></a>**Asking many machines while somebody waits**
+  (0.168.0+): the log search and the network scan are one Celery task each
+  that asks everybody at once with its own deadline, so 200 machines don't
+  fill the worker's queue. The page loads first and fetches the answer as a
+  fragment; one machine's failure is a line in the answer, never a failed
+  search (`app/tasks/log_search.py`, `app/tasks/network_scan.py`).
+- <a id="mcp"></a>**External AI** (`app/web/routes/mcp.py`, 0.168.0+) calls
+  the same `execute_read_only_tool` as the assistant and offers only tools
+  whose spec is not `mutating`. A new read-only tool in `app/ai/tools.py`
+  appears there by itself, so mark one that changes something.
 - Errors are announced to screen readers (`role="alert"`), confirmations
   politely (`role="status"`).
 - Self-polling fragments swap `innerHTML` into a stable wrapper; the live

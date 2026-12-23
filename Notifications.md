@@ -82,6 +82,7 @@ also `{machine_name}` and `{machine_ip}`.
 | `endpoint.down` | an endpoint check failed twice in a row | `{endpoint_name}`, `{endpoint_target}` |
 | `endpoint.recovered` | it succeeds again after an announced outage | same |
 | `endpoint.cert_expiring` | a certificate enters its warning window | also `{days}`, `{expires_at}` |
+| `endpoint.domain_expiring` | the registration of a [Domain check](Checks-and-Status-Page#endpoint-checks) enters its warning window (0.168.0+) | also `{days}`, `{expires_at}` |
 | `docker.update.succeeded` | a [Docker](Docker#updating-a-container) container update finished | `{container}` |
 | `docker.update.failed` | a container update failed (also when the old container was put back) | `{container}`; `{details}`: the job's error |
 | `docker.update.blocked` | the vulnerability gate stopped a container update; nothing changed | `{container}`; `{details}`: the gate's reason |

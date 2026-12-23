@@ -224,7 +224,8 @@ later — revoke and create a new one):
 
 - **Read-only** (`ApiToken.read_only`): only `GET`/`HEAD` are accepted;
   anything else is a 403. Enforced in `get_api_token_user`, so it covers
-  every API route.
+  every API route. The one `POST` it may use is `/api/mcp`, which only
+  reads ([External AI](AI-Assistant#-external-ai-mcp)).
 - **Only these machine groups** (`ApiToken.machine_group_ids`): machines
   and groups are limited to those groups, on top of the account's own
   group scope (`access_scope.allowed_group_ids` intersects the two). It

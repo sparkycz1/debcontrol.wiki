@@ -54,6 +54,28 @@ Docker container**, or **a whole Compose stack** (0.126.0+).
 - REST snapshot: `GET /api/v1/machines/{id}/logs` (`level`, a stack as
   `container=@<project>`, `lines` up to 20,000).
 
+### Searching the logs of all machines
+
+**Logs** in the menu (`/logs`, 0.168.0+, `action.terminal`) asks the systemd
+journals of many machines one question and puts the answer in one list, the
+newest line first.
+
+- Give a text, a unit or a priority (at least one of them), a time (last 15
+  minutes to 30 days, or exact) and, if you like, a group or some machines
+  by name, address or tag. The text is taken literally; in small letters it
+  matches any case.
+- Only the **journal** is searched. Log files and Docker logs stay on each
+  machine's own Logs tab.
+- The machines are asked at that moment over SSH; nothing is stored. One
+  search covers at most 200 machines, shows 1,000 lines (500 of one machine)
+  and ends after 45 seconds.
+- A machine that could not be read is listed with the reason. *May not read
+  the journal* means that debcontrol's account needs the `systemd-journal`
+  group there; the lines of its own journal, if any, are still shown.
+- Audited as `logs.search`: what was looked for and on which machines, never
+  what was found.
+- REST: `GET /api/v1/logs/search`.
+
 ## 🖥️ Interactive SSH terminal
 
 **Terminal** opens a real shell in the browser — the most powerful

@@ -1,6 +1,6 @@
 # 🔐 Checks and Status Page
 
-*Watching services from the outside: HTTP, TLS, ping, TCP, DNS, SMTP and SSH checks run by the debcontrol server or by a managed machine, push (heartbeat) checks for your own scripts, their history and monthly SLA report, and the public status page for people without an account.*
+*Watching services from the outside: HTTP, TLS, ping, TCP, DNS, SMTP and SSH checks run by the debcontrol server or by a managed machine, push (heartbeat) checks for your own scripts, the end of domain registrations, their history and monthly SLA report, and the public status page for people without an account.*
 
 ## In practice
 
@@ -51,6 +51,14 @@ day and kept in memory (`app.services.endpoint_uptime`).
   identification line (`SSH-2.0-…`) must arrive, which catches an sshd
   that accepts TCP connections but hangs; *must contain* checks the
   banner (`OpenSSH_9`). No authentication is attempted.
+- **Domain** (0.168.0+; `example.com`, without www) — when the
+  registration ends, asked from the registry over RDAP once a day. Some
+  registries, such as those of .eu and .de, don't publish it: type the date
+  into the check. It fails when the registration has run out or the domain
+  is not registered, and tells you at once instead of after two failures.
+  While the registry can't be asked, the date known from last time counts.
+  debcontrol needs outbound HTTPS to `data.iana.org` and the registry; it
+  sends the domain's name and nothing else. Always runs from the server.
 - **Push** (heartbeat) — see below.
 - Optional **maximum response time**.
 
@@ -61,7 +69,11 @@ and the latest failures count every probe in the range; a range with more
 than 20,000 probes draws its charts and p95 from every n-th probe, evenly
 across the whole range (see [Monitoring](Monitoring#samples-charts-and-history)).
 Notifications: `endpoint.down` after 2
-consecutive failures, `endpoint.recovered`, `endpoint.cert_expiring`.
+consecutive failures, `endpoint.recovered`, `endpoint.cert_expiring`,
+`endpoint.domain_expiring`. The last two come once per certificate or
+registration period, the set number of days ahead.
+
+Changing a check's type or target asks the new one right away (0.168.0+).
 
 **SLA report** (`/checks/sla`, CSV, `GET /api/v1/checks/sla?month=YYYY-MM`):
 per check and per visible machine — availability %, estimated downtime,

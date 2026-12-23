@@ -118,7 +118,8 @@ text format (`app.services.prometheus_metrics`): per machine
 reachability, pending and security updates, reboot needed, failed units,
 [health](Monitoring#machine-health) (`debcontrol_machine_health`: 0 OK, 1
 info, 2 warning, 3 critical) and the newest CPU / memory / fullest-disk / load / temperature reading;
-per endpoint check its last result, latency and certificate expiry.
+per endpoint check its last result, latency, certificate expiry and domain
+expiry (`debcontrol_check_domain_expiry_timestamp_seconds`).
 Authenticated like every other API route — a bearer token whose account
 has `machine.view`; a read-only token is what a scraper should carry.
 
@@ -457,6 +458,7 @@ own instance for parameters, bodies and responses.
 | Methods | Path | What it does |
 |---|---|---|
 | `POST` | `/api/inform` | Inform |
+| `POST` | `/api/mcp` | Read-only access for AI clients over MCP; 404 until turned on ([External AI](AI-Assistant#-external-ai-mcp)) |
 | `POST` | `/api/v1/backup` | Full backup |
 | `GET` `PUT` | `/api/v1/backup/auto` | Get auto backup · Update auto backup |
 | `GET` `DELETE` | `/api/v1/backup/auto/files/{name}` | Download stored backup · Delete stored backup |
@@ -466,9 +468,12 @@ own instance for parameters, bodies and responses.
 | `GET` | `/api/v1/dashboard/widgets` | Dashboard widgets: unusual behavior, busiest machines, latency, web interfaces |
 | `GET` | `/api/v1/fleet` | Fleet overview |
 | `GET` | `/api/v1/locales` | List locales |
+| `GET` | `/api/v1/logs/search` | Search the journals of many machines (`?q=`, `?unit=`, `?priority=`, `?range=` or `?since=&until=`, `?group_id=`, `?machine_id=`, `?machines=`); `action.terminal` |
 | `GET` | `/api/v1/map/networks` | Map: machines by IPv4 network with each network's gateway |
 | `GET` | `/api/v1/map/where` | Map: what runs where (`?q=`): Proxmox hosts, guests, the machines they are, Docker stacks and web links |
 | `GET` | `/api/v1/metrics` | Metrics |
+| `POST` | `/api/v1/network-scan` | Find SSH servers in a private network (`{"network": "192.168.1.0/24", "port": 22}`) and whether each is managed; `machine.manage` |
+| `GET` | `/api/v1/power` | What each physical machine draws, its kWh and cost per month, and the sums |
 | `GET` | `/api/v1/proxmox/capacity` | Every Proxmox VE node's capacity; with `?cores=&memory_gb=&disk_gb=`, where a new guest fits |
 | `GET` | `/api/v1/search` | Search |
 | `GET` | `/api/v1/scheduled-jobs` | systemd timers and cron jobs (`?state=problem/failed/missed/running/ok/unknown/off`, `?machine_id=`, `?q=`); a cron job's `command` only with `action.terminal` |
