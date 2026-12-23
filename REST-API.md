@@ -164,6 +164,8 @@ own instance for parameters, bodies and responses.
 | `POST` `DELETE` | `/api/v1/machines/{machine_id}/acknowledge` | Acknowledge machine · Clear machine acknowledgement |
 | `GET` | `/api/v1/health` | Fleet health: score, counts, unhealthy machines, snoozed problems |
 | `GET` | `/api/v1/machines/{machine_id}/health` | Machine health: status, categories, problems, snoozed problems |
+| `GET` | `/api/v1/attention` | Everything that needs attention, worst first |
+| `POST` | `/api/v1/health/snoozes` | Snooze one problem on every machine that has it |
 | `POST` | `/api/v1/machines/{machine_id}/health/snoozes` | Snooze a health problem |
 | `DELETE` | `/api/v1/machines/{machine_id}/health/snoozes/{key}` | Clear a snooze |
 | `GET` | `/api/v1/machines/{machine_id}/health/usual` | Usual behavior now (`?week=true`: all 168 hours) |

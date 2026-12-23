@@ -365,6 +365,15 @@ See [Per-user UI language](Authentication-RBAC#per-user-ui-language-i18n).
 - A page that lists every machine should send each one in as few bytes
   as it can: shared artwork goes in a static file (`<use href>`), not
   inline per row.
+- When something happened is shown with `{{ when | ago }}` ("5 min ago",
+  the exact time in the tooltip; `t_ago(request, key, when)` inside a
+  sentence); an exact time matters in logs, exports and schedules, which
+  keep `local_time`. "Put this off" is `snooze_button(...)` from
+  `partials/_snooze.html`, never a form of its own.
+- Every page of a machine starts with
+  `{% include "partials/machine_header.html" %}` (name, live-update
+  attributes, quick actions). A new health finding needs its
+  `attention.problem.<message>` title in every locale.
 - User-supplied redirect targets go through
   `app.web.redirects.safe_local_path`.
 - **Every round of changes** bumps `APP_VERSION` (`app/core/version.py`)

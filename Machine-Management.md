@@ -12,6 +12,10 @@
   no permission for isn't shown.
 - **Add a machine** with *Add machine*, then confirm its SSH host key on
   the Overview. Nothing connects before that.
+- **Quick actions** (0.164.0+) sit in the header of every tab: Terminal,
+  Tune-up, Update, and a Power menu with reboot and shutdown (which still
+  ask for the machine's name). Each needs its own permission and a
+  confirmed host key.
 
 ![The machine list](images/machines.png)
 

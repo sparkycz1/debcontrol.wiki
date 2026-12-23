@@ -350,16 +350,19 @@ fixed "disk will be full" notification keeps its own 7 days. High CPU or
 memory that is [usual for the machine at this hour](#usual-behavior-anomalies)
 is information instead of a warning.
 
-**Snoozing** a problem (machine Overview or the Health page, `machine.manage`;
-audited as `machine.health.snooze` / `.snooze.clear`): for 24 hours, 7
-days, or until it is gone (the API takes any number of hours, up to a
-year, and a note). A snoozed problem stays listed apart and no longer
-counts towards the status. It ends when its time passes, when someone
-clears it, when the problem goes away (the next evaluation no longer finds
-it), and it stops hiding the problem if it gets worse than it was when it
-was snoozed (a warning that turns critical shows again). Being
-unreachable can't be snoozed: that's what [acknowledging](Notifications#acknowledging-a-problem)
-the machine is for.
+**Snoozing** a problem (`machine.manage`; audited as
+`machine.health.snooze` / `.snooze.clear`): one **Snooze** button wherever
+the problem is shown (Dashboard, Health, the machine's Overview) asks for
+how long (1 hour, 8 hours, 24 hours, 3 or 7 days, or until it is gone; the
+API takes any number of hours, up to a year) and an optional note. A
+snoozed problem stays listed apart, no longer counts towards the status,
+and its own notification is withheld (recorded as **suppressed**, "snoozed
+by <user>"; a second failed service next to a snoozed one is still sent).
+It ends when its time passes, when someone clears it, when the problem
+goes away (the next evaluation no longer finds it), and it stops hiding
+the problem if it gets worse than it was when it was snoozed (a warning
+that turns critical shows again). Snoozing "the machine is not reachable"
+(0.164.0+) snoozes [the whole machine](Notifications#snoozing-a-machine-or-a-check).
 
 **Notifications**: `machine.health_degraded` when the status gets worse
 (OK → warning, warning → critical, ...) and `machine.health_recovered` when
@@ -369,16 +372,37 @@ left out (it has its own events), and snoozing never sends one.
 
 **The fleet**: **Health** in the menu (`/health`, `machine.view`, scoped to
 the account's groups) shows the health score, the count per status,
-every machine with a warning or a critical problem with its problems (and
-snooze buttons), and every snoozed problem. The score is 0-100: an OK
+what [needs attention](#needs-attention), 50 rows a page, and every snoozed
+problem. The score is 0-100: an OK
 machine counts fully, a warning half, a critical one not at all. The
 Dashboard has a **Fleet health** section (score, counts linking to the
-filtered machine list, the five worst machines, and the score's daily
+filtered machine list, and the score's daily
 trend once there are two days of it, stored in `FleetSnapshot.health_score`).
 The machine list shows a warning/critical badge and filters with
 `?status=unhealthy|warning|critical`.
 
-**API**: `GET /api/v1/health` (the fleet), `GET
+#### Needs attention
+
+One list of everything open (0.164.0+), on top of the Dashboard (the eight
+worst rows; an account can move or hide the section) and on the Health
+page: the machines' warnings and critical problems, checks that are down,
+certificates about to expire, and, for an account with `settings.view`,
+what failed in debcontrol itself (its backup, its background jobs). The
+same problem on several machines is one row that unfolds to the machines.
+Each row has at most one action, offered only with its permission: install
+the security updates, reboot (the usual confirmation page), back up the
+configuration, show the failed service's log, check again; otherwise a
+link to where the problem is explained. **Snooze** on a row of several
+machines snoozes it on all of them that have it now.
+
+The menu shows three numbers: machines with a problem (Health), checks
+that are down (Checks) and machines waiting for security updates
+(Security). They follow the account's groups and are at most ten seconds
+old.
+
+**API**: `GET /api/v1/attention` (the list) and `POST
+/api/v1/health/snoozes` `{"group", "hours", "note"}` (snooze one row
+everywhere; `group` comes from the list). `GET /api/v1/health` (the fleet), `GET
 /api/v1/machines/{id}/health` (one machine: status, categories, problems
 with their text in the token owner's language, snoozed ones), `POST
 /api/v1/machines/{id}/health/snoozes` `{"key", "hours", "note"}` and

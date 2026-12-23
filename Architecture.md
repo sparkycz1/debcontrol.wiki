@@ -210,6 +210,11 @@ only for the two streaming features, the terminal and live log follow.
   `/speculation-rules.json` (prefetch only, never prerender; not sign-out,
   the API, downloads, exports or the terminal; `data-no-prefetch` opts a
   link out). Browsers without either simply load the page.
+- The numbers in the menu (`app/services/nav_counts.py`, 0.164.0+) are two
+  counting queries, run for a full page load only and kept in process for
+  ten seconds per set of visible groups. What needs attention
+  (`app/services/attention.py`) is computed from the stored health on each
+  load, never stored.
 - Errors are announced to screen readers (`role="alert"`), confirmations
   politely (`role="status"`).
 - Self-polling fragments swap `innerHTML` into a stable wrapper; the live

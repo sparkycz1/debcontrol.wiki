@@ -15,7 +15,7 @@ the rest.*
   **History** lists every delivery attempt and why one failed.
 - **Planned work?** A [maintenance window](#maintenance-windows) mutes
   the covered machines and can pause their scheduled tasks.
-- **Already on it?** [Acknowledge the problem](#acknowledging-a-problem)
+- **Already on it?** [Snooze the problem](#snoozing-a-machine-or-a-check)
   and notifications about it are held back until it recovers (or for a
   time you choose).
 
@@ -329,11 +329,17 @@ and/or machines.
 - *End now* ends it early; *Delete* removes it. Overview shows a banner.
 - Audited as `maintenance_window.create`/`.update`/`.end`/`.delete`.
 
-## Acknowledging a problem
+## Snoozing a machine or a check
 
-"I know about this one." On a machine's Overview and on a check's page,
-**Acknowledge a problem** (`machine.manage`) takes a duration — until it
-recovers, or 1 hour to 7 days — and an optional note.
+"I know about this one." On a machine's Overview, on a check's page, and
+with the **Snooze** button of an unreachable machine or a failing check in
+[Needs attention](Monitoring#needs-attention) (`machine.manage`): a
+duration (until it recovers, or 1 hour to 7 days) and an optional note.
+Before 0.164.0 this was called *acknowledging*; the API and the audit
+action codes keep that name. A single problem of a machine that is up (a
+full disk, a failed service) is snoozed [on its
+own](Monitoring#machine-health), which leaves the machine's other
+notifications alone.
 
 - While it is active, notifications about that machine or check are
   withheld and recorded as **suppressed** with "acknowledged by <user>".
@@ -344,8 +350,10 @@ recovers, or 1 hour to 7 days — and an optional note.
   A problem on a machine that stays reachable (a full disk, a failed
   service) is not ended by the reachability check, so give it a duration
   or clear it by hand.
-- The page shows who acknowledged it, when, until when and the note; the
-  machine and check lists show an "acknowledged" badge.
+- A snoozed machine that is unreachable no longer counts in its health
+  either; it counts again once the time is up.
+- The page shows who snoozed it, when, until when and the note; the
+  machine and check lists show a "snoozed" badge.
 - Unlike a maintenance window it does not pause scheduled tasks, and it
   covers exactly one machine or check.
 - Audited as `machine.acknowledge` / `machine.acknowledge.clear` and
