@@ -298,6 +298,25 @@ without an undo).
    columns you do read (`without_details(Machine.pve_guests)`); reading any
    other one raises at once.
 
+## ⏱️ Page budgets
+
+`tests/test_page_budgets.py` (0.166.0+) opens every list page with 300
+machines and counts its queries, the stored JSON it parses and the size of
+the page; over the budget the test fails. It counts instead of timing, so it
+gives the same answer on every runner. A page that fails most likely asks the
+database once per machine or loads whole machines (`without_details`). Add a
+new page over many machines to `BUDGETS`; raise a budget only when the page
+has to read more.
+
+## 🔎 Adding a setting
+
+Besides the field itself, add it to `SECTIONS` in
+`app/services/settings_index.py`: its `id` on the page, the key of its label
+and, if people may call it something else, more words. That is what the
+search on the Settings page, the command palette and `GET /api/v1/search`
+look in; `tests/test_settings_search.py` fails for a labelled field or
+section missing there.
+
 ## 📝 Recording an action in the audit log
 
 `app.audit.log_event(db, request=request, action="...", summary="...", ...)`

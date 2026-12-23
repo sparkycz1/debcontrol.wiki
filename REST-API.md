@@ -357,6 +357,7 @@ own instance for parameters, bodies and responses.
 |---|---|---|
 | `GET` `POST` | `/api/v1/checks` | List checks · Create check |
 | `GET` | `/api/v1/checks/sla` | Sla report |
+| `GET` | `/api/v1/checks/uptime` | Every check's uptime on each of the last 30 days |
 | `PUT` `DELETE` | `/api/v1/checks/{check_id}` | Update check · Delete check |
 | `POST` `DELETE` | `/api/v1/checks/{check_id}/acknowledge` | Acknowledge check · Clear check acknowledgement |
 | `GET` | `/api/v1/checks/{check_id}/history` | Check history |

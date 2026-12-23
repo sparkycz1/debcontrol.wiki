@@ -137,10 +137,21 @@ entry once some machine has reported Docker. Its second tab links to
 
 ## The other fleet tabs (stacks, images, volumes, networks, backups, hosts, jobs)
 
-Since 0.136.0 Docker in the header mirrors a machine's Docker tab: next
+The pages are in four groups (0.166.0+), the open group's pages in a second
+row; every address stayed the same:
+
+| Group | Pages |
+|---|---|
+| Containers and stacks | Containers, Stacks, Networks |
+| Images and registries | Images, Container vulnerabilities, Registries |
+| Data and backups | Volumes, Backups |
+| Management | Docker hosts, Jobs, Variables, Settings |
+
+A machine's own Docker tab keeps one row, in the same order with a gap
+between the groups. Since 0.136.0 Docker in the header mirrors a machine's Docker tab: next
 to **Containers** come **Stacks**, **Images**, **Volumes**, **Networks**,
 **Backups**, **Hosts** and **Jobs** (`/docker/<tab>`, `machine.view`),
-then the fleet-only Registries, Variables, Container vulnerabilities and
+plus the fleet-only Registries, Variables, Container vulnerabilities and
 Settings
 ([`docker_fleet_pages.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/web/routes/docker_fleet_pages.py),
 [`docker_fleet_lists.py`](https://github.com/sparkycz1/debcontrol/blob/main/app/services/docker_fleet_lists.py)).

@@ -26,6 +26,13 @@
 
 ## Endpoint checks
 
+Each row of the list has a bar for every one of the last 30 days (0.166.0+,
+UTC, the colors of the public status page; hover for the percentage), also
+as `GET /api/v1/checks/uptime`. Run now, edit and delete are in the row's
+**⋯** menu; on a phone each check is a card. The days come from the daily
+aggregate with TimescaleDB; without it the finished days are counted once a
+day and kept in memory (`app.services.endpoint_uptime`).
+
 **Checks** (`/checks`; `machine.view` to see, `machine.manage` to change or
 *Run now*) run from the debcontrol server, independent of machines:
 

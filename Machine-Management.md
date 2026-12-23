@@ -53,8 +53,12 @@
   page through a large fleet) and the CSV inventory.
 - **Saved views**: per account, only known parameters are stored
   (`build_query_string`). REST `GET/POST /api/v1/account/saved-views`.
-- **Display modes**: Table / List / Cards (a per-browser cookie). Cards
-  show each machine's latest CPU/RAM from one batched query. On a phone
+- **Display modes**: Table / List / Cards (a per-browser cookie). Table
+  (0.166.0+) and Cards show how busy each machine is: CPU, memory and its
+  fullest filesystem from the newest sample (one query for the page,
+  `app.services.fleet_overview.latest_loads`), yellow from 75 %, red from
+  90 %; an offline machine shows none. A host key is mentioned only when it
+  needs you: not confirmed yet, or changed. On a phone
   the Table draws each row as a card by itself (`.machine-table` in
   `style.css`, CSS only — the same markup, no second view).
 
